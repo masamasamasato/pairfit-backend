@@ -20,7 +20,7 @@ const controller = new HomeSummaryController(
 
 describe("HomeSummaryController", () => {
   it("period 省略時は week で 200 を返す", async () => {
-    const res = await controller.handle(event());
+    const res = await controller.getHomeSummary(event());
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body ?? "{}");
     assert.equal(body.period, "week");
@@ -28,12 +28,12 @@ describe("HomeSummaryController", () => {
   });
 
   it("period が不正なら 400", async () => {
-    const res = await controller.handle(event("year"));
+    const res = await controller.getHomeSummary(event("year"));
     assert.equal(res.statusCode, 400);
   });
 
   it("JWT の sub がなければ 401", async () => {
-    const res = await controller.handle(event("week", null));
+    const res = await controller.getHomeSummary(event("week", null));
     assert.equal(res.statusCode, 401);
   });
 });

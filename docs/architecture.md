@@ -24,6 +24,12 @@ API は Handler → Controller → Service（Flow / Logic）→ Repository の�
 - Logic は Repository を呼ばない。計算に必要なデータは引数で受け取る
 - Logic から Flow を呼ばない
 
+## Controller のメソッド名
+
+Controller のメソッド名は、pairfit-swagger の `operationId`（API 名）と 1 対 1 で一致させる。`handle` のような汎用名は使わない。
+
+例：`GET /v1/home/summary` → `operationId: getHomeSummary` → `HomeSummaryController.getHomeSummary`
+
 ## Flow 層の書き方
 
 - 1つの API につき1ファイル（例：`getHomeSummaryFlow.ts`）
@@ -44,7 +50,7 @@ API は Handler → Controller → Service（Flow / Logic）→ Repository の�
 2. 必要なデータ取得を `src/repositories/` のインターフェースに追加し、実装を用意する
 3. 計算が必要なら `src/services/<domain>/logic/` に純粋関数を追加し、単体テストを書く
 4. `src/services/<domain>/flow/` に処理の流れを書き、Service から呼ぶ。モック Repository で Flow のテストを書く
-5. Controller と Handler を追加し、`infra/lib/pairfit-backend-stack.ts` にルートを追加する。`npm run typecheck && npm test` を通す
+5. `operationId` と同じ名前のメソッドを持つ Controller と、その Handler を追加し、`infra/lib/pairfit-backend-stack.ts` にルートを追加する。`npm run typecheck && npm test` を通す
 
 ## 現在の実装
 

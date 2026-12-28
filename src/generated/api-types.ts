@@ -12,18 +12,18 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 自分のプロフィール・ペア状態・体型ステージを取得する
+         * プロフィール取得
          * @description S-00a 起動画面の遷移先判定（profile_registered）、S-05 プロフィール（BMI・体型ステージ）、S-06 プロフィール展開（現在の体重・目標体重・パートナー連携）、S-07 データ管理の表示に使う。
          *     本人の情報なので、現在の体重・目標体重・BMI を返す。
          */
         get: operations["getMe"];
         /**
-         * 初期プロフィール登録・データ管理の基本情報更新
+         * プロフィール更新
          * @description S-00c 初回登録と S-07 データ管理の保存に使う。送った項目だけを更新する。
          *     初回登録では current_weight_kg を当日の体重記録（WeightLogs）として保存し、target_weight_kg を目標体重として保存する。
          *     color_code を省略した場合は、性別ごとの初期値（女性 #C25934、男性 #3A668C、その他 #3D6E5E）を設定する。
          */
-        put: operations["putMe"];
+        put: operations["updateMe"];
         post?: never;
         delete?: never;
         options?: never;
@@ -42,7 +42,7 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * データ管理画面の記録をリセットする
+         * 記録リセット
          * @description S-07 データ管理の「旅チャレンジの記録」リセット（確認付き）に使う。
          *     自分の体重記録（WeightLogs）・散歩記録（WalkSessions）を削除し、旅チャレンジ（TravelChallenges）の進捗を 0 に戻す。
          *     プロフィール（ユーザー名・性別・身長・イメージカラー・居住エリア）とペア連携は残す。
@@ -61,7 +61,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * ペア情報とパートナーのプロフィール・最新状態を取得する
+         * ペア情報取得
          * @description S-06 プロフィール展開のパートナー連携の表示に使う。
          *     パートナーの生体重・BMI は返さず、体型ステージ（1〜10）だけを返す。
          */
@@ -69,7 +69,7 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * ペアを解除する
+         * ペア解除
          * @description S-06 プロフィール展開のパートナー連携から、ふたりの紐付けを解除する。
          */
         delete: operations["deletePair"];
@@ -88,7 +88,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 招待コードを発行する
+         * 招待コード発行
          * @description パートナーに渡す招待コードを発行する。すでに発行済みで未使用のコードがあれば、そのコードを返す。
          */
         post: operations["createPairInvite"];
@@ -108,7 +108,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 招待コードでペア連携する
+         * 招待コードによるペア連携
          * @description S-00b 初回利用の「招待コードで連携」と、S-06 プロフィール展開のパートナー連携で使う。
          */
         post: operations["joinPair"];
@@ -126,7 +126,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * ホーム画面のふたり比較と旅チャレンジ概要を取得する
+         * ホーム集計取得
          * @description S-01 ホーム画面用。自分とパートナーの体型ステージ、期間ごとの体重差分・距離差分、リード差、2本折れ線グラフ用の時系列データ、表示中の旅チャレンジ概要を返す。
          *     生体重・BMI は返さない。グラフの値も期間開始時点からの差分で返す。
          */
@@ -147,13 +147,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 自分の体重の履歴・グラフデータを取得する
+         * 体重記録一覧取得
          * @description S-03 記録画面のグラフと履歴に使う。本人の記録なので生体重を返す。
          */
         get: operations["listWeights"];
         put?: never;
         /**
-         * その日の体重を記録する（±0.1kg 単位）
+         * 体重記録保存
          * @description S-04 体重記録シートの保存に使う。同じ日付の記録がすでにあれば上書きする。
          */
         post: operations["saveWeight"];
@@ -174,7 +174,7 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * 指定日の体重記録を削除する
+         * 体重記録削除
          * @description S-03 記録画面の履歴から、指定日の体重記録を削除する。
          */
         delete: operations["deleteWeight"];
@@ -191,18 +191,18 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 過去の散歩一覧を取得する
+         * 散歩記録一覧取得
          * @description S-02d 過去の散歩一覧に使う。日付・コース名・距離・時間・スポット数・サムネイル写真（CloudFront 署名付き URL）を新しい順に返す。
          */
         get: operations["listWalks"];
         put?: never;
         /**
-         * 散歩終了時の結果を保存する
+         * 散歩記録登録
          * @description S-02f 散歩の記録サマリーの保存に使う。距離・時間・開始/終了日時・ルート GeoJSON を保存する。
          *     距離は CoreLocation で実測した値だけを受け付け、保存後に旅チャレンジの累計距離へ加算する。
          *     散歩中に登録したスポットは spot_ids で紐づける。
          */
-        post: operations["saveWalk"];
+        post: operations["createWalk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -217,14 +217,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 散歩詳細・GPS ルート・紐づくスポットを取得する
+         * 散歩詳細取得
          * @description S-02f 散歩の記録サマリーと、S-02d 過去の散歩一覧からの詳細表示に使う。平均ペースは 1km あたりの秒数で返す（730 = 12分10秒/km）。
          */
         get: operations["getWalk"];
         put?: never;
         post?: never;
         /**
-         * 散歩記録を削除する
+         * 散歩記録削除
          * @description 指定した散歩記録を削除し、旅チャレンジの累計距離からその散歩の距離を差し引く。
          */
         delete: operations["deleteWalk"];
@@ -241,13 +241,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * ふたりで登録したスポット一覧を取得する
+         * スポット一覧取得
          * @description S-02a 散歩画面の地図ピン表示に使う。写真・動画は CloudFront 署名付き URL 付きで返す。
          */
         get: operations["listSpots"];
         put?: never;
         /**
-         * スポットを登録する
+         * スポット登録
          * @description S-02a 散歩画面のピン留めで使う。名称・緯度経度・メモと、S3 へアップロード済みの s3_key 配列を保存する。
          */
         post: operations["createSpot"];
@@ -268,14 +268,14 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * スポットを削除する
+         * スポット削除
          * @description S-02c スポット詳細シートの「このスポットを削除」に使う。
          */
         delete: operations["deleteSpot"];
         options?: never;
         head?: never;
         /**
-         * スポットの名前・メモを編集し、写真・動画を追加・削除する
+         * スポット更新
          * @description S-02c スポット詳細シートの保存に使う。送った項目だけを更新する。
          *     photo_s3_keys を送った場合は、写真・動画の一覧をその配列で置き換える（追加・削除の両方に使う）。
          */
@@ -292,7 +292,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * S3 直接アップロード用の署名付き PUT URL と s3_key を発行する
+         * メディアアップロード用URL発行
          * @description スポットの写真・動画を追加するときに使う。
          *     iPhone は返ってきた upload_url へ method: PUT と headers を付けてファイルを直接アップロードし、s3_key を POST /v1/spots または PATCH /v1/spots/{spot_id} に渡す。
          */
@@ -311,7 +311,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 旅チャレンジの全コースと進捗を取得する
+         * 旅チャレンジ一覧取得
          * @description S-02b 散歩（旅チャレンジ）と S-01 ホームのミニマップに使う。
          *     関東一周・日本一周・世界一周の全コースについて、挑戦中ステータス、ホームに表示中かどうか、ふたりの累計距離、実道路ルート上の現在地、次のチェックポイントまでの残り距離を返す。
          *     複数コースへ同時に挑戦できる。
@@ -334,11 +334,11 @@ export interface paths {
         };
         get?: never;
         /**
-         * 表示・挑戦するコースを切り替える
+         * 旅チャレンジ選択
          * @description S-01 ホームのミニマップと S-02b 散歩（旅チャレンジ）のコース切替に使う。
          *     指定コースをホームに表示するコースにし、未挑戦なら挑戦中にする。ほかのコースの挑戦中ステータスは変えない（複数コースへ同時に挑戦できる）。
          */
-        put: operations["activateTravelChallenge"];
+        put: operations["selectTravelChallenge"];
         post?: never;
         delete?: never;
         options?: never;
@@ -851,7 +851,7 @@ export interface operations {
             };
         };
     };
-    putMe: {
+    updateMe: {
         parameters: {
             query?: never;
             header?: never;
@@ -1503,7 +1503,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
-    saveWalk: {
+    createWalk: {
         parameters: {
             query?: never;
             header?: never;
@@ -2172,7 +2172,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
-    activateTravelChallenge: {
+    selectTravelChallenge: {
         parameters: {
             query?: never;
             header?: never;

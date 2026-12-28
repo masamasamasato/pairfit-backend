@@ -12,4 +12,4 @@ const controller = new HomeSummaryController(service);
 
 export const handler = async (
   event: APIGatewayProxyEventV2,
-): Promise<APIGatewayProxyStructuredResultV2> => controller.handle(event);
+): Promise<APIGatewayProxyStructuredResultV2> => controller.getHomeSummary(event);

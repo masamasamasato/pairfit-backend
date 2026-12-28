@@ -41,7 +41,7 @@ function json(statusCode: number, body: HomeSummary | ErrorBody): APIGatewayProx
 export class HomeSummaryController {
   constructor(private readonly service: HomeSummaryService) {}
 
-  async handle(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> {
+  async getHomeSummary(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> {
     const userId = extractUserId(event);
     if (!userId) {
       return json(401, { code: "UNAUTHORIZED", message: "ログインが必要です。" });
