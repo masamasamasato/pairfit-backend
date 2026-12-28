@@ -9,13 +9,19 @@ API の型は [pairfit-swagger](https://github.com/masamasamasato/pairfit-swagge
 | --- | --- |
 | `openapi/openapi.yaml` | pairfit-swagger から同期した API 仕様 |
 | `src/generated/api-types.ts` | `openapi-typescript` が生成する型定義。直接編集しない |
-| `src/handlers/homeSummary.ts` | `GET /v1/home/summary` の最小サンプル。生成した型を使ってレスポンスを組み立てる |
+| `src/handlers/` | Lambda の入口。依存を組み立てて Controller に渡す |
+| `src/controllers/` | HTTP の入口と出口。入力チェックとレスポンス返却 |
+| `src/services/<domain>/flow/` | 処理の流れ。人間が読んでレビューする層 |
+| `src/services/<domain>/logic/` | 細かな計算（純粋関数） |
+| `src/repositories/` | データアクセスのインターフェースと初期開発用の実装 |
+| `docs/architecture.md` | 層構成・依存方向・Flow / Logic の書き方・API 追加手順 |
+| `tests/` | Logic と Flow の単体テスト |
 | `scripts/sync-openapi.sh` | pairfit-swagger の main から仕様を取得し、型を再生成する |
 | `cdk.json` | AWS CDK アプリの設定 |
 | `infra/bin/pairfit-backend.ts` | CDK アプリの入口 |
 | `infra/lib/pairfit-backend-stack.ts` | Cognito・HTTP API・Lambda・DynamoDB 6テーブル・S3・CloudFront のスタック定義 |
 | `.github/workflows/sync-openapi.yml` | 仕様更新の通知を受けて、型を再生成し PR を作る |
-| `.github/workflows/ci.yml` | 型チェック・生成差分チェック・`cdk synth` |
+| `.github/workflows/ci.yml` | 型チェック・生成差分チェック・単体テスト・`cdk synth` |
 | `.github/workflows/deploy.yml` | main へのプッシュで AWS CDK によりデプロイ（OIDC 認証） |
 
 ## 開発コマンド
@@ -24,6 +30,7 @@ API の型は [pairfit-swagger](https://github.com/masamasamasato/pairfit-swagge
 npm ci
 npm run generate:api   # openapi/openapi.yaml から src/generated/api-types.ts を生成
 npm run typecheck      # tsc --noEmit
+npm test               # Logic と Flow の単体テスト（node:test）
 npm run build          # esbuild で dist/ にビルド
 npm run cdk:synth      # CDK から CloudFormation テンプレートを生成（Docker 不要）
 bash scripts/sync-openapi.sh  # pairfit-swagger の最新仕様を取得して型を再生成
