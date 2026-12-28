@@ -1,0 +1,76 @@
+name: OpenAPI 自動同期
+
+on:
+  repository_dispatch:
+    types: [openapi-updated]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-openapi
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: 最新スキーマから型を再生成して PR を作成
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PAYLOAD_SHA: ${{ github.event.client_payload.sha }}
+      PAYLOAD_URL: ${{ github.event.client_payload.openapi_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: pairfit-swagger から最新の openapi.yaml を取得
+        id: fetch
+        run: |
+          set -euo pipefail
+          prefix="https://raw.githubusercontent.com/masamasamasato/pairfit-swagger/"
+          sha="$PAYLOAD_SHA"
+          url="$PAYLOAD_URL"
+          if [ -z "$sha" ]; then
+            sha="$(curl -fsSL -H "Accept: application/vnd.github+json" \
+              https://api.github.com/repos/masamasamasato/pairfit-swagger/commits/main \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')"
+          fi
+          if ! [[ "$sha" =~ ^[0-9a-f]{7,40}$ ]]; then
+            echo "::error::pairfit-swagger のコミット SHA の形式が不正です: $sha"
+            exit 1
+          fi
+          if [ -z "$url" ]; then
+            url="${prefix}${sha}/openapi/openapi.yaml"
+          fi
+          case "$url" in
+            "$prefix"*) ;;
+            *)
+              echo "::error::openapi_url は ${prefix} で始まる URL だけを受け付けます: $url"
+              exit 1
+              ;;
+          esac
+          tmp="$(mktemp)"
+          curl -fsSL "$url" -o "$tmp"
+          mv "$tmp" openapi/openapi.yaml
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${sha:0:7}" >> "$GITHUB_OUTPUT"
+          git --no-pager diff --stat -- openapi/openapi.yaml
+
+      - name: 依存パッケージを入れて型を再生成
+        run: |
+          npm ci
+          npm run generate:api
+
+      - name: 型チェック
+        run: npm run typecheck
+
+      - name: 差分があれば PR を作成・更新
+        env:
+          SHA: ${{ steps.fetch.outputs.sha }}
+          SHORT_SHA: ${{ steps.fetch.outputs.short_sha }}
+        run: bash scripts/open-sync-pr.sh

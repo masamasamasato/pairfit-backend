@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: 型チェックと生成差分チェック
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: 依存パッケージを入れる
+        run: npm ci
+      - name: 型チェック
+        run: npm run typecheck
+      - name: 生成物が openapi.yaml と一致するか検証
+        run: |
+          npm run generate:api
+          if ! git diff --exit-code -- src/generated/api-types.ts; then
+            echo "::error::src/generated/api-types.ts が openapi/openapi.yaml から生成した内容と一致しません。npm run generate:api を実行してコミットしてください。"
+            exit 1
+          fi
+      - name: esbuild でビルド
+        run: npm run build

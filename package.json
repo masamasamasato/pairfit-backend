@@ -1,0 +1,22 @@
+{
+  "name": "pairfit-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PairFit バックエンド（TypeScript / AWS Lambda）",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "generate:api": "openapi-typescript openapi/openapi.yaml -o src/generated/api-types.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/handlers/*.ts --bundle --platform=node --target=node20 --format=cjs --outdir=dist"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.166",
+    "@types/node": "^20.19.43",
+    "esbuild": "^0.28.2",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3"
+  }
+}
