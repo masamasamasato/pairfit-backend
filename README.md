@@ -1,7 +1,7 @@
 # pairfit-backend
 
 PairFit の AWS Lambda バックエンド（TypeScript / Node.js 20）です。
-API の型は [pairfit-swagger](https://github.com/masamasamasato/pairfit-swagger) の `openapi/openapi.yaml` から自動生成し、仕様が変わると PR で取り込みます。
+API の型は [pairfit-swagger](https://github.com/masamasamasato/pairfit-swagger) の `openapi/openapi.yaml` から自動生成し、インフラは AWS CDK（TypeScript）で定義して GitHub Actions からデプロイします。
 
 ## 構成
 
@@ -11,9 +11,12 @@ API の型は [pairfit-swagger](https://github.com/masamasamasato/pairfit-swagge
 | `src/generated/api-types.ts` | `openapi-typescript` が生成する型定義。直接編集しない |
 | `src/handlers/homeSummary.ts` | `GET /v1/home/summary` の最小サンプル。生成した型を使ってレスポンスを組み立てる |
 | `scripts/sync-openapi.sh` | pairfit-swagger の main から仕様を取得し、型を再生成する |
-| `template.yaml` | AWS SAM の最小構成（HTTP API + Lambda Node.js 20 + esbuild） |
+| `cdk.json` | AWS CDK アプリの設定 |
+| `infra/bin/pairfit-backend.ts` | CDK アプリの入口 |
+| `infra/lib/pairfit-backend-stack.ts` | Cognito・HTTP API・Lambda・DynamoDB 6テーブル・S3・CloudFront のスタック定義 |
 | `.github/workflows/sync-openapi.yml` | 仕様更新の通知を受けて、型を再生成し PR を作る |
-| `.github/workflows/ci.yml` | 型チェックと、生成物が仕様と一致するかの検証 |
+| `.github/workflows/ci.yml` | 型チェック・生成差分チェック・`cdk synth` |
+| `.github/workflows/deploy.yml` | main へのプッシュで AWS CDK によりデプロイ（OIDC 認証） |
 
 ## 開発コマンド
 
@@ -22,7 +25,25 @@ npm ci
 npm run generate:api   # openapi/openapi.yaml から src/generated/api-types.ts を生成
 npm run typecheck      # tsc --noEmit
 npm run build          # esbuild で dist/ にビルド
+npm run cdk:synth      # CDK から CloudFormation テンプレートを生成（Docker 不要）
 bash scripts/sync-openapi.sh  # pairfit-swagger の最新仕様を取得して型を再生成
+```
+
+## デプロイ
+
+1. 初回だけ、デプロイ先の AWS アカウントとリージョンで `npx cdk bootstrap aws://<アカウントID>/ap-northeast-1` を実行する。
+2. GitHub の OIDC を信頼する IAM ロールを AWS に作り、CDK ブートストラップのロールを引き受けられる権限を付ける。
+3. リポジトリの Settings > Secrets and variables > Actions > Variables に `AWS_ROLE_ARN`（ロールの ARN）を登録する。リージョンを変える場合は `AWS_REGION` も登録する（省略時は `ap-northeast-1`）。
+4. main へプッシュするか、Actions の「バックエンド デプロイ」を手動実行する。
+
+`AWS_ROLE_ARN` が未設定の間は、デプロイのワークフローは何もせずスキップします。デプロイ後、ログに `ApiBaseUrl`・`UserPoolId`・`UserPoolClientId`・`MediaBucketName`・`CloudFrontDomainName` が出ます。
+
+手元から実行する場合は次のとおり。
+
+```bash
+npm ci
+npx cdk bootstrap
+npm run cdk:deploy
 ```
 
 ## 自動同期の仕組み

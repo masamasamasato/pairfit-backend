@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   typecheck:
-    name: 型チェックと生成差分チェック
+    name: 型チェック・生成差分チェック・CDK synth
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,3 +31,5 @@ jobs:
           fi
       - name: esbuild でビルド
         run: npm run build
+      - name: CDK で CloudFormation テンプレートを生成
+        run: npm run cdk:synth
