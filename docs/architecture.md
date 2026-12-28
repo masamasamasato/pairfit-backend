@@ -23,6 +23,7 @@ HTTP レスポンスの型は、`openapi/openapi.yaml` から生成した `src/g
 - Flow から DB を直接操作しない。データ取得は Repository のインターフェース経由にする
 - Logic は Repository を呼ばない。計算に必要なデータは引数で受け取る
 - Logic から Flow を呼ばない
+- Controller と Service（Flow を含む）は、共通の `src/errors/errorDefinitions.ts` を参照する。このファイルは他の層に依存しない
 
 ## Controller のメソッド名
 
@@ -30,13 +31,13 @@ Controller のメソッド名は、pairfit-swagger の `operationId`（API 名�
 
 例：`GET /v1/home/summary` → `operationId: getHomeSummary` → `HomeSummaryController.getHomeSummary`
 
-## 各層の入力・出力とエラー
+## 各層の入力・出力
 
-業務エラーは Service 層（Service / Flow）で投げ、Controller は HTTP レスポンスに変換するだけとする。
-各層は入力と出力を専用の型で定義し、Service 以下は HTTP に依存しないモデルを使う。
+各層は入力と出力を専用の型で定義する。
+Service 以下は HTTP に依存しないモデルを使う。
 
 <details>
-<summary>入力・出力モデルとエラー設計の詳細</summary>
+<summary>入力・出力モデルの詳細</summary>
 
 | 層 | 入力 | 出力 | エラーを投げるか |
 | --- | --- | --- | --- |
@@ -59,22 +60,30 @@ Controller のメソッド名は、pairfit-swagger の `operationId`（API 名�
 - Service 以下のモデルは camelCase とし、Controller が OpenAPI の snake_case に変換する
 - ホーム・パートナー向けの出力には、生体重・BMI を型の上でも入れられないようにする
 
-### エラー
+</details>
 
-業務エラーは `src/services/errors.ts` の `ServiceError` を継承し、`code` と日本語の `message` を持つ。
-Controller は `try/catch` で受け、`src/controllers/errorResponse.ts` の `toErrorResponse` で変換する。
+## エラー
 
-| エラー | HTTP ステータス | `code` |
-| --- | --- | --- |
-| `ValidationError` | 400 | `INVALID_REQUEST` |
-| `UnauthorizedError` | 401 | `UNAUTHORIZED` |
-| `NotFoundError` | 404 | 対象ごとのコード（例：`PROFILE_NOT_FOUND`） |
-| `ConflictError` | 409 | `CONFLICT` |
-| 想定外の例外 | 500 | `INTERNAL_SERVER_ERROR` |
+エラーは `src/errors/errorDefinitions.ts` に定義し、Service 層はキーを指定して投げ、Controller は定義どおり変換する。
+エラーを投げるのは Service 層（Service / Flow）だけで、Repository と Logic は業務エラーを投げない。
 
+<details>
+<summary>エラー設計の詳細とエラーの追加手順</summary>
+
+- `ERRORS` にすべてのエラーを `as const` で定義する。キーがレスポンスの `code` になり、各エラーは HTTP ステータス（`status`）と日本語の `message` を持つ
+- 業務エラーのクラスは `ServiceError` のみ。Flow / Service は `throw new ServiceError("PROFILE_NOT_FOUND");` のように書き、コードやメッセージを直書きしない
+- 存在しないキーを指定すると、`npm run typecheck` がエラーになる
+- Controller は `try/catch` で受け、`src/controllers/errorResponse.ts` の `toErrorResponse` で `ERRORS` の定義を HTTP レスポンスに変換する
 - Controller は JWT の `sub` と `period` をそのまま Service に渡し、欠落や不正の判定は Flow の最初のステップで行う
-- 想定外の例外では汎用メッセージを返し、詳細はログにだけ出力する
-- Repository で発生した DB 障害などは、業務エラーに変換せず、Controller が 500 として扱う
+- `ServiceError` 以外の例外では `INTERNAL_SERVER_ERROR`（500）を返し、詳細はログにだけ出力する
+- Repository で発生した DB 障害なども、業務エラーに変換せず、Controller が 500 として扱う
+
+新しいエラーの追加手順：
+
+1. pairfit-swagger の `openapi/openapi.yaml` にエラーレスポンスを追加し、`bash scripts/sync-openapi.sh` で同期する
+2. `src/errors/errorDefinitions.ts` の `ERRORS` に、OpenAPI と同じエラーコードをキーとして `status` と `message` を追加し、短いコメントを付ける
+3. Flow / Service の該当箇所で `throw new ServiceError("追加したエラーコード");` と書く
+4. `tests/errorDefinitions.test.ts` の期待値に追加し、`npm run typecheck && npm test` を通す
 
 </details>
 

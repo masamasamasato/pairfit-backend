@@ -3,12 +3,7 @@ import { describe, it } from "node:test";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { HomeSummaryController } from "../src/controllers/homeSummaryController";
 import { InMemoryHomeRepository } from "../src/repositories/inMemoryHomeRepository";
-import {
-  ConflictError,
-  NotFoundError,
-  UnauthorizedError,
-  ValidationError,
-} from "../src/services/errors";
+import { ServiceError } from "../src/errors/errorDefinitions";
 import { HomeSummaryService } from "../src/services/home/homeSummaryService";
 
 function event(period?: string, sub: string | null = "usr_me"): APIGatewayProxyEventV2 {
@@ -99,7 +94,7 @@ describe("HomeSummaryController", () => {
     const res = await controller.getHomeSummary(event("year"));
     assert.equal(res.statusCode, 400);
     assert.deepEqual(JSON.parse(res.body), {
-      code: "INVALID_REQUEST",
+      code: "INVALID_PERIOD",
       message: "period は week、month、start のいずれかを指定してください。",
     });
   });
@@ -109,7 +104,7 @@ describe("HomeSummaryController", () => {
     assert.equal(res.statusCode, 401);
     assert.deepEqual(JSON.parse(res.body), {
       code: "UNAUTHORIZED",
-      message: "ログインが必要です。",
+      message: "認証情報がありません。再度ログインしてください。",
     });
   });
 
@@ -121,22 +116,22 @@ describe("HomeSummaryController", () => {
     assert.equal(res.statusCode, 404);
     assert.deepEqual(JSON.parse(res.body), {
       code: "PROFILE_NOT_FOUND",
-      message: "ユーザーが見つかりません。",
+      message: "プロフィールがまだ登録されていません。",
     });
   });
 
   const cases = [
-    { name: "ValidationError", error: new ValidationError("入力エラー"), status: 400, code: "INVALID_REQUEST" },
-    { name: "UnauthorizedError", error: new UnauthorizedError("入力エラー"), status: 401, code: "UNAUTHORIZED" },
-    { name: "NotFoundError", error: new NotFoundError("入力エラー", "PROFILE_NOT_FOUND"), status: 404, code: "PROFILE_NOT_FOUND" },
-    { name: "ConflictError", error: new ConflictError("入力エラー"), status: 409, code: "CONFLICT" },
-  ];
+    { status: 400, code: "INVALID_REQUEST", message: "入力内容を確認してください。" },
+    { status: 401, code: "UNAUTHORIZED", message: "認証情報がありません。再度ログインしてください。" },
+    { status: 404, code: "PROFILE_NOT_FOUND", message: "プロフィールがまだ登録されていません。" },
+    { status: 409, code: "CONFLICT", message: "すでに登録されているデータと競合しています。" },
+  ] as const;
   for (const c of cases) {
-    it("Service の " + c.name + " を " + c.status + " に変換する", async () => {
-      const res = await new HomeSummaryController(new ThrowingService(c.error)).getHomeSummary(event());
+    it("Service の " + c.code + " を " + c.status + " に変換する", async () => {
+      const res = await new HomeSummaryController(new ThrowingService(new ServiceError(c.code))).getHomeSummary(event());
       assert.equal(res.statusCode, c.status);
       assert.equal(res.headers["content-type"], "application/json");
-      assert.deepEqual(JSON.parse(res.body), { code: c.code, message: "入力エラー" });
+      assert.deepEqual(JSON.parse(res.body), { code: c.code, message: c.message });
     });
   }
 

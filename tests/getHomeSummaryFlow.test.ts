@@ -10,7 +10,7 @@ import type {
   WalkSessionRecord,
   WeightLogRecord,
 } from "../src/repositories/models";
-import { NotFoundError } from "../src/services/errors";
+import { ServiceError } from "../src/errors/errorDefinitions";
 import { getHomeSummaryFlow } from "../src/services/home/flow/getHomeSummaryFlow";
 
 const TODAY = "2026-12-30"; // 水曜日。週の開始は 2026-12-28
@@ -143,10 +143,14 @@ describe("getHomeSummaryFlow", () => {
     assert.ok(result.weightSeries.every((p) => p.partnerChangeKg === null));
   });
 
-  it("ユーザーがなければ NotFoundError", async () => {
+  it("ユーザーがなければ PROFILE_NOT_FOUND", async () => {
     await assert.rejects(
       getHomeSummaryFlow(new MockHomeRepository(true, false), { userId: "usr_none", period: "week", today: TODAY }),
-      NotFoundError,
+      (error: unknown) => {
+        assert.ok(error instanceof ServiceError);
+        assert.equal(error.code, "PROFILE_NOT_FOUND");
+        return true;
+      },
     );
   });
 });

@@ -11,7 +11,7 @@ API の型は [pairfit-swagger](https://github.com/masamasamasato/pairfit-swagge
 | `src/generated/api-types.ts` | `openapi-typescript` が生成する型定義。直接編集しない |
 | `src/handlers/` | Lambda の入口。依存を組み立てて Controller に渡す |
 | `src/controllers/` | HTTP の入口と出口。Service の出力とエラーをレスポンスに変換。メソッド名は pairfit-swagger の `operationId` と一致させる（例：`HomeSummaryController.getHomeSummary`） |
-| `src/services/errors.ts` | Service 層で投げる業務エラー |
+| `src/errors/errorDefinitions.ts` | 全エラーの定義（エラーコード・HTTP ステータス・メッセージ）と、Service 層で投げる `ServiceError` |
 | `src/services/<domain>/flow/` | 処理の流れ。人間が読んでレビューする層 |
 | `src/services/<domain>/logic/` | 細かな計算（純粋関数） |
 | `src/repositories/` | データアクセスのインターフェースと初期開発用の実装 |

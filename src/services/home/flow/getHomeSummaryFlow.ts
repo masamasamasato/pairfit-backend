@@ -2,7 +2,7 @@
 // 人間はこのファイルを上から下へ読むだけで、この API が何をして何を返すかを把握する。
 // 計算の詳細は logic/、データの取得方法は repositories/ に置き、ここには書かない。
 import type { HomeRepository } from "../../../repositories/homeRepository";
-import { NotFoundError, UnauthorizedError, ValidationError } from "../../errors";
+import { ServiceError } from "../../../errors/errorDefinitions";
 import { calculateBodyStage } from "../logic/bodyStageLogic";
 import type { Period } from "../logic/models";
 import {
@@ -34,16 +34,16 @@ export async function getHomeSummaryFlow(
   // 1. 認証情報と期間を検証する。期間の省略時は week
   const { userId, today } = input;
   if (typeof userId !== "string" || userId.length === 0) {
-    throw new UnauthorizedError();
+    throw new ServiceError("UNAUTHORIZED");
   }
   const period = input.period ?? "week";
   if (!isPeriod(period)) {
-    throw new ValidationError("period は week、month、start のいずれかを指定してください。");
+    throw new ServiceError("INVALID_PERIOD");
   }
 
   // 2. 自分のプロフィールを取得する。登録がなければここで終了する
   const me = await repository.findUser({ userId });
-  if (!me) throw new NotFoundError("ユーザーが見つかりません。", "PROFILE_NOT_FOUND");
+  if (!me) throw new ServiceError("PROFILE_NOT_FOUND");
 
   // 3. パートナーを取得する。未連携なら以降のパートナー分は null になる
   const partner = await repository.findPartner({ userId });
