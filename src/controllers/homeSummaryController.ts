@@ -1,21 +1,17 @@
 // GET /v1/home/summary の HTTP 入口と出口。
-// 認証済み userId の抽出、入力チェック、Service 呼び出し、JSON レスポンスの返却だけを行う。
+// リクエストからの値の取り出し、Service 呼び出し、HTTP レスポンスへの変換だけを行う。
 // ビジネスロジックは書かない。Repository は直接呼ばない。
-import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
-import type { components, operations } from "../generated/api-types";
-import { UserNotFoundError } from "../services/home/flow/getHomeSummaryFlow";
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import type { HomeSummaryService } from "../services/home/homeSummaryService";
-import type { Period } from "../services/home/logic/periodDiffLogic";
-
-type HomeSummary = components["schemas"]["HomeSummary"];
-type ErrorBody = components["schemas"]["Error"];
-type Query = NonNullable<operations["getHomeSummary"]["parameters"]["query"]>;
-
-const PERIODS: readonly Period[] = ["week", "month", "start"];
-
-function isPeriod(value: string): value is Period {
-  return (PERIODS as readonly string[]).includes(value);
-}
+import { toErrorResponse } from "./errorResponse";
+import type {
+  GetHomeSummaryControllerInput,
+  GetHomeSummaryControllerOutput,
+  MapHomeMemberInput,
+  MapHomeMemberOutput,
+  MapHomeSummaryInput,
+  MapHomeSummaryOutput,
+} from "./models";
 
 type AuthorizedEvent = APIGatewayProxyEventV2 & {
   requestContext: APIGatewayProxyEventV2["requestContext"] & {
@@ -23,47 +19,86 @@ type AuthorizedEvent = APIGatewayProxyEventV2 & {
   };
 };
 
-/** Cognito JWT オーソライザーが渡すクレームからユーザー ID（sub）を取り出す */
-export function extractUserId(event: APIGatewayProxyEventV2): string | null {
-  const claims = (event as AuthorizedEvent).requestContext?.authorizer?.jwt?.claims;
-  const sub = claims?.sub;
-  return typeof sub === "string" && sub.length > 0 ? sub : null;
-}
-
-function json(statusCode: number, body: HomeSummary | ErrorBody): APIGatewayProxyStructuredResultV2 {
-  return {
-    statusCode,
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  };
-}
-
 export class HomeSummaryController {
   constructor(private readonly service: HomeSummaryService) {}
 
-  async getHomeSummary(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> {
-    const userId = extractUserId(event);
-    if (!userId) {
-      return json(401, { code: "UNAUTHORIZED", message: "ログインが必要です。" });
-    }
-
-    const query: Query = event.queryStringParameters ?? {};
-    const period = query.period ?? "week";
-    if (!isPeriod(period)) {
-      return json(400, {
-        code: "BAD_REQUEST",
-        message: "period は week、month、start のいずれかを指定してください。",
-      });
-    }
-
+  async getHomeSummary(
+    input: GetHomeSummaryControllerInput,
+  ): Promise<GetHomeSummaryControllerOutput> {
     try {
-      const summary = await this.service.getHomeSummary(userId, period);
-      return json(200, summary);
+      const claims = (input as AuthorizedEvent).requestContext?.authorizer?.jwt?.claims;
+      const summary = await this.service.getHomeSummary({
+        userId: claims?.sub,
+        period: input.queryStringParameters?.period,
+      });
+      return {
+        statusCode: 200,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(mapHomeSummary({ summary })),
+      };
     } catch (error) {
-      if (error instanceof UserNotFoundError) {
-        return json(404, { code: "USER_NOT_FOUND", message: "ユーザーが見つかりません。" });
-      }
-      throw error;
+      return toErrorResponse({ error });
     }
   }
+}
+
+/** Service の出力を OpenAPI のレスポンス形式に変換する。生体重・BMI は含めない */
+function mapHomeSummary(input: MapHomeSummaryInput): MapHomeSummaryOutput {
+  const s = input.summary;
+  const response: MapHomeSummaryOutput = {
+    period: s.period,
+    period_start_date: s.periodStartDate,
+    period_end_date: s.periodEndDate,
+    me: mapHomeMember({ member: s.me }),
+    partner: s.partner ? mapHomeMember({ member: s.partner }) : null,
+    lead: {},
+    weight_series: s.weightSeries.map((p) => ({
+      date: p.date,
+      me_change_kg: p.meChangeKg,
+      partner_change_kg: p.partnerChangeKg,
+    })),
+    distance_series: s.distanceSeries.map((p) => ({
+      date: p.date,
+      me_distance_km: p.meDistanceKm,
+      partner_distance_km: p.partnerDistanceKm,
+    })),
+    travel_challenge: s.travelChallenge
+      ? {
+          course_id: s.travelChallenge.courseId,
+          course_name: s.travelChallenge.courseName,
+          displayed: s.travelChallenge.displayed,
+          total_distance_km: s.travelChallenge.totalDistanceKm,
+          me_total_distance_km: s.travelChallenge.meTotalDistanceKm,
+          partner_total_distance_km: s.travelChallenge.partnerTotalDistanceKm,
+          distance_diff_km: s.travelChallenge.distanceDiffKm,
+          next_checkpoint: s.travelChallenge.nextCheckpoint
+            ? {
+                name: s.travelChallenge.nextCheckpoint.name,
+                remaining_km: s.travelChallenge.nextCheckpoint.remainingKm,
+              }
+            : null,
+        }
+      : null,
+  };
+  if (s.lead.weight) {
+    response.lead.weight = { leader: s.lead.weight.leader, diff_kg: s.lead.weight.diffKg };
+  }
+  if (s.lead.distance) {
+    response.lead.distance = { leader: s.lead.distance.leader, diff_km: s.lead.distance.diffKm };
+  }
+  return response;
+}
+
+function mapHomeMember(input: MapHomeMemberInput): MapHomeMemberOutput {
+  const m = input.member;
+  const member: MapHomeMemberOutput = {
+    user_id: m.userId,
+    body_stage: m.bodyStage,
+    weight_change_kg: m.weightChangeKg,
+    distance_km: m.distanceKm,
+  };
+  if (m.name !== undefined) member.name = m.name;
+  if (m.gender !== undefined) member.gender = m.gender;
+  if (m.colorCode !== undefined) member.color_code = m.colorCode;
+  return member;
 }

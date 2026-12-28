@@ -8,13 +8,13 @@ API は Handler → Controller → Service（Flow / Logic）→ Repository の�
 | 層 | 場所 | 責務 |
 | --- | --- | --- |
 | Handler | `src/handlers/` | Lambda の入口。Repository・Service・Controller を組み立てて Controller に渡すだけ |
-| Controller | `src/controllers/` | 認証済み `userId` の抽出、入力チェック、Service 呼び出し、HTTP ステータスと JSON の返却。ビジネスロジックは書かない |
+| Controller | `src/controllers/` | リクエストからの値の取り出し、Service 呼び出し、Service の出力とエラーの HTTP レスポンスへの変換。ビジネスロジックは書かない |
 | Service | `src/services/<domain>/` | ユースケースの境界。Controller からは Service だけを呼ぶ |
 | Flow | `src/services/<domain>/flow/` | 処理の流れを上から順に書く。人間が読む層 |
 | Logic | `src/services/<domain>/logic/` | 細かな計算。副作用のない純粋関数 |
 | Repository | `src/repositories/` | データアクセス。インターフェースと実装を分け、テストではモックを注入する |
 
-レスポンスと入力の型は、`openapi/openapi.yaml` から生成した `src/generated/api-types.ts` を使う。
+HTTP レスポンスの型は、`openapi/openapi.yaml` から生成した `src/generated/api-types.ts` を Controller で使う。
 
 ## 依存方向のルール
 
@@ -30,6 +30,54 @@ Controller のメソッド名は、pairfit-swagger の `operationId`（API 名�
 
 例：`GET /v1/home/summary` → `operationId: getHomeSummary` → `HomeSummaryController.getHomeSummary`
 
+## 各層の入力・出力とエラー
+
+業務エラーは Service 層（Service / Flow）で投げ、Controller は HTTP レスポンスに変換するだけとする。
+各層は入力と出力を専用の型で定義し、Service 以下は HTTP に依存しないモデルを使う。
+
+<details>
+<summary>入力・出力モデルとエラー設計の詳細</summary>
+
+| 層 | 入力 | 出力 | エラーを投げるか |
+| --- | --- | --- | --- |
+| Controller | `GetHomeSummaryControllerInput` | `GetHomeSummaryControllerOutput` | 業務エラーは投げない。Service のエラーを HTTP レスポンスに変換する |
+| Service | `GetHomeSummaryInput` | `GetHomeSummaryOutput` | 投げる |
+| Flow | `GetHomeSummaryFlowInput` | `GetHomeSummaryFlowOutput` | 投げる |
+| Logic | 例：`CalculateBodyStageInput` | 例：`CalculateBodyStageOutput` | 業務エラーは投げず、計算結果を返す |
+| Repository | 例：`FindUserInput` | 例：`FindUserOutput`（`UserRecord` または `null`） | 業務エラーは投げない。見つからなければ `null` を返す |
+
+| 層 | モデルの配置 |
+| --- | --- |
+| Controller | `src/controllers/models.ts` |
+| Service / Flow | `src/services/<domain>/models.ts` |
+| Logic | `src/services/<domain>/logic/models.ts` |
+| Repository | `src/repositories/models.ts` |
+
+- Service は API 名（`operationId`）に `Input` / `Output` を付ける。Controller と Flow は層の名前を間に入れる（例：`GetHomeSummaryControllerInput`、`GetHomeSummaryFlowInput`）
+- Logic と Repository は関数名・メソッド名に `Input` / `Output` を付ける。入力は名前付きの項目を持つ1つのオブジェクトにする
+- Controller の入力は HTTP イベント、出力は OpenAPI の生成型に沿った JSON レスポンスとする
+- Service 以下のモデルは camelCase とし、Controller が OpenAPI の snake_case に変換する
+- ホーム・パートナー向けの出力には、生体重・BMI を型の上でも入れられないようにする
+
+### エラー
+
+業務エラーは `src/services/errors.ts` の `ServiceError` を継承し、`code` と日本語の `message` を持つ。
+Controller は `try/catch` で受け、`src/controllers/errorResponse.ts` の `toErrorResponse` で変換する。
+
+| エラー | HTTP ステータス | `code` |
+| --- | --- | --- |
+| `ValidationError` | 400 | `INVALID_REQUEST` |
+| `UnauthorizedError` | 401 | `UNAUTHORIZED` |
+| `NotFoundError` | 404 | 対象ごとのコード（例：`PROFILE_NOT_FOUND`） |
+| `ConflictError` | 409 | `CONFLICT` |
+| 想定外の例外 | 500 | `INTERNAL_SERVER_ERROR` |
+
+- Controller は JWT の `sub` と `period` をそのまま Service に渡し、欠落や不正の判定は Flow の最初のステップで行う
+- 想定外の例外では汎用メッセージを返し、詳細はログにだけ出力する
+- Repository で発生した DB 障害などは、業務エラーに変換せず、Controller が 500 として扱う
+
+</details>
+
 ## Flow 層の書き方
 
 - 1つの API につき1ファイル（例：`getHomeSummaryFlow.ts`）
@@ -40,13 +88,13 @@ Controller のメソッド名は、pairfit-swagger の `operationId`（API 名�
 
 ## Logic 層の書き方
 
-- 副作用のない純粋関数にする。DB アクセス、現在時刻の取得、外部 API 呼び出しはしない
+- 業務エラーは投げない。副作用のない純粋関数にする。DB アクセス、現在時刻の取得、外部 API 呼び出しはしない
 - 1ファイル1テーマ（例：体型ステージ、期間差分、旅の進捗）
 - 境界値（ステージの切り替わり、記録がない場合の null）を単体テストで確認する
 
 ## 新しい API を追加する手順
 
-1. `openapi/openapi.yaml` を更新し、`npm run generate:api` で型を生成する
+1. `openapi/openapi.yaml` を更新し、`npm run generate:api` で型を生成する。各層の入力・出力モデルを定義する
 2. 必要なデータ取得を `src/repositories/` のインターフェースに追加し、実装を用意する
 3. 計算が必要なら `src/services/<domain>/logic/` に純粋関数を追加し、単体テストを書く
 4. `src/services/<domain>/flow/` に処理の流れを書き、Service から呼ぶ。モック Repository で Flow のテストを書く

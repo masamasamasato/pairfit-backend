@@ -1,7 +1,10 @@
 // GET /v1/home/summary の Lambda エントリポイント。
 // Repository・Service・Controller を組み立てて Controller に渡すだけ。
-import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import { HomeSummaryController } from "../controllers/homeSummaryController";
+import type {
+  GetHomeSummaryControllerInput,
+  GetHomeSummaryControllerOutput,
+} from "../controllers/models";
 import { InMemoryHomeRepository } from "../repositories/inMemoryHomeRepository";
 import { HomeSummaryService } from "../services/home/homeSummaryService";
 
@@ -11,5 +14,5 @@ const service = new HomeSummaryService(repository);
 const controller = new HomeSummaryController(service);
 
 export const handler = async (
-  event: APIGatewayProxyEventV2,
-): Promise<APIGatewayProxyStructuredResultV2> => controller.getHomeSummary(event);
+  event: GetHomeSummaryControllerInput,
+): Promise<GetHomeSummaryControllerOutput> => controller.getHomeSummary(event);

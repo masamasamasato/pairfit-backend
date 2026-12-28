@@ -1,24 +1,48 @@
 // 期間（先週比・先月比・スタート比）の範囲、体重変化、距離、リード差、グラフ用系列の計算。
 // 副作用のない純粋関数だけを置く。
-import type { components } from "../../../generated/api-types";
-import type { WalkSessionRecord, WeightLogRecord } from "../../../repositories/homeRepository";
 
-export type Period = components["parameters"]["Period"];
-export type Leader = components["schemas"]["Leader"];
-
-export interface DateRange {
-  startDate: string; // YYYY-MM-DD
-  endDate: string; // YYYY-MM-DD
-}
+import type {
+  BuildDistanceSeriesInput,
+  BuildDistanceSeriesOutput,
+  BuildWeightSeriesInput,
+  BuildWeightSeriesOutput,
+  DateRange,
+  DistanceInPeriodKmInput,
+  DistanceInPeriodKmOutput,
+  DistanceLeadInput,
+  DistanceLeadOutput,
+  EachDateInput,
+  EachDateOutput,
+  LatestWeightInput,
+  LatestWeightOnOrBeforeInput,
+  LatestWeightOnOrBeforeOutput,
+  LatestWeightOutput,
+  Leader,
+  ResolvePeriodRangeInput,
+  ResolvePeriodRangeOutput,
+  Round1Input,
+  Round1Output,
+  TodayInJstInput,
+  TodayInJstOutput,
+  WalkDateJstInput,
+  WalkDateJstOutput,
+  WeightChangeInPeriodInput,
+  WeightChangeInPeriodOutput,
+  WeightLeadInput,
+  WeightLeadOutput,
+} from "./models";
+import type { WalkSessionRecord, WeightLogRecord } from "../../../repositories/models";
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
-export function round1(value: number): number {
+export function round1(input: Round1Input): Round1Output {
+  const { value } = input;
   return Math.round(value * 10) / 10;
 }
 
 /** 日本時間の今日（YYYY-MM-DD） */
-export function todayInJst(now: Date = new Date()): string {
+export function todayInJst(input: TodayInJstInput): TodayInJstOutput {
+  const { now = new Date() } = input;
   return new Date(now.getTime() + JST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
@@ -28,7 +52,8 @@ function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function eachDate(range: DateRange): string[] {
+export function eachDate(input: EachDateInput): EachDateOutput {
+  const { range } = input;
   const dates: string[] = [];
   for (let d = range.startDate; d <= range.endDate; d = addDays(d, 1)) {
     dates.push(d);
@@ -38,7 +63,8 @@ export function eachDate(range: DateRange): string[] {
 }
 
 /** 散歩の開始日時を日本時間の日付にする */
-export function walkDateJst(startedAt: string): string {
+export function walkDateJst(input: WalkDateJstInput): WalkDateJstOutput {
+  const { startedAt } = input;
   const t = new Date(startedAt);
   if (Number.isNaN(t.getTime())) return startedAt.slice(0, 10);
   return new Date(t.getTime() + JST_OFFSET_MS).toISOString().slice(0, 10);
@@ -50,11 +76,8 @@ export function walkDateJst(startedAt: string): string {
  * - month: 今月の1日から
  * - start: ふたりの最初の体重記録または散歩記録の日から（記録がなければ今日）
  */
-export function resolvePeriodRange(
-  period: Period,
-  today: string,
-  firstRecordDates: (string | null)[],
-): DateRange {
+export function resolvePeriodRange(input: ResolvePeriodRangeInput): ResolvePeriodRangeOutput {
+  const { period, today, firstRecordDates } = input;
   if (period === "week") {
     const weekday = new Date(`${today}T00:00:00Z`).getUTCDay(); // 0=日曜
     const sinceMonday = (weekday + 6) % 7;
@@ -72,7 +95,8 @@ function sortedWeights(logs: WeightLogRecord[]): WeightLogRecord[] {
 }
 
 /** 指定日以前の最新の体重。なければ null */
-export function latestWeightOnOrBefore(logs: WeightLogRecord[], date: string): number | null {
+export function latestWeightOnOrBefore(input: LatestWeightOnOrBeforeInput): LatestWeightOnOrBeforeOutput {
+  const { logs, date } = input;
   let found: number | null = null;
   for (const log of sortedWeights(logs)) {
     if (log.recordedDate <= date) found = log.weightKg;
@@ -81,7 +105,8 @@ export function latestWeightOnOrBefore(logs: WeightLogRecord[], date: string): n
 }
 
 /** 最新の体重記録。なければ null */
-export function latestWeight(logs: WeightLogRecord[]): number | null {
+export function latestWeight(input: LatestWeightInput): LatestWeightOutput {
+  const { logs } = input;
   const sorted = sortedWeights(logs);
   return sorted.length > 0 ? (sorted[sorted.length - 1]?.weightKg ?? null) : null;
 }
@@ -91,7 +116,7 @@ export function latestWeight(logs: WeightLogRecord[]): number | null {
  * 開始日以前の最新記録、なければ期間内の最初の記録。
  */
 function baselineWeight(logs: WeightLogRecord[], range: DateRange): number | null {
-  const before = latestWeightOnOrBefore(logs, range.startDate);
+  const before = latestWeightOnOrBefore({ logs, date: range.startDate });
   if (before != null) {
     // 開始日当日の記録があれば、その前の記録を基準にする（当日の変化を差分に含める）
     const earlier = sortedWeights(logs).filter((l) => l.recordedDate < range.startDate);
@@ -110,7 +135,8 @@ function baselineWeight(logs: WeightLogRecord[], range: DateRange): number | nul
  * 期間開始時点からの体重変化（kg）。減少はマイナス。
  * 期間内に記録がなければ null。
  */
-export function weightChangeInPeriod(logs: WeightLogRecord[], range: DateRange): number | null {
+export function weightChangeInPeriod(input: WeightChangeInPeriodInput): WeightChangeInPeriodOutput {
+  const { logs, range } = input;
   const inRange = sortedWeights(logs).filter(
     (l) => l.recordedDate >= range.startDate && l.recordedDate <= range.endDate,
   );
@@ -118,92 +144,71 @@ export function weightChangeInPeriod(logs: WeightLogRecord[], range: DateRange):
   const baseline = baselineWeight(logs, range);
   const last = inRange[inRange.length - 1]?.weightKg;
   if (baseline == null || last == null) return null;
-  return round1(last - baseline);
+  return round1({ value: last - baseline });
 }
 
 /** 期間内の実測散歩距離の合計（km） */
-export function distanceInPeriodKm(walks: WalkSessionRecord[], range: DateRange): number {
+export function distanceInPeriodKm(input: DistanceInPeriodKmInput): DistanceInPeriodKmOutput {
+  const { walks, range } = input;
   const meters = walks
     .filter((w) => {
-      const d = walkDateJst(w.startedAt);
+      const d = walkDateJst({ startedAt: w.startedAt });
       return d >= range.startDate && d <= range.endDate;
     })
     .reduce((sum, w) => sum + w.distanceM, 0);
-  return round1(meters / 1000);
+  return round1({ value: meters / 1000 });
 }
 
 /** 体重変化のリード。より減った（変化が小さい）方がリード */
-export function weightLead(
-  meChange: number | null,
-  partnerChange: number | null,
-): { leader: Leader; diff_kg: number } | null {
+export function weightLead(input: WeightLeadInput): WeightLeadOutput {
+  const { meChange, partnerChange } = input;
   if (meChange == null || partnerChange == null) return null;
   const leader: Leader = meChange < partnerChange ? "me" : partnerChange < meChange ? "partner" : "tie";
-  return { leader, diff_kg: round1(Math.abs(meChange - partnerChange)) };
+  return { leader, diffKg: round1({ value: Math.abs(meChange - partnerChange) }) };
 }
 
 /** 距離のリード。より歩いた方がリード */
-export function distanceLead(
-  meKm: number,
-  partnerKm: number | null,
-): { leader: Leader; diff_km: number } | null {
+export function distanceLead(input: DistanceLeadInput): DistanceLeadOutput {
+  const { meKm, partnerKm } = input;
   if (partnerKm == null) return null;
   const leader: Leader = meKm > partnerKm ? "me" : partnerKm > meKm ? "partner" : "tie";
-  return { leader, diff_km: round1(Math.abs(meKm - partnerKm)) };
-}
-
-export interface WeightSeriesPoint {
-  date: string;
-  me_change_kg: number | null;
-  partner_change_kg: number | null;
+  return { leader, diffKm: round1({ value: Math.abs(meKm - partnerKm) }) };
 }
 
 /** 体重変化の2本折れ線グラフ用データ（期間開始時点からの差分） */
-export function buildWeightSeries(
-  meLogs: WeightLogRecord[],
-  partnerLogs: WeightLogRecord[] | null,
-  range: DateRange,
-): WeightSeriesPoint[] {
+export function buildWeightSeries(input: BuildWeightSeriesInput): BuildWeightSeriesOutput {
+  const { meLogs, partnerLogs, range } = input;
   const meBase = baselineWeight(meLogs, range);
   const partnerBase = partnerLogs ? baselineWeight(partnerLogs, range) : null;
-  return eachDate(range).map((date) => {
-    const meW = latestWeightOnOrBefore(meLogs, date);
-    const partnerW = partnerLogs ? latestWeightOnOrBefore(partnerLogs, date) : null;
+  return eachDate({ range }).map((date) => {
+    const meW = latestWeightOnOrBefore({ logs: meLogs, date });
+    const partnerW = partnerLogs ? latestWeightOnOrBefore({ logs: partnerLogs, date }) : null;
     const meHas = meLogs.some((l) => l.recordedDate <= date && l.recordedDate >= range.startDate) || meBase != null;
     return {
       date,
-      me_change_kg: meHas && meW != null && meBase != null && date >= range.startDate ? round1(meW - meBase) : null,
-      partner_change_kg:
-        partnerLogs && partnerW != null && partnerBase != null ? round1(partnerW - partnerBase) : null,
+      meChangeKg: meHas && meW != null && meBase != null && date >= range.startDate ? round1({ value: meW - meBase }) : null,
+      partnerChangeKg:
+        partnerLogs && partnerW != null && partnerBase != null ? round1({ value: partnerW - partnerBase }) : null,
     };
   });
-}
-
-export interface DistanceSeriesPoint {
-  date: string;
-  me_distance_km: number;
-  partner_distance_km: number | null;
 }
 
 function cumulativeKm(walks: WalkSessionRecord[], startDate: string, date: string): number {
   const meters = walks
     .filter((w) => {
-      const d = walkDateJst(w.startedAt);
+      const d = walkDateJst({ startedAt: w.startedAt });
       return d >= startDate && d <= date;
     })
     .reduce((sum, w) => sum + w.distanceM, 0);
-  return round1(meters / 1000);
+  return round1({ value: meters / 1000 });
 }
 
 /** 距離の2本折れ線グラフ用データ（期間開始からの累計距離） */
-export function buildDistanceSeries(
-  meWalks: WalkSessionRecord[],
-  partnerWalks: WalkSessionRecord[] | null,
-  range: DateRange,
-): DistanceSeriesPoint[] {
-  return eachDate(range).map((date) => ({
+export function buildDistanceSeries(input: BuildDistanceSeriesInput): BuildDistanceSeriesOutput {
+  const { meWalks, partnerWalks, range } = input;
+  return eachDate({ range }).map((date) => ({
     date,
-    me_distance_km: cumulativeKm(meWalks, range.startDate, date),
-    partner_distance_km: partnerWalks ? cumulativeKm(partnerWalks, range.startDate, date) : null,
+    meDistanceKm: cumulativeKm(meWalks, range.startDate, date),
+    partnerDistanceKm: partnerWalks ? cumulativeKm(partnerWalks, range.startDate, date) : null,
   }));
 }

@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { HomeRepository } from "../src/repositories/homeRepository";
 import type {
-  HomeRepository,
+  FindUserInput,
+  ListWalkSessionsInput,
+  ListWeightLogsInput,
   TravelChallengeRecord,
   UserRecord,
   WalkSessionRecord,
   WeightLogRecord,
-} from "../src/repositories/homeRepository";
-import {
-  getHomeSummaryFlow,
-  UserNotFoundError,
-} from "../src/services/home/flow/getHomeSummaryFlow";
+} from "../src/repositories/models";
+import { NotFoundError } from "../src/services/errors";
+import { getHomeSummaryFlow } from "../src/services/home/flow/getHomeSummaryFlow";
 
 const TODAY = "2026-12-30"; // 水曜日。週の開始は 2026-12-28
 
@@ -37,15 +38,16 @@ class MockHomeRepository implements HomeRepository {
   calls: string[] = [];
   constructor(private readonly paired = true, private readonly userExists = true) {}
 
-  async findUser(userId: string) {
-    this.calls.push(`findUser:${userId}`);
+  async findUser(input: FindUserInput) {
+    this.calls.push(`findUser:${input.userId}`);
     return this.userExists ? me : null;
   }
   async findPartner() {
     this.calls.push("findPartner");
     return this.paired ? partner : null;
   }
-  async listWeightLogs(userId: string): Promise<WeightLogRecord[]> {
+  async listWeightLogs(input: ListWeightLogsInput): Promise<WeightLogRecord[]> {
+    const { userId } = input;
     this.calls.push(`listWeightLogs:${userId}`);
     if (userId === partner.userId) {
       return [
@@ -59,7 +61,8 @@ class MockHomeRepository implements HomeRepository {
       { recordedDate: "2026-12-30", weightKg: 67.4 },
     ];
   }
-  async listWalkSessions(userId: string): Promise<WalkSessionRecord[]> {
+  async listWalkSessions(input: ListWalkSessionsInput): Promise<WalkSessionRecord[]> {
+    const { userId } = input;
     this.calls.push(`listWalkSessions:${userId}`);
     if (userId === partner.userId) {
       return [{ startedAt: "2026-12-29T09:00:00+09:00", distanceM: 9800 }];
@@ -96,27 +99,27 @@ function collectKeys(value: unknown, keys = new Set<string>()): Set<string> {
 describe("getHomeSummaryFlow", () => {
   it("ふたりの体型ステージ・差分・リード・系列・旅チャレンジを組み立てる", async () => {
     const repo = new MockHomeRepository();
-    const result = await getHomeSummaryFlow(repo, "usr_me", "week", TODAY);
+    const result = await getHomeSummaryFlow(repo, { userId: "usr_me", period: "week", today: TODAY });
 
     assert.equal(result.period, "week");
-    assert.equal(result.period_start_date, "2026-12-28");
-    assert.equal(result.period_end_date, TODAY);
+    assert.equal(result.periodStartDate, "2026-12-28");
+    assert.equal(result.periodEndDate, TODAY);
 
-    assert.equal(result.me.user_id, "usr_me");
-    assert.equal(result.me.weight_change_kg, -0.6);
-    assert.equal(result.me.distance_km, 12.4);
-    assert.ok(result.me.body_stage >= 1 && result.me.body_stage <= 10);
+    assert.equal(result.me.userId, "usr_me");
+    assert.equal(result.me.weightChangeKg, -0.6);
+    assert.equal(result.me.distanceKm, 12.4);
+    assert.ok(result.me.bodyStage >= 1 && result.me.bodyStage <= 10);
 
     assert.ok(result.partner);
-    assert.equal(result.partner?.weight_change_kg, -0.4);
-    assert.equal(result.partner?.distance_km, 9.8);
+    assert.equal(result.partner?.weightChangeKg, -0.4);
+    assert.equal(result.partner?.distanceKm, 9.8);
 
-    assert.deepEqual(result.lead.weight, { leader: "me", diff_kg: 0.2 });
-    assert.deepEqual(result.lead.distance, { leader: "me", diff_km: 2.6 });
+    assert.deepEqual(result.lead.weight, { leader: "me", diffKg: 0.2 });
+    assert.deepEqual(result.lead.distance, { leader: "me", diffKm: 2.6 });
 
-    assert.equal(result.weight_series.length, 3);
-    assert.equal(result.distance_series.length, 3);
-    assert.equal(result.travel_challenge?.course_id, "kanto");
+    assert.equal(result.weightSeries.length, 3);
+    assert.equal(result.distanceSeries.length, 3);
+    assert.equal(result.travelChallenge?.courseId, "kanto");
 
     // Repository を順に呼んでいる
     assert.deepEqual(repo.calls.slice(0, 2), ["findUser:usr_me", "findPartner"]);
@@ -124,26 +127,26 @@ describe("getHomeSummaryFlow", () => {
   });
 
   it("レスポンスに生体重・BMI を含めない", async () => {
-    const result = await getHomeSummaryFlow(new MockHomeRepository(), "usr_me", "month", TODAY);
+    const result = await getHomeSummaryFlow(new MockHomeRepository(), { userId: "usr_me", period: "month", today: TODAY });
     const keys = collectKeys(result);
-    for (const forbidden of ["weight_kg", "bmi", "current_weight_kg", "target_weight_kg", "height_cm"]) {
+    for (const forbidden of ["weight_kg", "bmi", "current_weight_kg", "target_weight_kg", "height_cm", "weightKg", "currentWeightKg", "targetWeightKg", "latestWeightKg", "heightCm"]) {
       assert.ok(!keys.has(forbidden), `${forbidden} が含まれています`);
     }
   });
 
   it("未連携なら partner は null で、パートナーのデータは取得しない", async () => {
     const repo = new MockHomeRepository(false);
-    const result = await getHomeSummaryFlow(repo, "usr_me", "week", TODAY);
+    const result = await getHomeSummaryFlow(repo, { userId: "usr_me", period: "week", today: TODAY });
     assert.equal(result.partner, null);
     assert.equal(result.lead.weight, undefined);
     assert.ok(!repo.calls.includes("listWeightLogs:usr_partner"));
-    assert.ok(result.weight_series.every((p) => p.partner_change_kg === null));
+    assert.ok(result.weightSeries.every((p) => p.partnerChangeKg === null));
   });
 
-  it("ユーザーがなければ UserNotFoundError", async () => {
+  it("ユーザーがなければ NotFoundError", async () => {
     await assert.rejects(
-      getHomeSummaryFlow(new MockHomeRepository(true, false), "usr_none", "week", TODAY),
-      UserNotFoundError,
+      getHomeSummaryFlow(new MockHomeRepository(true, false), { userId: "usr_none", period: "week", today: TODAY }),
+      NotFoundError,
     );
   });
 });
