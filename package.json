@@ -5,18 +5,18 @@
   "description": "PairFit バックエンド（TypeScript / AWS Lambda）",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "generate:api": "openapi-typescript openapi/openapi.yaml -o src/generated/api-types.ts",
     "typecheck": "tsc --noEmit",
-    "build": "esbuild src/handlers/*.ts --bundle --platform=node --target=node20 --format=cjs --outdir=dist",
+    "build": "esbuild src/handlers/*.ts --bundle --platform=node --target=node22 --format=cjs --outdir=dist",
     "cdk:synth": "cdk synth --quiet",
     "cdk:deploy": "cdk deploy --require-approval never"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.166",
-    "@types/node": "^20.19.43",
+    "@types/node": "^22.20.8",
     "aws-cdk": "^2.1152.0",
     "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.8.1",

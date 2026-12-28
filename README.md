@@ -1,6 +1,6 @@
 # pairfit-backend
 
-PairFit の AWS Lambda バックエンド（TypeScript / Node.js 20）です。
+PairFit の AWS Lambda バックエンド（TypeScript / Node.js 22）です。
 API の型は [pairfit-swagger](https://github.com/masamasamasato/pairfit-swagger) の `openapi/openapi.yaml` から自動生成し、インフラは AWS CDK（TypeScript）で定義して GitHub Actions からデプロイします。
 
 ## 構成

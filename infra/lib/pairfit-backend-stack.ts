@@ -110,11 +110,11 @@ export class PairfitBackendStack extends cdk.Stack {
       },
     });
 
-    // バックエンド処理: AWS Lambda（Node.js 20 / TypeScript を esbuild でバンドル）
+    // バックエンド処理: AWS Lambda（Node.js 22 / TypeScript を esbuild でバンドル）
     const homeSummary = new NodejsFunction(this, "HomeSummaryFunction", {
       entry: path.join(ROOT, "src", "handlers", "homeSummary.ts"),
       handler: "handler",
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       architecture: lambda.Architecture.ARM_64,
       timeout: cdk.Duration.seconds(10),
       memorySize: 256,
@@ -129,7 +129,7 @@ export class PairfitBackendStack extends cdk.Stack {
       },
       bundling: {
         format: OutputFormat.CJS,
-        target: "node20",
+        target: "node22",
         minify: false,
         sourceMap: false,
         forceDockerBundling: false,

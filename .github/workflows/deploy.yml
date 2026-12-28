@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.check.outputs.configured == 'true'
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
       - name: 依存パッケージを入れて型チェック
         if: steps.check.outputs.configured == 'true'
