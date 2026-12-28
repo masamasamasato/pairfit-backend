@@ -36,9 +36,7 @@ jobs:
           sha="$PAYLOAD_SHA"
           url="$PAYLOAD_URL"
           if [ -z "$sha" ]; then
-            sha="$(curl -fsSL -H "Accept: application/vnd.github+json" \
-              https://api.github.com/repos/masamasamasato/pairfit-swagger/commits/main \
-              | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')"
+            sha="$(git ls-remote https://github.com/masamasamasato/pairfit-swagger.git refs/heads/main | cut -f1)"
           fi
           if ! [[ "$sha" =~ ^[0-9a-f]{7,40}$ ]]; then
             echo "::error::pairfit-swagger のコミット SHA の形式が不正です: $sha"
