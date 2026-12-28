@@ -16,11 +16,12 @@ import {
   weightLead,
 } from "../logic/periodDiffLogic";
 import { buildHomeTravelChallenge } from "../logic/travelProgressLogic";
-import type {
-  GetHomeSummaryFlowInput,
-  GetHomeSummaryFlowOutput,
-  ToHomeMemberInput,
-  ToHomeMemberOutput,
+import {
+  toGetHomeSummaryFlowOutput,
+  toHomeMember,
+  toHomeSummaryLead,
+  type GetHomeSummaryFlowInput,
+  type GetHomeSummaryFlowOutput,
 } from "../models";
 
 function isPeriod(value: unknown): value is Period {
@@ -86,11 +87,9 @@ export async function getHomeSummaryFlow(
     : null;
 
   // 8. 体重変化と距離のリード差を求める
-  const lead: GetHomeSummaryFlowOutput["lead"] = {};
   const weight = weightLead({ meChange: meWeightChange, partnerChange: partnerWeightChange });
   const distance = distanceLead({ meKm: meDistance, partnerKm: partnerDistance });
-  if (weight) lead.weight = weight;
-  if (distance) lead.distance = distance;
+  const lead = toHomeSummaryLead({ weight, distance });
 
   // 9. グラフ用の系列（体重変化の差分、距離の累計）を作る
   const weightSeries = buildWeightSeries({ meLogs: meWeights, partnerLogs: partnerWeights, range });
@@ -104,43 +103,22 @@ export async function getHomeSummaryFlow(
   const travelChallenge = buildHomeTravelChallenge({ challenge, meWalks, partnerWalks });
 
   // 11. ホーム用のデータを返す。体型ステージと差分だけで、生体重・BMI は含めない
-  return {
+  return toGetHomeSummaryFlowOutput({
     period,
-    periodStartDate: range.startDate,
-    periodEndDate: range.endDate,
+    range,
     me: toHomeMember({
       user: me,
       bodyStage: meStage,
       weightChangeKg: meWeightChange,
       distanceKm: meDistance,
     }),
-    partner:
-      partner && partnerStage != null
-        ? toHomeMember({
-            user: partner,
-            bodyStage: partnerStage,
-            weightChangeKg: partnerWeightChange,
-            distanceKm: partnerDistance ?? 0,
-          })
-        : null,
+    partner,
+    partnerStage,
+    partnerWeightChange,
+    partnerDistance,
     lead,
     weightSeries,
     distanceSeries,
     travelChallenge,
-  };
-}
-
-/** ホームの1人分の比較情報にする。生体重・BMI は入れない */
-function toHomeMember(input: ToHomeMemberInput): ToHomeMemberOutput {
-  const { user, bodyStage, weightChangeKg, distanceKm } = input;
-  const member: ToHomeMemberOutput = {
-    userId: user.userId,
-    bodyStage,
-    weightChangeKg,
-    distanceKm,
-  };
-  if (user.name != null) member.name = user.name;
-  if (user.gender != null) member.gender = user.gender;
-  if (user.colorCode != null) member.colorCode = user.colorCode;
-  return member;
+  });
 }

@@ -62,6 +62,24 @@ Service 以下は HTTP に依存しないモデルを使う。
 
 </details>
 
+## 層をまたぐ変換
+
+層をまたぐ変換処理は、変換先のモデルと同じ層の `models.ts` に置く。
+HTTP リクエストから Service の入力を作る変換は、Controller 層の `models.ts` に置く。
+
+<details>
+<summary>変換処理の詳細</summary>
+
+- 変換関数は変換元と変換先の両方を参照できる層に置き、依存方向のルールを守る。Service 層は HTTP に依存させないため、HTTP リクエストの変換は Controller 層で行う
+- Controller 層（`src/controllers/models.ts`）：HTTP イベント → Service の入力、Service の出力 → OpenAPI のレスポンス、エラー → HTTP レスポンス
+- Service 層（`src/services/<domain>/models.ts`）：Repository や Logic の出力 → Service / Flow の出力
+- Logic 層・Repository 層：別の形式のモデルへ詰め替える処理がある場合は、その層の `models.ts` に置く。計算処理そのものは Logic に残す
+- 関数名は `to` に変換先のモデル名を付ける（例：`toHomeSummaryResponse`、`toHomeMember`）。Service の入力を作る場合は、変換先が Service だと分かる名前にする（例：`toGetHomeSummaryServiceInput`）
+- Controller・Service・Flow は、層をまたぐデータ変換では変換関数を呼び出し、変換の詳細を書かない
+- 値をそのまま渡すだけの箇所や、同名の項目を渡すだけの箇所は、無理に関数に分けない
+
+</details>
+
 ## エラー
 
 エラーは `src/errors/errorDefinitions.ts` に定義し、Service 層はキーを指定して投げ、Controller は定義どおり変換する。
@@ -73,7 +91,7 @@ Service 以下は HTTP に依存しないモデルを使う。
 - `ERRORS` にすべてのエラーを `as const` で定義する。キーがレスポンスの `code` になり、各エラーは HTTP ステータス（`status`）と日本語の `message` を持つ
 - 業務エラーのクラスは `ServiceError` のみ。Flow / Service は `throw new ServiceError("PROFILE_NOT_FOUND");` のように書き、コードやメッセージを直書きしない
 - 存在しないキーを指定すると、`npm run typecheck` がエラーになる
-- Controller は `try/catch` で受け、`src/controllers/errorResponse.ts` の `toErrorResponse` で `ERRORS` の定義を HTTP レスポンスに変換する
+- Controller は `try/catch` で受け、`src/controllers/models.ts` の `toErrorResponse` で `ERRORS` の定義を HTTP レスポンスに変換する
 - Controller は JWT の `sub` と `period` をそのまま Service に渡し、欠落や不正の判定は Flow の最初のステップで行う
 - `ServiceError` 以外の例外では `INTERNAL_SERVER_ERROR`（500）を返し、詳細はログにだけ出力する
 - Repository で発生した DB 障害なども、業務エラーに変換せず、Controller が 500 として扱う
@@ -103,7 +121,7 @@ Service 以下は HTTP に依存しないモデルを使う。
 
 ## 新しい API を追加する手順
 
-1. `openapi/openapi.yaml` を更新し、`npm run generate:api` で型を生成する。各層の入力・出力モデルを定義する
+1. `openapi/openapi.yaml` を更新し、`npm run generate:api` で型を生成する。各層の入力・出力モデルと、必要な変換処理を定義する
 2. 必要なデータ取得を `src/repositories/` のインターフェースに追加し、実装を用意する
 3. 計算が必要なら `src/services/<domain>/logic/` に純粋関数を追加し、単体テストを書く
 4. `src/services/<domain>/flow/` に処理の流れを書き、Service から呼ぶ。モック Repository で Flow のテストを書く
