@@ -186,4 +186,13 @@ export const listRoutes = [
     handler: { file: "src/handlers/deleteSpot.ts", exportName: "handler" },
     authRequired: true,
   },
+  {
+    method: "POST",
+    path: "/v1/media/presigned-upload",
+    operationId: "createPresignedUpload",
+    summary: "メディアアップロード用URL発行",
+    controller: "MediaController.createPresignedUpload",
+    handler: { file: "src/handlers/createPresignedUpload.ts", exportName: "handler" },
+    authRequired: true,
+  },
 ] as const satisfies readonly ApiRoute[];
