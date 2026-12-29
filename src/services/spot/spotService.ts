@@ -3,9 +3,10 @@ import { SPOT_ID_PREFIX } from "../../constants";
 import type { MediaStorageRepository } from "../../repositories/mediaStorageRepository";
 import type { SpotRepository } from "../../repositories/spotRepository";
 import { runCreateSpotFlow } from "./flow/createSpotFlow";
+import { runDeleteSpotFlow } from "./flow/deleteSpotFlow";
 import { runListSpotsFlow } from "./flow/listSpotsFlow";
 import { runUpdateSpotFlow } from "./flow/updateSpotFlow";
-import type { CreateSpotInput, CreateSpotOutput, ListSpotsInput, ListSpotsOutput, UpdateSpotInput, UpdateSpotOutput } from "./models";
+import type { CreateSpotInput, CreateSpotOutput, DeleteSpotInput, DeleteSpotOutput, ListSpotsInput, ListSpotsOutput, UpdateSpotInput, UpdateSpotOutput } from "./models";
 
 export class SpotService {
   constructor(
@@ -29,5 +30,9 @@ export class SpotService {
 
   async updateSpot(input: UpdateSpotInput): Promise<UpdateSpotOutput> {
     return runUpdateSpotFlow(input, this.repository, this.mediaStorage);
+  }
+
+  async deleteSpot(input: DeleteSpotInput): Promise<DeleteSpotOutput> {
+    return runDeleteSpotFlow(input, this.repository);
   }
 }

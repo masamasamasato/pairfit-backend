@@ -177,4 +177,13 @@ export const listRoutes = [
     handler: { file: "src/handlers/updateSpot.ts", exportName: "handler" },
     authRequired: true,
   },
+  {
+    method: "DELETE",
+    path: "/v1/spots/{spot_id}",
+    operationId: "deleteSpot",
+    summary: "スポット削除",
+    controller: "SpotController.deleteSpot",
+    handler: { file: "src/handlers/deleteSpot.ts", exportName: "handler" },
+    authRequired: true,
+  },
 ] as const satisfies readonly ApiRoute[];

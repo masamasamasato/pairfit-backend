@@ -6,7 +6,7 @@ import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, Upda
 import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
 import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
 import type { CreateWalkInput, CreateWalkOutput, DeleteWalkInput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
-import type { CreateSpotInput, CreateSpotOutput, ListSpotsInput, ListSpotsOutput, SpotOutput, UpdateSpotInput, UpdateSpotOutput } from "../services/spot/models";
+import type { CreateSpotInput, CreateSpotOutput, DeleteSpotInput, ListSpotsInput, ListSpotsOutput, SpotOutput, UpdateSpotInput, UpdateSpotOutput } from "../services/spot/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -591,4 +591,19 @@ export function toUpdateSpotServiceInput(event: UpdateSpotControllerInput): Upda
 
 export function toUpdateSpotControllerOutput(spot: UpdateSpotOutput): UpdateSpotControllerOutput {
   return toJsonResponse(HTTP_STATUS_OK, toSpotResponse(spot));
+}
+
+// スポット削除
+export type DeleteSpotControllerInput = ApiControllerInput;
+export type DeleteSpotControllerOutput = APIGatewayProxyStructuredResultV2;
+
+export function toDeleteSpotServiceInput(event: DeleteSpotControllerInput): DeleteSpotInput {
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    spotId: event.pathParameters?.spot_id,
+  };
+}
+
+export function toDeleteSpotControllerOutput(): DeleteSpotControllerOutput {
+  return toNoContentResponse();
 }

@@ -187,3 +187,10 @@ export interface FindSpotByScopeInput {
   spotId: string;
 }
 export type FindSpotByScopeOutput = SpotRecord | null;
+
+// スポット削除（SpotRepository）の入出力
+export interface DeleteSpotByScopeInput {
+  scopeId: string;
+  spotId: string;
+}
+export type DeleteSpotByScopeOutput = boolean;

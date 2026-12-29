@@ -94,3 +94,11 @@ export type UpdateSpotFlowOutput = SpotOutput;
 export function toUpdateSpotFlowOutput(spot: SpotOutput): UpdateSpotFlowOutput {
   return spot;
 }
+
+export interface DeleteSpotInput {
+  userId: unknown;
+  spotId: unknown;
+}
+export type DeleteSpotFlowInput = DeleteSpotInput;
+export type DeleteSpotOutput = void;
+export type DeleteSpotFlowOutput = void;

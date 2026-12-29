@@ -1,6 +1,8 @@
 // DynamoDB 導入前のインメモリ実装。起動確認や単体テストに使う。
 import { SAMPLE_ME, SAMPLE_PAIR_ID, SAMPLE_PARTNER } from "../constants";
 import type {
+  DeleteSpotByScopeInput,
+  DeleteSpotByScopeOutput,
   FindSpotByScopeInput,
   FindSpotByScopeOutput,
   FindUserInput,
@@ -59,6 +61,15 @@ export class InMemorySpotRepository implements SpotRepository {
     }
     this.mapSpotsByScopeId.set(scopeId, listSpots);
     return { ...saved, listPhotoS3Keys: [...saved.listPhotoS3Keys] };
+  }
+
+  async deleteSpotByScope({ scopeId, spotId }: DeleteSpotByScopeInput): Promise<DeleteSpotByScopeOutput> {
+    const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
+    const index = listSpots.findIndex((spot) => spot.spotId === spotId);
+    if (index < 0) return false;
+    listSpots.splice(index, 1);
+    this.mapSpotsByScopeId.set(scopeId, listSpots);
+    return true;
   }
 }
 

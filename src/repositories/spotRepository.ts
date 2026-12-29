@@ -1,5 +1,7 @@
 // スポット一覧取得などが使うデータアクセスのインターフェース。
 import type {
+  DeleteSpotByScopeInput,
+  DeleteSpotByScopeOutput,
   FindSpotByScopeInput,
   FindSpotByScopeOutput,
   FindUserInput,
@@ -15,4 +17,5 @@ export interface SpotRepository {
   listSpotsByScope(input: ListSpotsByScopeInput): Promise<ListSpotsByScopeOutput>;
   findSpotByScope(input: FindSpotByScopeInput): Promise<FindSpotByScopeOutput>;
   saveSpot(input: SaveSpotInput): Promise<SaveSpotOutput>;
+  deleteSpotByScope(input: DeleteSpotByScopeInput): Promise<DeleteSpotByScopeOutput>;
 }
