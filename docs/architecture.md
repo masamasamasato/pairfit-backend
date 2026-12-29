@@ -109,16 +109,16 @@ HTTP リクエストから Service の入力を作る変換は、Controller 層�
 境界値などのケースごとに、主に Controller へリクエストを渡してレスポンスを検証する。
 複数の API に共通する仕様のテストは `tests/common.test.ts` にまとめる。
 入力データはケースごとに `inputData1`、`inputData2` のような個別の定数にし、期待値がケースごとに異なる場合は `expectedOutput1` のように対応させて定義する。
-テスト名（`it`）は「〜とき、〜であることを確認する」「〜することを確認する」の形にし、`describe` は仕様名（名詞）にする。
+テスト名（`it`）は「ケースN：〜とき、〜であることを確認する」「ケースN：〜することを確認する」の形にし、`describe` は仕様名（名詞）にする。
 
 <details>
 <summary>テストの書き方</summary>
 
 - 例：`tests/getHomeSummary.test.ts` の「ホーム集計取得」の中に「体型ステージ」「期間指定」を置く
 - API に属さない共通仕様（エラー定義、ルーティングと OpenAPI の一致）は `tests/common.test.ts` に置く
-- テスト名は「条件のとき、」に続けて結果を書き、「ことを確認する」で終える
-  - 例：「期間を省略したとき、week を返すことを確認する」「BMI 18.49 のとき、体型ステージ 1 であることを確認する」「体重・目標体重・身長・BMI を返さないことを確認する」
-- 例：「体型ステージ」の `describe` に `const inputData1 = { currentWeightKg: 18.49, heightCm: 100, targetWeightKg: null }; // BMI 18.49` と `const expectedOutput1 = 1;` を定義し、すぐ下の `it` で `calculateBodyStage(inputData1)` と `expectedOutput1` を比較する
+- テスト名は `inputDataN` と同じ番号の「ケースN：」で始め、「条件のとき、」に続けて結果を書き、「ことを確認する」で終える
+  - 例：「ケース1：期間を省略したとき、week を返すことを確認する」「ケース3：BMI 18.49 のとき、体型ステージ 1 であることを確認する」「ケース1：week でパートナーが連携済み、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する」
+- 例：「体型ステージ」の `describe` に `const inputData1 = { currentWeightKg: 18.49, heightCm: 100, targetWeightKg: null }; // BMI 18.49` と `const expectedOutput1 = 1;` を定義し、すぐ下の `it("ケース1：BMI 18.49 のとき、体型ステージ 1 であることを確認する", ...)` で `calculateBodyStage(inputData1)` と `expectedOutput1` を比較する
 - 番号は仕様ごとの `describe` で 1 から付け直す。共通の初期データは `tests/helpers/` で作り、ケースごとの差分だけを `inputDataN` に書く。共通部分が多いときはスプレッド構文で再利用する
 - 入力の意味が数値だけでは分かりにくいときは、定数の横に BMI などの日本語コメントを 1 行付ける
 - 体型ステージのような純粋な計算は Logic を直接呼んでよい。共通のリクエスト手順は `tests/helpers/` に置く

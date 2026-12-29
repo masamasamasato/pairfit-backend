@@ -20,7 +20,7 @@ describe("ホーム集計取得", () => {
     };
 
     const inputData1 = { event: {} };
-    it("リクエスト情報がないとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
+    it("ケース1：リクエスト情報がないとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
       const response = await request(inputData1);
       assert.equal(response.status, 401);
       assert.equal(response.contentType, "application/json");
@@ -29,7 +29,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData2 = { event: { requestContext: {} } };
-    it("認証情報がないとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
+    it("ケース2：認証情報がないとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
       const response = await request(inputData2);
       assert.equal(response.status, 401);
       assert.equal(response.contentType, "application/json");
@@ -38,7 +38,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData3 = { event: { requestContext: { authorizer: {} } } };
-    it("JWT がないとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
+    it("ケース3：JWT がないとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
       const response = await request(inputData3);
       assert.equal(response.status, 401);
       assert.equal(response.contentType, "application/json");
@@ -47,7 +47,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData4 = { event: { requestContext: { authorizer: { jwt: {} } } } };
-    it("JWT の内容がないとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
+    it("ケース4：JWT の内容がないとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
       const response = await request(inputData4);
       assert.equal(response.status, 401);
       assert.equal(response.contentType, "application/json");
@@ -56,7 +56,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData5 = { event: { requestContext: { authorizer: { jwt: { claims: {} } } } } };
-    it("ユーザー ID がないとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
+    it("ケース5：ユーザー ID がないとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
       const response = await request(inputData5);
       assert.equal(response.status, 401);
       assert.equal(response.contentType, "application/json");
@@ -65,7 +65,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData6 = { event: { requestContext: { authorizer: { jwt: { claims: { sub: "" } } } } } };
-    it("ユーザー ID が空文字のとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
+    it("ケース6：ユーザー ID が空文字のとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
       const response = await request(inputData6);
       assert.equal(response.status, 401);
       assert.equal(response.contentType, "application/json");
@@ -74,7 +74,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData7 = { event: { requestContext: { authorizer: { jwt: { claims: { sub: null } } } } } };
-    it("ユーザー ID が null のとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
+    it("ケース7：ユーザー ID が null のとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
       const response = await request(inputData7);
       assert.equal(response.status, 401);
       assert.equal(response.contentType, "application/json");
@@ -83,7 +83,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData8 = { event: { requestContext: { authorizer: { jwt: { claims: { sub: 123 } } } } } };
-    it("ユーザー ID が数値のとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
+    it("ケース8：ユーザー ID が数値のとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
       const response = await request(inputData8);
       assert.equal(response.status, 401);
       assert.equal(response.contentType, "application/json");
@@ -92,7 +92,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData9 = { event: { requestContext: { authorizer: { jwt: { claims: { sub: ["usr_me"] } } } } } };
-    it("ユーザー ID が配列のとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
+    it("ケース9：ユーザー ID が配列のとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
       const response = await request(inputData9);
       assert.equal(response.status, 401);
       assert.equal(response.contentType, "application/json");
@@ -101,7 +101,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData10 = { event: { requestContext: {}, headers: { authorization: "" }, queryStringParameters: { user_id: "usr_me" } } };
-    it("未認証でユーザー ID をクエリに指定したとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
+    it("ケース10：未認証でユーザー ID をクエリに指定したとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
       const response = await request(inputData10);
       assert.equal(response.status, 401);
       assert.equal(response.contentType, "application/json");
@@ -110,7 +110,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData11 = { event: { requestContext: {}, queryStringParameters: { period: "year" } } };
-    it("未認証で期間も不正なとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
+    it("ケース11：未認証で期間も不正なとき、401 を返し利用者のデータを取得しないことを確認する", async () => {
       const response = await request(inputData11);
       assert.equal(response.status, 401);
       assert.equal(response.contentType, "application/json");
@@ -127,7 +127,7 @@ describe("ホーム集計取得", () => {
 
     const inputData12 = { user: "usr_me", listOtherPeople: [otherPerson] };
     const expectedOutput12 = { meUserId: "usr_me", partnerUserId: "usr_partner", listReadUserIds: ["usr_me", "usr_partner", "pair_01"] };
-    it("usr_me の利用者としてログインしたとき、本人とパートナーのデータを返すことを確認する", async () => {
+    it("ケース12：usr_me の利用者としてログインしたとき、本人とパートナーのデータを返すことを確認する", async () => {
       const response = await request(inputData12);
       assert.equal(response.status, 200);
       assert.equal(response.body.me.user_id, expectedOutput12.meUserId);
@@ -137,7 +137,7 @@ describe("ホーム集計取得", () => {
 
     const inputData13 = { user: "usr_partner", listOtherPeople: [otherPerson] };
     const expectedOutput13 = { meUserId: "usr_partner", partnerUserId: "usr_me", listReadUserIds: ["usr_partner", "usr_me", "pair_01"] };
-    it("usr_partner の利用者としてログインしたとき、本人とパートナーのデータを返すことを確認する", async () => {
+    it("ケース13：usr_partner の利用者としてログインしたとき、本人とパートナーのデータを返すことを確認する", async () => {
       const response = await request(inputData13);
       assert.equal(response.status, 200);
       assert.equal(response.body.me.user_id, expectedOutput13.meUserId);
@@ -151,7 +151,7 @@ describe("ホーム集計取得", () => {
         queryStringParameters: { user_id: "usr_partner", sub: "usr_partner" },
       },
     };
-    it("クエリで別のユーザー ID を指定したとき、JWT のユーザーのデータを返すことを確認する", async () => {
+    it("ケース14：クエリで別のユーザー ID を指定したとき、JWT のユーザーのデータを返すことを確認する", async () => {
       const response = await request(inputData14);
       assert.equal(response.status, 200);
       assert.equal(response.body.me.user_id, "usr_me");
@@ -164,21 +164,21 @@ describe("ホーム集計取得", () => {
 
     // 仕様確認中：OpenAPI のホーム集計に 404 の定義がない
     const inputData15 = { registered: false, user: "usr_me" };
-    it("プロフィールを削除されたユーザーがログインしたとき、404 PROFILE_NOT_FOUND を返すことを確認する", async () => {
+    it("ケース15：プロフィールを削除されたユーザーがログインしたとき、404 PROFILE_NOT_FOUND を返すことを確認する", async () => {
       const response = await request(inputData15);
       assert.equal(response.status, 404);
       assert.deepEqual(response.body, profileNotFoundResponse);
     });
 
     const inputData16 = { registered: true, user: "usr_unknown" };
-    it("未登録のユーザーがログインしたとき、404 PROFILE_NOT_FOUND を返すことを確認する", async () => {
+    it("ケース16：未登録のユーザーがログインしたとき、404 PROFILE_NOT_FOUND を返すことを確認する", async () => {
       const response = await request(inputData16);
       assert.equal(response.status, 404);
       assert.deepEqual(response.body, profileNotFoundResponse);
     });
 
     const inputData17 = { requestContext: {} } as unknown as GetHomeSummaryControllerInput;
-    it("Lambda の入口で認証情報がないとき、401 を返すことを確認する", async () => {
+    it("ケース17：Lambda の入口で認証情報がないとき、401 を返すことを確認する", async () => {
       const response = await handler(inputData17);
       assert.equal(response.statusCode, 401);
       assert.deepEqual(JSON.parse(response.body), unauthorizedResponse);
@@ -186,7 +186,7 @@ describe("ホーム集計取得", () => {
 
     // 仕様確認中：開発用のメモリ保存では、認証済みなら未登録のユーザーにもサンプルデータを返す
     const inputData18 = { requestContext: { authorizer: { jwt: { claims: { sub: "usr_unknown" } } } } } as unknown as GetHomeSummaryControllerInput;
-    it("開発用データの Lambda で任意のユーザー ID がログインしたとき、サンプルのホームを返すことを確認する", async () => {
+    it("ケース18：開発用データの Lambda で任意のユーザー ID がログインしたとき、サンプルのホームを返すことを確認する", async () => {
       const response = await handler(inputData18);
       assert.equal(response.statusCode, 200);
       assert.equal(JSON.parse(response.body).me.user_id, "usr_unknown");
@@ -196,7 +196,7 @@ describe("ホーム集計取得", () => {
   describe("期間指定", () => {
     const inputData1 = {}; // 期間を省略
     const expectedOutput1 = { period: "week", period_start_date: "2026-12-28" };
-    it("期間を省略したとき、week を返すことを確認する", async () => {
+    it("ケース1：期間を省略したとき、week を返すことを確認する", async () => {
       const body = await home(inputData1);
       assert.equal(body.period, expectedOutput1.period);
       assert.equal(body.period_start_date, expectedOutput1.period_start_date);
@@ -204,7 +204,7 @@ describe("ホーム集計取得", () => {
 
     const inputData2 = { period: "week", today: "2026-12-28" };
     const expectedOutput2 = { period: "week", period_start_date: "2026-12-28", period_end_date: "2026-12-28", listDates: listDatesBetween("2026-12-28", "2026-12-28") };
-    it("今日が 2026-12-28 で記録がなく week を指定したとき、2026-12-28 から今日までの期間であることを確認する", async () => {
+    it("ケース2：今日が 2026-12-28 で記録がなく week を指定したとき、2026-12-28 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData2);
       assert.equal(body.period, expectedOutput2.period);
       assert.equal(body.period_start_date, expectedOutput2.period_start_date);
@@ -215,7 +215,7 @@ describe("ホーム集計取得", () => {
 
     const inputData3 = { period: "week", today: "2026-12-29" };
     const expectedOutput3 = { period: "week", period_start_date: "2026-12-28", period_end_date: "2026-12-29", listDates: listDatesBetween("2026-12-28", "2026-12-29") };
-    it("今日が 2026-12-29 で記録がなく week を指定したとき、2026-12-28 から今日までの期間であることを確認する", async () => {
+    it("ケース3：今日が 2026-12-29 で記録がなく week を指定したとき、2026-12-28 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData3);
       assert.equal(body.period, expectedOutput3.period);
       assert.equal(body.period_start_date, expectedOutput3.period_start_date);
@@ -226,7 +226,7 @@ describe("ホーム集計取得", () => {
 
     const inputData4 = { period: "week", today: "2027-01-03" };
     const expectedOutput4 = { period: "week", period_start_date: "2026-12-28", period_end_date: "2027-01-03", listDates: listDatesBetween("2026-12-28", "2027-01-03") };
-    it("今日が 2027-01-03 で記録がなく week を指定したとき、2026-12-28 から今日までの期間であることを確認する", async () => {
+    it("ケース4：今日が 2027-01-03 で記録がなく week を指定したとき、2026-12-28 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData4);
       assert.equal(body.period, expectedOutput4.period);
       assert.equal(body.period_start_date, expectedOutput4.period_start_date);
@@ -237,7 +237,7 @@ describe("ホーム集計取得", () => {
 
     const inputData5 = { period: "week", today: "2027-01-04" };
     const expectedOutput5 = { period: "week", period_start_date: "2027-01-04", period_end_date: "2027-01-04", listDates: listDatesBetween("2027-01-04", "2027-01-04") };
-    it("今日が 2027-01-04 で記録がなく week を指定したとき、2027-01-04 から今日までの期間であることを確認する", async () => {
+    it("ケース5：今日が 2027-01-04 で記録がなく week を指定したとき、2027-01-04 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData5);
       assert.equal(body.period, expectedOutput5.period);
       assert.equal(body.period_start_date, expectedOutput5.period_start_date);
@@ -248,7 +248,7 @@ describe("ホーム集計取得", () => {
 
     const inputData6 = { period: "week", today: "2027-01-01" };
     const expectedOutput6 = { period: "week", period_start_date: "2026-12-28", period_end_date: "2027-01-01", listDates: listDatesBetween("2026-12-28", "2027-01-01") };
-    it("今日が 2027-01-01 で記録がなく week を指定したとき、2026-12-28 から今日までの期間であることを確認する", async () => {
+    it("ケース6：今日が 2027-01-01 で記録がなく week を指定したとき、2026-12-28 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData6);
       assert.equal(body.period, expectedOutput6.period);
       assert.equal(body.period_start_date, expectedOutput6.period_start_date);
@@ -259,7 +259,7 @@ describe("ホーム集計取得", () => {
 
     const inputData7 = { period: "week", today: "2027-03-01" };
     const expectedOutput7 = { period: "week", period_start_date: "2027-03-01", period_end_date: "2027-03-01", listDates: listDatesBetween("2027-03-01", "2027-03-01") };
-    it("今日が 2027-03-01 で記録がなく week を指定したとき、2027-03-01 から今日までの期間であることを確認する", async () => {
+    it("ケース7：今日が 2027-03-01 で記録がなく week を指定したとき、2027-03-01 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData7);
       assert.equal(body.period, expectedOutput7.period);
       assert.equal(body.period_start_date, expectedOutput7.period_start_date);
@@ -270,7 +270,7 @@ describe("ホーム集計取得", () => {
 
     const inputData8 = { period: "month", today: "2027-01-01" };
     const expectedOutput8 = { period: "month", period_start_date: "2027-01-01", period_end_date: "2027-01-01", listDates: listDatesBetween("2027-01-01", "2027-01-01") };
-    it("今日が 2027-01-01 で記録がなく month を指定したとき、2027-01-01 から今日までの期間であることを確認する", async () => {
+    it("ケース8：今日が 2027-01-01 で記録がなく month を指定したとき、2027-01-01 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData8);
       assert.equal(body.period, expectedOutput8.period);
       assert.equal(body.period_start_date, expectedOutput8.period_start_date);
@@ -281,7 +281,7 @@ describe("ホーム集計取得", () => {
 
     const inputData9 = { period: "month", today: "2027-01-31" };
     const expectedOutput9 = { period: "month", period_start_date: "2027-01-01", period_end_date: "2027-01-31", listDates: listDatesBetween("2027-01-01", "2027-01-31") };
-    it("今日が 2027-01-31 で記録がなく month を指定したとき、2027-01-01 から今日までの期間であることを確認する", async () => {
+    it("ケース9：今日が 2027-01-31 で記録がなく month を指定したとき、2027-01-01 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData9);
       assert.equal(body.period, expectedOutput9.period);
       assert.equal(body.period_start_date, expectedOutput9.period_start_date);
@@ -292,7 +292,7 @@ describe("ホーム集計取得", () => {
 
     const inputData10 = { period: "month", today: "2027-02-01" };
     const expectedOutput10 = { period: "month", period_start_date: "2027-02-01", period_end_date: "2027-02-01", listDates: listDatesBetween("2027-02-01", "2027-02-01") };
-    it("今日が 2027-02-01 で記録がなく month を指定したとき、2027-02-01 から今日までの期間であることを確認する", async () => {
+    it("ケース10：今日が 2027-02-01 で記録がなく month を指定したとき、2027-02-01 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData10);
       assert.equal(body.period, expectedOutput10.period);
       assert.equal(body.period_start_date, expectedOutput10.period_start_date);
@@ -303,7 +303,7 @@ describe("ホーム集計取得", () => {
 
     const inputData11 = { period: "month", today: "2027-02-28" };
     const expectedOutput11 = { period: "month", period_start_date: "2027-02-01", period_end_date: "2027-02-28", listDates: listDatesBetween("2027-02-01", "2027-02-28") };
-    it("今日が 2027-02-28 で記録がなく month を指定したとき、2027-02-01 から今日までの期間であることを確認する", async () => {
+    it("ケース11：今日が 2027-02-28 で記録がなく month を指定したとき、2027-02-01 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData11);
       assert.equal(body.period, expectedOutput11.period);
       assert.equal(body.period_start_date, expectedOutput11.period_start_date);
@@ -314,7 +314,7 @@ describe("ホーム集計取得", () => {
 
     const inputData12 = { period: "month", today: "2028-02-29" };
     const expectedOutput12 = { period: "month", period_start_date: "2028-02-01", period_end_date: "2028-02-29", listDates: listDatesBetween("2028-02-01", "2028-02-29") };
-    it("今日が 2028-02-29 で記録がなく month を指定したとき、2028-02-01 から今日までの期間であることを確認する", async () => {
+    it("ケース12：今日が 2028-02-29 で記録がなく month を指定したとき、2028-02-01 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData12);
       assert.equal(body.period, expectedOutput12.period);
       assert.equal(body.period_start_date, expectedOutput12.period_start_date);
@@ -325,7 +325,7 @@ describe("ホーム集計取得", () => {
 
     const inputData13 = { period: "month", today: "2026-12-31" };
     const expectedOutput13 = { period: "month", period_start_date: "2026-12-01", period_end_date: "2026-12-31", listDates: listDatesBetween("2026-12-01", "2026-12-31") };
-    it("今日が 2026-12-31 で記録がなく month を指定したとき、2026-12-01 から今日までの期間であることを確認する", async () => {
+    it("ケース13：今日が 2026-12-31 で記録がなく month を指定したとき、2026-12-01 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData13);
       assert.equal(body.period, expectedOutput13.period);
       assert.equal(body.period_start_date, expectedOutput13.period_start_date);
@@ -336,7 +336,7 @@ describe("ホーム集計取得", () => {
 
     const inputData14 = { period: "start", today: "2026-12-30" };
     const expectedOutput14 = { period: "start", period_start_date: "2026-12-30", period_end_date: "2026-12-30", listDates: listDatesBetween("2026-12-30", "2026-12-30") };
-    it("今日が 2026-12-30 で記録がなく start を指定したとき、2026-12-30 から今日までの期間であることを確認する", async () => {
+    it("ケース14：今日が 2026-12-30 で記録がなく start を指定したとき、2026-12-30 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData14);
       assert.equal(body.period, expectedOutput14.period);
       assert.equal(body.period_start_date, expectedOutput14.period_start_date);
@@ -347,7 +347,7 @@ describe("ホーム集計取得", () => {
 
     const inputData15 = { period: "start", me: { listWeightLogs: [weight("2026-12-01", 24)] }, partner: { listWeightLogs: [weight("2026-12-10", 22)] } };
     const expectedOutput15 = { period_start_date: "2026-12-01", period_end_date: "2026-12-30" };
-    it("自分が先に記録したとき、start は 2026-12-01 から今日までの期間であることを確認する", async () => {
+    it("ケース15：自分が先に記録したとき、start は 2026-12-01 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData15);
       assert.equal(body.period_start_date, expectedOutput15.period_start_date);
       assert.equal(body.period_end_date, expectedOutput15.period_end_date);
@@ -355,7 +355,7 @@ describe("ホーム集計取得", () => {
 
     const inputData16 = { period: "start", me: { listWeightLogs: [weight("2026-12-10", 24)] }, partner: { listWeightLogs: [weight("2026-12-01", 22)] } };
     const expectedOutput16 = { period_start_date: "2026-12-01", period_end_date: "2026-12-30" };
-    it("パートナーが先に記録したとき、start は 2026-12-01 から今日までの期間であることを確認する", async () => {
+    it("ケース16：パートナーが先に記録したとき、start は 2026-12-01 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData16);
       assert.equal(body.period_start_date, expectedOutput16.period_start_date);
       assert.equal(body.period_end_date, expectedOutput16.period_end_date);
@@ -363,7 +363,7 @@ describe("ホーム集計取得", () => {
 
     const inputData17 = { period: "start", me: { listWeightLogs: [weight("2026-12-01", 24)] }, partner: { listWeightLogs: [weight("2026-12-01", 22)] } };
     const expectedOutput17 = { period_start_date: "2026-12-01", period_end_date: "2026-12-30" };
-    it("ふたりが同じ日に記録を始めたとき、start は 2026-12-01 から今日までの期間であることを確認する", async () => {
+    it("ケース17：ふたりが同じ日に記録を始めたとき、start は 2026-12-01 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData17);
       assert.equal(body.period_start_date, expectedOutput17.period_start_date);
       assert.equal(body.period_end_date, expectedOutput17.period_end_date);
@@ -371,7 +371,7 @@ describe("ホーム集計取得", () => {
 
     const inputData18 = { period: "start", me: { listWeightLogs: [weight("2026-12-29", 24)] }, partner: { listWeightLogs: [] } };
     const expectedOutput18 = { period_start_date: "2026-12-29", period_end_date: "2026-12-30" };
-    it("自分だけが記録したとき、start は 2026-12-29 から今日までの期間であることを確認する", async () => {
+    it("ケース18：自分だけが記録したとき、start は 2026-12-29 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData18);
       assert.equal(body.period_start_date, expectedOutput18.period_start_date);
       assert.equal(body.period_end_date, expectedOutput18.period_end_date);
@@ -379,7 +379,7 @@ describe("ホーム集計取得", () => {
 
     const inputData19 = { period: "start", me: { listWeightLogs: [] }, partner: { listWeightLogs: [weight("2026-12-29", 22)] } };
     const expectedOutput19 = { period_start_date: "2026-12-29", period_end_date: "2026-12-30" };
-    it("パートナーだけが記録したとき、start は 2026-12-29 から今日までの期間であることを確認する", async () => {
+    it("ケース19：パートナーだけが記録したとき、start は 2026-12-29 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData19);
       assert.equal(body.period_start_date, expectedOutput19.period_start_date);
       assert.equal(body.period_end_date, expectedOutput19.period_end_date);
@@ -387,7 +387,7 @@ describe("ホーム集計取得", () => {
 
     const inputData20 = { period: "start", me: { listWeightLogs: [weight("2026-12-30", 24)] }, partner: { listWeightLogs: [] } };
     const expectedOutput20 = { period_start_date: "2026-12-30", period_end_date: "2026-12-30" };
-    it("今日初めて記録したとき、start は 2026-12-30 から今日までの期間であることを確認する", async () => {
+    it("ケース20：今日初めて記録したとき、start は 2026-12-30 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData20);
       assert.equal(body.period_start_date, expectedOutput20.period_start_date);
       assert.equal(body.period_end_date, expectedOutput20.period_end_date);
@@ -395,7 +395,7 @@ describe("ホーム集計取得", () => {
 
     const inputData21 = { period: "start", me: { listWeightLogs: [weight("2026-12-31", 24)] }, partner: { listWeightLogs: [] } };
     const expectedOutput21 = { period_start_date: "2026-12-30", period_end_date: "2026-12-30" };
-    it("今日より後の記録しかないとき、start は 2026-12-30 から今日までの期間であることを確認する", async () => {
+    it("ケース21：今日より後の記録しかないとき、start は 2026-12-30 から今日までの期間であることを確認する", async () => {
       const body = await home(inputData21);
       assert.equal(body.period_start_date, expectedOutput21.period_start_date);
       assert.equal(body.period_end_date, expectedOutput21.period_end_date);
@@ -407,7 +407,7 @@ describe("ホーム集計取得", () => {
     };
 
     const inputData22 = { period: "" };
-    it("期間が空文字のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
+    it("ケース22：期間が空文字のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
       const response = await request(inputData22);
       assert.equal(response.status, 400);
       assert.equal(response.contentType, "application/json");
@@ -416,7 +416,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData23 = { period: " " };
-    it("期間が空白のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
+    it("ケース23：期間が空白のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
       const response = await request(inputData23);
       assert.equal(response.status, 400);
       assert.equal(response.contentType, "application/json");
@@ -425,7 +425,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData24 = { period: "year" };
-    it("期間が定義のない期間のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
+    it("ケース24：期間が定義のない期間のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
       const response = await request(inputData24);
       assert.equal(response.status, 400);
       assert.equal(response.contentType, "application/json");
@@ -434,7 +434,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData25 = { period: "WEEK" };
-    it("期間が大文字のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
+    it("ケース25：期間が大文字のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
       const response = await request(inputData25);
       assert.equal(response.status, 400);
       assert.equal(response.contentType, "application/json");
@@ -443,7 +443,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData26 = { period: " week " };
-    it("期間が前後に空白のある値のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
+    it("ケース26：期間が前後に空白のある値のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
       const response = await request(inputData26);
       assert.equal(response.status, 400);
       assert.equal(response.contentType, "application/json");
@@ -452,7 +452,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData27 = { period: "week,month" };
-    it("期間が複数の期間をつなげた値のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
+    it("ケース27：期間が複数の期間をつなげた値のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
       const response = await request(inputData27);
       assert.equal(response.status, 400);
       assert.equal(response.contentType, "application/json");
@@ -461,7 +461,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData28 = { period: 1 };
-    it("期間が数値のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
+    it("ケース28：期間が数値のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
       const response = await request(inputData28);
       assert.equal(response.status, 400);
       assert.equal(response.contentType, "application/json");
@@ -470,7 +470,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData29 = { period: true };
-    it("期間が真偽値のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
+    it("ケース29：期間が真偽値のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
       const response = await request(inputData29);
       assert.equal(response.status, 400);
       assert.equal(response.contentType, "application/json");
@@ -479,7 +479,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData30 = { period: ["week"] };
-    it("期間が配列のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
+    it("ケース30：期間が配列のとき、400 INVALID_PERIOD を返すことを確認する", async () => {
       const response = await request(inputData30);
       assert.equal(response.status, 400);
       assert.equal(response.contentType, "application/json");
@@ -489,7 +489,7 @@ describe("ホーム集計取得", () => {
 
     const inputData31 = { period: "week", now: "2027-01-03T14:59:59.999Z" }; // 日本時間 2027-01-03 23:59:59.999
     const expectedOutput31 = { period_start_date: "2026-12-28", period_end_date: "2027-01-03" };
-    it("UTC で 2027-01-03T14:59:59.999Z に week を指定したとき、日本時間で 2026-12-28 から 2027-01-03 までの期間であることを確認する", async () => {
+    it("ケース31：UTC で 2027-01-03T14:59:59.999Z に week を指定したとき、日本時間で 2026-12-28 から 2027-01-03 までの期間であることを確認する", async () => {
       const body = await home(inputData31);
       assert.equal(body.period_start_date, expectedOutput31.period_start_date);
       assert.equal(body.period_end_date, expectedOutput31.period_end_date);
@@ -497,7 +497,7 @@ describe("ホーム集計取得", () => {
 
     const inputData32 = { period: "week", now: "2027-01-03T15:00:00.000Z" }; // 日本時間 2027-01-04 00:00:00.000
     const expectedOutput32 = { period_start_date: "2027-01-04", period_end_date: "2027-01-04" };
-    it("UTC で 2027-01-03T15:00:00.000Z に week を指定したとき、日本時間で 2027-01-04 から 2027-01-04 までの期間であることを確認する", async () => {
+    it("ケース32：UTC で 2027-01-03T15:00:00.000Z に week を指定したとき、日本時間で 2027-01-04 から 2027-01-04 までの期間であることを確認する", async () => {
       const body = await home(inputData32);
       assert.equal(body.period_start_date, expectedOutput32.period_start_date);
       assert.equal(body.period_end_date, expectedOutput32.period_end_date);
@@ -505,7 +505,7 @@ describe("ホーム集計取得", () => {
 
     const inputData33 = { period: "month", now: "2026-12-31T14:59:59.999Z" }; // 日本時間 2026-12-31 23:59:59.999
     const expectedOutput33 = { period_start_date: "2026-12-01", period_end_date: "2026-12-31" };
-    it("UTC で 2026-12-31T14:59:59.999Z に month を指定したとき、日本時間で 2026-12-01 から 2026-12-31 までの期間であることを確認する", async () => {
+    it("ケース33：UTC で 2026-12-31T14:59:59.999Z に month を指定したとき、日本時間で 2026-12-01 から 2026-12-31 までの期間であることを確認する", async () => {
       const body = await home(inputData33);
       assert.equal(body.period_start_date, expectedOutput33.period_start_date);
       assert.equal(body.period_end_date, expectedOutput33.period_end_date);
@@ -513,7 +513,7 @@ describe("ホーム集計取得", () => {
 
     const inputData34 = { period: "month", now: "2026-12-31T15:00:00.000Z" }; // 日本時間 2027-01-01 00:00:00.000
     const expectedOutput34 = { period_start_date: "2027-01-01", period_end_date: "2027-01-01" };
-    it("UTC で 2026-12-31T15:00:00.000Z に month を指定したとき、日本時間で 2027-01-01 から 2027-01-01 までの期間であることを確認する", async () => {
+    it("ケース34：UTC で 2026-12-31T15:00:00.000Z に month を指定したとき、日本時間で 2027-01-01 から 2027-01-01 までの期間であることを確認する", async () => {
       const body = await home(inputData34);
       assert.equal(body.period_start_date, expectedOutput34.period_start_date);
       assert.equal(body.period_end_date, expectedOutput34.period_end_date);
@@ -525,7 +525,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-12-27T23:59:59.999+09:00", 1000)] },
     };
     const expectedOutput35 = 0; // 期間内の距離（km）
-    it("week で散歩が開始日の 1 ミリ秒前のとき、期間内の距離は 0km であることを確認する", async () => {
+    it("ケース35：week で散歩が開始日の 1 ミリ秒前のとき、期間内の距離は 0km であることを確認する", async () => {
       const body = await home(inputData35);
       assert.equal(body.me.distance_km, expectedOutput35);
       assert.equal(body.partner?.distance_km, expectedOutput35);
@@ -539,7 +539,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-12-28T00:00:00+09:00", 1000)] },
     };
     const expectedOutput36 = 1; // 期間内の距離（km）
-    it("week で散歩が開始日の 0 時ちょうどのとき、期間内の距離は 1km であることを確認する", async () => {
+    it("ケース36：week で散歩が開始日の 0 時ちょうどのとき、期間内の距離は 1km であることを確認する", async () => {
       const body = await home(inputData36);
       assert.equal(body.me.distance_km, expectedOutput36);
       assert.equal(body.partner?.distance_km, expectedOutput36);
@@ -553,7 +553,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-12-30T23:59:59.999+09:00", 1000)] },
     };
     const expectedOutput37 = 1; // 期間内の距離（km）
-    it("week で散歩が終了日の最後の 1 ミリ秒のとき、期間内の距離は 1km であることを確認する", async () => {
+    it("ケース37：week で散歩が終了日の最後の 1 ミリ秒のとき、期間内の距離は 1km であることを確認する", async () => {
       const body = await home(inputData37);
       assert.equal(body.me.distance_km, expectedOutput37);
       assert.equal(body.partner?.distance_km, expectedOutput37);
@@ -567,7 +567,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-12-31T00:00:00+09:00", 1000)] },
     };
     const expectedOutput38 = 0; // 期間内の距離（km）
-    it("week で散歩が終了日の翌日 0 時ちょうどのとき、期間内の距離は 0km であることを確認する", async () => {
+    it("ケース38：week で散歩が終了日の翌日 0 時ちょうどのとき、期間内の距離は 0km であることを確認する", async () => {
       const body = await home(inputData38);
       assert.equal(body.me.distance_km, expectedOutput38);
       assert.equal(body.partner?.distance_km, expectedOutput38);
@@ -581,7 +581,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-11-30T23:59:59.999+09:00", 1000)] },
     };
     const expectedOutput39 = 0; // 期間内の距離（km）
-    it("month で散歩が開始日の 1 ミリ秒前のとき、期間内の距離は 0km であることを確認する", async () => {
+    it("ケース39：month で散歩が開始日の 1 ミリ秒前のとき、期間内の距離は 0km であることを確認する", async () => {
       const body = await home(inputData39);
       assert.equal(body.me.distance_km, expectedOutput39);
       assert.equal(body.partner?.distance_km, expectedOutput39);
@@ -595,7 +595,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-12-01T00:00:00+09:00", 1000)] },
     };
     const expectedOutput40 = 1; // 期間内の距離（km）
-    it("month で散歩が開始日の 0 時ちょうどのとき、期間内の距離は 1km であることを確認する", async () => {
+    it("ケース40：month で散歩が開始日の 0 時ちょうどのとき、期間内の距離は 1km であることを確認する", async () => {
       const body = await home(inputData40);
       assert.equal(body.me.distance_km, expectedOutput40);
       assert.equal(body.partner?.distance_km, expectedOutput40);
@@ -609,7 +609,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-12-30T23:59:59.999+09:00", 1000)] },
     };
     const expectedOutput41 = 1; // 期間内の距離（km）
-    it("month で散歩が終了日の最後の 1 ミリ秒のとき、期間内の距離は 1km であることを確認する", async () => {
+    it("ケース41：month で散歩が終了日の最後の 1 ミリ秒のとき、期間内の距離は 1km であることを確認する", async () => {
       const body = await home(inputData41);
       assert.equal(body.me.distance_km, expectedOutput41);
       assert.equal(body.partner?.distance_km, expectedOutput41);
@@ -623,7 +623,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-12-31T00:00:00+09:00", 1000)] },
     };
     const expectedOutput42 = 0; // 期間内の距離（km）
-    it("month で散歩が終了日の翌日 0 時ちょうどのとき、期間内の距離は 0km であることを確認する", async () => {
+    it("ケース42：month で散歩が終了日の翌日 0 時ちょうどのとき、期間内の距離は 0km であることを確認する", async () => {
       const body = await home(inputData42);
       assert.equal(body.me.distance_km, expectedOutput42);
       assert.equal(body.partner?.distance_km, expectedOutput42);
@@ -637,7 +637,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-10-31T23:59:59.999+09:00", 1000)] },
     };
     const expectedOutput43 = 0; // 期間内の距離（km）
-    it("start で散歩が開始日の 1 ミリ秒前のとき、期間内の距離は 0km であることを確認する", async () => {
+    it("ケース43：start で散歩が開始日の 1 ミリ秒前のとき、期間内の距離は 0km であることを確認する", async () => {
       const body = await home(inputData43);
       assert.equal(body.me.distance_km, expectedOutput43);
       assert.equal(body.partner?.distance_km, expectedOutput43);
@@ -651,7 +651,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-11-01T00:00:00+09:00", 1000)] },
     };
     const expectedOutput44 = 1; // 期間内の距離（km）
-    it("start で散歩が開始日の 0 時ちょうどのとき、期間内の距離は 1km であることを確認する", async () => {
+    it("ケース44：start で散歩が開始日の 0 時ちょうどのとき、期間内の距離は 1km であることを確認する", async () => {
       const body = await home(inputData44);
       assert.equal(body.me.distance_km, expectedOutput44);
       assert.equal(body.partner?.distance_km, expectedOutput44);
@@ -665,7 +665,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-12-30T23:59:59.999+09:00", 1000)] },
     };
     const expectedOutput45 = 1; // 期間内の距離（km）
-    it("start で散歩が終了日の最後の 1 ミリ秒のとき、期間内の距離は 1km であることを確認する", async () => {
+    it("ケース45：start で散歩が終了日の最後の 1 ミリ秒のとき、期間内の距離は 1km であることを確認する", async () => {
       const body = await home(inputData45);
       assert.equal(body.me.distance_km, expectedOutput45);
       assert.equal(body.partner?.distance_km, expectedOutput45);
@@ -679,7 +679,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-12-31T00:00:00+09:00", 1000)] },
     };
     const expectedOutput46 = 0; // 期間内の距離（km）
-    it("start で散歩が終了日の翌日 0 時ちょうどのとき、期間内の距離は 0km であることを確認する", async () => {
+    it("ケース46：start で散歩が終了日の翌日 0 時ちょうどのとき、期間内の距離は 0km であることを確認する", async () => {
       const body = await home(inputData46);
       assert.equal(body.me.distance_km, expectedOutput46);
       assert.equal(body.partner?.distance_km, expectedOutput46);
@@ -692,217 +692,217 @@ describe("ホーム集計取得", () => {
   describe("体型ステージ", () => {
     const inputData1 = { currentWeightKg: 0.1, heightCm: 100, targetWeightKg: null }; // BMI 0.1
     const expectedOutput1 = 1;
-    it("BMI 0.1 のとき、体型ステージ 1 であることを確認する", () => {
+    it("ケース1：BMI 0.1 のとき、体型ステージ 1 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData1), expectedOutput1);
     });
 
     const inputData2 = { currentWeightKg: 100, heightCm: 100, targetWeightKg: null }; // BMI 100
     const expectedOutput2 = 10;
-    it("BMI 100 のとき、体型ステージ 10 であることを確認する", () => {
+    it("ケース2：BMI 100 のとき、体型ステージ 10 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData2), expectedOutput2);
     });
 
     const inputData3 = { currentWeightKg: 18.49, heightCm: 100, targetWeightKg: null }; // BMI 18.49
     const expectedOutput3 = 1;
-    it("BMI 18.49 のとき、体型ステージ 1 であることを確認する", () => {
+    it("ケース3：BMI 18.49 のとき、体型ステージ 1 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData3), expectedOutput3);
     });
 
     const inputData4 = { currentWeightKg: 18.5, heightCm: 100, targetWeightKg: null }; // BMI 18.5
     const expectedOutput4 = 2;
-    it("BMI 18.5 のとき、体型ステージ 2 であることを確認する", () => {
+    it("ケース4：BMI 18.5 のとき、体型ステージ 2 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData4), expectedOutput4);
     });
 
     const inputData5 = { currentWeightKg: 18.51, heightCm: 100, targetWeightKg: null }; // BMI 18.51
     const expectedOutput5 = 2;
-    it("BMI 18.51 のとき、体型ステージ 2 であることを確認する", () => {
+    it("ケース5：BMI 18.51 のとき、体型ステージ 2 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData5), expectedOutput5);
     });
 
     const inputData6 = { currentWeightKg: 19.99, heightCm: 100, targetWeightKg: null }; // BMI 19.99
     const expectedOutput6 = 2;
-    it("BMI 19.99 のとき、体型ステージ 2 であることを確認する", () => {
+    it("ケース6：BMI 19.99 のとき、体型ステージ 2 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData6), expectedOutput6);
     });
 
     const inputData7 = { currentWeightKg: 20, heightCm: 100, targetWeightKg: null }; // BMI 20
     const expectedOutput7 = 3;
-    it("BMI 20 のとき、体型ステージ 3 であることを確認する", () => {
+    it("ケース7：BMI 20 のとき、体型ステージ 3 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData7), expectedOutput7);
     });
 
     const inputData8 = { currentWeightKg: 20.01, heightCm: 100, targetWeightKg: null }; // BMI 20.01
     const expectedOutput8 = 3;
-    it("BMI 20.01 のとき、体型ステージ 3 であることを確認する", () => {
+    it("ケース8：BMI 20.01 のとき、体型ステージ 3 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData8), expectedOutput8);
     });
 
     const inputData9 = { currentWeightKg: 21.49, heightCm: 100, targetWeightKg: null }; // BMI 21.49
     const expectedOutput9 = 3;
-    it("BMI 21.49 のとき、体型ステージ 3 であることを確認する", () => {
+    it("ケース9：BMI 21.49 のとき、体型ステージ 3 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData9), expectedOutput9);
     });
 
     const inputData10 = { currentWeightKg: 21.5, heightCm: 100, targetWeightKg: null }; // BMI 21.5
     const expectedOutput10 = 4;
-    it("BMI 21.5 のとき、体型ステージ 4 であることを確認する", () => {
+    it("ケース10：BMI 21.5 のとき、体型ステージ 4 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData10), expectedOutput10);
     });
 
     const inputData11 = { currentWeightKg: 21.51, heightCm: 100, targetWeightKg: null }; // BMI 21.51
     const expectedOutput11 = 4;
-    it("BMI 21.51 のとき、体型ステージ 4 であることを確認する", () => {
+    it("ケース11：BMI 21.51 のとき、体型ステージ 4 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData11), expectedOutput11);
     });
 
     const inputData12 = { currentWeightKg: 22.99, heightCm: 100, targetWeightKg: null }; // BMI 22.99
     const expectedOutput12 = 4;
-    it("BMI 22.99 のとき、体型ステージ 4 であることを確認する", () => {
+    it("ケース12：BMI 22.99 のとき、体型ステージ 4 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData12), expectedOutput12);
     });
 
     const inputData13 = { currentWeightKg: 23, heightCm: 100, targetWeightKg: null }; // BMI 23
     const expectedOutput13 = 5;
-    it("BMI 23 のとき、体型ステージ 5 であることを確認する", () => {
+    it("ケース13：BMI 23 のとき、体型ステージ 5 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData13), expectedOutput13);
     });
 
     const inputData14 = { currentWeightKg: 23.01, heightCm: 100, targetWeightKg: null }; // BMI 23.01
     const expectedOutput14 = 5;
-    it("BMI 23.01 のとき、体型ステージ 5 であることを確認する", () => {
+    it("ケース14：BMI 23.01 のとき、体型ステージ 5 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData14), expectedOutput14);
     });
 
     const inputData15 = { currentWeightKg: 24.99, heightCm: 100, targetWeightKg: null }; // BMI 24.99
     const expectedOutput15 = 5;
-    it("BMI 24.99 のとき、体型ステージ 5 であることを確認する", () => {
+    it("ケース15：BMI 24.99 のとき、体型ステージ 5 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData15), expectedOutput15);
     });
 
     const inputData16 = { currentWeightKg: 25, heightCm: 100, targetWeightKg: null }; // BMI 25
     const expectedOutput16 = 6;
-    it("BMI 25 のとき、体型ステージ 6 であることを確認する", () => {
+    it("ケース16：BMI 25 のとき、体型ステージ 6 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData16), expectedOutput16);
     });
 
     const inputData17 = { currentWeightKg: 25.01, heightCm: 100, targetWeightKg: null }; // BMI 25.01
     const expectedOutput17 = 6;
-    it("BMI 25.01 のとき、体型ステージ 6 であることを確認する", () => {
+    it("ケース17：BMI 25.01 のとき、体型ステージ 6 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData17), expectedOutput17);
     });
 
     const inputData18 = { currentWeightKg: 27.49, heightCm: 100, targetWeightKg: null }; // BMI 27.49
     const expectedOutput18 = 6;
-    it("BMI 27.49 のとき、体型ステージ 6 であることを確認する", () => {
+    it("ケース18：BMI 27.49 のとき、体型ステージ 6 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData18), expectedOutput18);
     });
 
     const inputData19 = { currentWeightKg: 27.5, heightCm: 100, targetWeightKg: null }; // BMI 27.5
     const expectedOutput19 = 7;
-    it("BMI 27.5 のとき、体型ステージ 7 であることを確認する", () => {
+    it("ケース19：BMI 27.5 のとき、体型ステージ 7 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData19), expectedOutput19);
     });
 
     const inputData20 = { currentWeightKg: 27.51, heightCm: 100, targetWeightKg: null }; // BMI 27.51
     const expectedOutput20 = 7;
-    it("BMI 27.51 のとき、体型ステージ 7 であることを確認する", () => {
+    it("ケース20：BMI 27.51 のとき、体型ステージ 7 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData20), expectedOutput20);
     });
 
     const inputData21 = { currentWeightKg: 29.99, heightCm: 100, targetWeightKg: null }; // BMI 29.99
     const expectedOutput21 = 7;
-    it("BMI 29.99 のとき、体型ステージ 7 であることを確認する", () => {
+    it("ケース21：BMI 29.99 のとき、体型ステージ 7 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData21), expectedOutput21);
     });
 
     const inputData22 = { currentWeightKg: 30, heightCm: 100, targetWeightKg: null }; // BMI 30
     const expectedOutput22 = 8;
-    it("BMI 30 のとき、体型ステージ 8 であることを確認する", () => {
+    it("ケース22：BMI 30 のとき、体型ステージ 8 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData22), expectedOutput22);
     });
 
     const inputData23 = { currentWeightKg: 30.01, heightCm: 100, targetWeightKg: null }; // BMI 30.01
     const expectedOutput23 = 8;
-    it("BMI 30.01 のとき、体型ステージ 8 であることを確認する", () => {
+    it("ケース23：BMI 30.01 のとき、体型ステージ 8 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData23), expectedOutput23);
     });
 
     const inputData24 = { currentWeightKg: 32.49, heightCm: 100, targetWeightKg: null }; // BMI 32.49
     const expectedOutput24 = 8;
-    it("BMI 32.49 のとき、体型ステージ 8 であることを確認する", () => {
+    it("ケース24：BMI 32.49 のとき、体型ステージ 8 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData24), expectedOutput24);
     });
 
     const inputData25 = { currentWeightKg: 32.5, heightCm: 100, targetWeightKg: null }; // BMI 32.5
     const expectedOutput25 = 9;
-    it("BMI 32.5 のとき、体型ステージ 9 であることを確認する", () => {
+    it("ケース25：BMI 32.5 のとき、体型ステージ 9 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData25), expectedOutput25);
     });
 
     const inputData26 = { currentWeightKg: 32.51, heightCm: 100, targetWeightKg: null }; // BMI 32.51
     const expectedOutput26 = 9;
-    it("BMI 32.51 のとき、体型ステージ 9 であることを確認する", () => {
+    it("ケース26：BMI 32.51 のとき、体型ステージ 9 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData26), expectedOutput26);
     });
 
     const inputData27 = { currentWeightKg: 34.99, heightCm: 100, targetWeightKg: null }; // BMI 34.99
     const expectedOutput27 = 9;
-    it("BMI 34.99 のとき、体型ステージ 9 であることを確認する", () => {
+    it("ケース27：BMI 34.99 のとき、体型ステージ 9 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData27), expectedOutput27);
     });
 
     const inputData28 = { currentWeightKg: 35, heightCm: 100, targetWeightKg: null }; // BMI 35
     const expectedOutput28 = 10;
-    it("BMI 35 のとき、体型ステージ 10 であることを確認する", () => {
+    it("ケース28：BMI 35 のとき、体型ステージ 10 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData28), expectedOutput28);
     });
 
     const inputData29 = { currentWeightKg: 35.01, heightCm: 100, targetWeightKg: null }; // BMI 35.01
     const expectedOutput29 = 10;
-    it("BMI 35.01 のとき、体型ステージ 10 であることを確認する", () => {
+    it("ケース29：BMI 35.01 のとき、体型ステージ 10 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData29), expectedOutput29);
     });
 
     const inputData30 = { currentWeightKg: null, heightCm: 170, targetWeightKg: null };
     const expectedOutput30 = 5;
-    it("体重・目標体重の記録がない のとき、体型ステージ 5 であることを確認する", () => {
+    it("ケース30：体重・目標体重の記録がない のとき、体型ステージ 5 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData30), expectedOutput30);
     });
 
     const inputData31 = { currentWeightKg: 70, heightCm: null, targetWeightKg: null };
     const expectedOutput31 = 5;
-    it("身長が未登録 のとき、体型ステージ 5 であることを確認する", () => {
+    it("ケース31：身長が未登録 のとき、体型ステージ 5 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData31), expectedOutput31);
     });
 
     const inputData32 = { currentWeightKg: 70, heightCm: 0, targetWeightKg: null };
     const expectedOutput32 = 5;
-    it("身長が 0cm のとき、体型ステージ 5 であることを確認する", () => {
+    it("ケース32：身長が 0cm のとき、体型ステージ 5 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData32), expectedOutput32);
     });
 
     const inputData33 = { currentWeightKg: 70, heightCm: -1, targetWeightKg: null };
     const expectedOutput33 = 5;
-    it("身長が -1cm のとき、体型ステージ 5 であることを確認する", () => {
+    it("ケース33：身長が -1cm のとき、体型ステージ 5 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData33), expectedOutput33);
     });
 
     const inputData34 = { currentWeightKg: 0, heightCm: 170, targetWeightKg: 60 };
     const expectedOutput34 = 5;
-    it("体重が 0kg のとき、体型ステージ 5 であることを確認する", () => {
+    it("ケース34：体重が 0kg のとき、体型ステージ 5 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData34), expectedOutput34);
     });
 
     const inputData35 = { currentWeightKg: -1, heightCm: 170, targetWeightKg: 60 };
     const expectedOutput35 = 5;
-    it("体重が -1kg のとき、体型ステージ 5 であることを確認する", () => {
+    it("ケース35：体重が -1kg のとき、体型ステージ 5 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData35), expectedOutput35);
     });
 
     const inputData36 = { currentWeightKg: null, heightCm: 170, targetWeightKg: 0 };
     const expectedOutput36 = 5;
-    it("体重が未記録で目標体重が 0kg のとき、体型ステージ 5 であることを確認する", () => {
+    it("ケース36：体重が未記録で目標体重が 0kg のとき、体型ステージ 5 であることを確認する", () => {
       assert.equal(calculateBodyStage(inputData36), expectedOutput36);
     });
 
@@ -911,7 +911,7 @@ describe("ホーム集計取得", () => {
       partner: { user: { heightCm: 200, targetWeightKg: null }, listWeightLogs: [weight("2026-12-30", 100)] },
     }; // BMI 25
     const expectedOutput37 = 6;
-    it("身長 200cm・体重 100kg のとき、ホームには自分とパートナーそれぞれの体型ステージ 6 を返すことを確認する", async () => {
+    it("ケース37：身長 200cm・体重 100kg のとき、ホームには自分とパートナーそれぞれの体型ステージ 6 を返すことを確認する", async () => {
       const body = await home(inputData37);
       assert.equal(body.me.body_stage, expectedOutput37);
       assert.equal(body.partner?.body_stage, expectedOutput37);
@@ -922,7 +922,7 @@ describe("ホーム集計取得", () => {
       partner: { user: { heightCm: 200, targetWeightKg: null }, listWeightLogs: [weight("2026-12-30", 74)] },
     }; // BMI 18.5
     const expectedOutput38 = 2;
-    it("身長 200cm・体重 74kg のとき、ホームには自分とパートナーそれぞれの体型ステージ 2 を返すことを確認する", async () => {
+    it("ケース38：身長 200cm・体重 74kg のとき、ホームには自分とパートナーそれぞれの体型ステージ 2 を返すことを確認する", async () => {
       const body = await home(inputData38);
       assert.equal(body.me.body_stage, expectedOutput38);
       assert.equal(body.partner?.body_stage, expectedOutput38);
@@ -933,7 +933,7 @@ describe("ホーム集計取得", () => {
       partner: { user: { heightCm: 200, targetWeightKg: 60 }, listWeightLogs: [weight("2026-12-30", 80), weight("2026-12-29", 140)] },
     }; // 最新の体重は 80kg、BMI 20
     const expectedOutput39 = 3;
-    it("複数日の記録があるとき、ホームには自分とパートナーそれぞれの体型ステージ 3 を返すことを確認する", async () => {
+    it("ケース39：複数日の記録があるとき、ホームには自分とパートナーそれぞれの体型ステージ 3 を返すことを確認する", async () => {
       const body = await home(inputData39);
       assert.equal(body.me.body_stage, expectedOutput39);
       assert.equal(body.partner?.body_stage, expectedOutput39);
@@ -944,7 +944,7 @@ describe("ホーム集計取得", () => {
       partner: { user: { heightCm: 200, targetWeightKg: 60 }, listWeightLogs: [weight("2026-11-01", 120)] },
     }; // BMI 30
     const expectedOutput40 = 8;
-    it("期間より前の体重記録しかないとき、ホームには自分とパートナーそれぞれの体型ステージ 8 を返すことを確認する", async () => {
+    it("ケース40：期間より前の体重記録しかないとき、ホームには自分とパートナーそれぞれの体型ステージ 8 を返すことを確認する", async () => {
       const body = await home(inputData40);
       assert.equal(body.me.body_stage, expectedOutput40);
       assert.equal(body.partner?.body_stage, expectedOutput40);
@@ -955,7 +955,7 @@ describe("ホーム集計取得", () => {
       partner: { user: { heightCm: 200, targetWeightKg: 84 }, listWeightLogs: [] },
     }; // 目標体重で計算すると BMI 21
     const expectedOutput41 = 3;
-    it("体重記録がなく目標体重があるとき、ホームには自分とパートナーそれぞれの体型ステージ 3 を返すことを確認する", async () => {
+    it("ケース41：体重記録がなく目標体重があるとき、ホームには自分とパートナーそれぞれの体型ステージ 3 を返すことを確認する", async () => {
       const body = await home(inputData41);
       assert.equal(body.me.body_stage, expectedOutput41);
       assert.equal(body.partner?.body_stage, expectedOutput41);
@@ -966,7 +966,7 @@ describe("ホーム集計取得", () => {
       partner: { user: { heightCm: 200, targetWeightKg: null }, listWeightLogs: [] },
     };
     const expectedOutput42 = 5;
-    it("体重記録も目標体重もないとき、ホームには自分とパートナーそれぞれの体型ステージ 5 を返すことを確認する", async () => {
+    it("ケース42：体重記録も目標体重もないとき、ホームには自分とパートナーそれぞれの体型ステージ 5 を返すことを確認する", async () => {
       const body = await home(inputData42);
       assert.equal(body.me.body_stage, expectedOutput42);
       assert.equal(body.partner?.body_stage, expectedOutput42);
@@ -976,7 +976,7 @@ describe("ホーム集計取得", () => {
   describe("体重変化", () => {
     const inputData1 = { me: { listWeightLogs: [] }, partner: { listWeightLogs: [] } };
     const expectedOutput1 = null;
-    it("体重記録が 0 件のとき、ふたりそれぞれの体重変化は null であることを確認する", async () => {
+    it("ケース1：体重記録が 0 件のとき、ふたりそれぞれの体重変化は null であることを確認する", async () => {
       const body = await home(inputData1);
       assert.equal(body.me.weight_change_kg, expectedOutput1);
       assert.equal(body.partner?.weight_change_kg, expectedOutput1);
@@ -984,7 +984,7 @@ describe("ホーム集計取得", () => {
 
     const inputData2 = { me: { listWeightLogs: [weight("2026-12-27", 24)] }, partner: { listWeightLogs: [weight("2026-12-27", 34)] } };
     const expectedOutput2 = null;
-    it("開始日の前日にだけ記録があるとき、ふたりそれぞれの体重変化は null であることを確認する", async () => {
+    it("ケース2：開始日の前日にだけ記録があるとき、ふたりそれぞれの体重変化は null であることを確認する", async () => {
       const body = await home(inputData2);
       assert.equal(body.me.weight_change_kg, expectedOutput2);
       assert.equal(body.partner?.weight_change_kg, expectedOutput2);
@@ -992,7 +992,7 @@ describe("ホーム集計取得", () => {
 
     const inputData3 = { me: { listWeightLogs: [weight("2026-12-31", 24)] }, partner: { listWeightLogs: [weight("2026-12-31", 34)] } };
     const expectedOutput3 = null;
-    it("終了日の翌日にだけ記録があるとき、ふたりそれぞれの体重変化は null であることを確認する", async () => {
+    it("ケース3：終了日の翌日にだけ記録があるとき、ふたりそれぞれの体重変化は null であることを確認する", async () => {
       const body = await home(inputData3);
       assert.equal(body.me.weight_change_kg, expectedOutput3);
       assert.equal(body.partner?.weight_change_kg, expectedOutput3);
@@ -1003,7 +1003,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 34), weight("2026-12-28", 33.9)] },
     };
     const expectedOutput4 = -0.1;
-    it("開始日の前日と開始日に記録があるとき、ふたりそれぞれの体重変化は -0.1kg であることを確認する", async () => {
+    it("ケース4：開始日の前日と開始日に記録があるとき、ふたりそれぞれの体重変化は -0.1kg であることを確認する", async () => {
       const body = await home(inputData4);
       assert.equal(body.me.weight_change_kg, expectedOutput4);
       assert.equal(body.partner?.weight_change_kg, expectedOutput4);
@@ -1014,7 +1014,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 34), weight("2026-12-30", 33.5)] },
     };
     const expectedOutput5 = -0.5;
-    it("開始日の前日と終了日に記録があるとき、ふたりそれぞれの体重変化は -0.5kg であることを確認する", async () => {
+    it("ケース5：開始日の前日と終了日に記録があるとき、ふたりそれぞれの体重変化は -0.5kg であることを確認する", async () => {
       const body = await home(inputData5);
       assert.equal(body.me.weight_change_kg, expectedOutput5);
       assert.equal(body.partner?.weight_change_kg, expectedOutput5);
@@ -1022,7 +1022,7 @@ describe("ホーム集計取得", () => {
 
     const inputData6 = { me: { listWeightLogs: [weight("2026-12-28", 24)] }, partner: { listWeightLogs: [weight("2026-12-28", 34)] } };
     const expectedOutput6 = 0;
-    it("開始日にだけ記録があるとき、ふたりそれぞれの体重変化は 0kg であることを確認する", async () => {
+    it("ケース6：開始日にだけ記録があるとき、ふたりそれぞれの体重変化は 0kg であることを確認する", async () => {
       const body = await home(inputData6);
       assert.equal(body.me.weight_change_kg, expectedOutput6);
       assert.equal(body.partner?.weight_change_kg, expectedOutput6);
@@ -1030,7 +1030,7 @@ describe("ホーム集計取得", () => {
 
     const inputData7 = { me: { listWeightLogs: [weight("2026-12-29", 24)] }, partner: { listWeightLogs: [weight("2026-12-29", 34)] } };
     const expectedOutput7 = 0;
-    it("期間の途中に 1 件だけ記録があるとき、ふたりそれぞれの体重変化は 0kg であることを確認する", async () => {
+    it("ケース7：期間の途中に 1 件だけ記録があるとき、ふたりそれぞれの体重変化は 0kg であることを確認する", async () => {
       const body = await home(inputData7);
       assert.equal(body.me.weight_change_kg, expectedOutput7);
       assert.equal(body.partner?.weight_change_kg, expectedOutput7);
@@ -1038,7 +1038,7 @@ describe("ホーム集計取得", () => {
 
     const inputData8 = { me: { listWeightLogs: [weight("2026-12-30", 24)] }, partner: { listWeightLogs: [weight("2026-12-30", 34)] } };
     const expectedOutput8 = 0;
-    it("終了日にだけ記録があるとき、ふたりそれぞれの体重変化は 0kg であることを確認する", async () => {
+    it("ケース8：終了日にだけ記録があるとき、ふたりそれぞれの体重変化は 0kg であることを確認する", async () => {
       const body = await home(inputData8);
       assert.equal(body.me.weight_change_kg, expectedOutput8);
       assert.equal(body.partner?.weight_change_kg, expectedOutput8);
@@ -1049,7 +1049,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-28", 34), weight("2026-12-30", 33.7)] },
     };
     const expectedOutput9 = -0.3;
-    it("期間前の記録がなく期間内に複数あるとき、ふたりそれぞれの体重変化は -0.3kg であることを確認する", async () => {
+    it("ケース9：期間前の記録がなく期間内に複数あるとき、ふたりそれぞれの体重変化は -0.3kg であることを確認する", async () => {
       const body = await home(inputData9);
       assert.equal(body.me.weight_change_kg, expectedOutput9);
       assert.equal(body.partner?.weight_change_kg, expectedOutput9);
@@ -1060,7 +1060,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-01", 40), weight("2026-12-27", 34), weight("2026-12-30", 33)] },
     };
     const expectedOutput10 = -1;
-    it("期間前に複数の記録があるとき、ふたりそれぞれの体重変化は -1kg であることを確認する", async () => {
+    it("ケース10：期間前に複数の記録があるとき、ふたりそれぞれの体重変化は -1kg であることを確認する", async () => {
       const body = await home(inputData10);
       assert.equal(body.me.weight_change_kg, expectedOutput10);
       assert.equal(body.partner?.weight_change_kg, expectedOutput10);
@@ -1071,7 +1071,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 34), weight("2026-12-30", 34)] },
     };
     const expectedOutput11 = 0;
-    it("体重が変わらないとき、ふたりそれぞれの体重変化は 0kg であることを確認する", async () => {
+    it("ケース11：体重が変わらないとき、ふたりそれぞれの体重変化は 0kg であることを確認する", async () => {
       const body = await home(inputData11);
       assert.equal(body.me.weight_change_kg, expectedOutput11);
       assert.equal(body.partner?.weight_change_kg, expectedOutput11);
@@ -1082,7 +1082,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 34), weight("2026-12-30", 34.1)] },
     };
     const expectedOutput12 = 0.1;
-    it("体重が 0.1kg 増えたとき、ふたりそれぞれの体重変化は 0.1kg であることを確認する", async () => {
+    it("ケース12：体重が 0.1kg 増えたとき、ふたりそれぞれの体重変化は 0.1kg であることを確認する", async () => {
       const body = await home(inputData12);
       assert.equal(body.me.weight_change_kg, expectedOutput12);
       assert.equal(body.partner?.weight_change_kg, expectedOutput12);
@@ -1093,7 +1093,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 34), weight("2026-12-30", 33.9)] },
     };
     const expectedOutput13 = -0.1;
-    it("体重が 0.1kg 減ったとき、ふたりそれぞれの体重変化は -0.1kg であることを確認する", async () => {
+    it("ケース13：体重が 0.1kg 減ったとき、ふたりそれぞれの体重変化は -0.1kg であることを確認する", async () => {
       const body = await home(inputData13);
       assert.equal(body.me.weight_change_kg, expectedOutput13);
       assert.equal(body.partner?.weight_change_kg, expectedOutput13);
@@ -1104,7 +1104,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 34), weight("2026-12-30", 33.5), weight("2026-12-31", 30)] },
     };
     const expectedOutput14 = -0.5;
-    it("終了日の翌日にも記録があるとき、ふたりそれぞれの体重変化は -0.5kg であることを確認する", async () => {
+    it("ケース14：終了日の翌日にも記録があるとき、ふたりそれぞれの体重変化は -0.5kg であることを確認する", async () => {
       const body = await home(inputData14);
       assert.equal(body.me.weight_change_kg, expectedOutput14);
       assert.equal(body.partner?.weight_change_kg, expectedOutput14);
@@ -1120,21 +1120,21 @@ describe("ホーム集計取得", () => {
 
     const inputData15 = { period: "week", me: { listWeightLogs: listPeriodWeights } };
     const expectedOutput15 = -0.5;
-    it("week を指定したとき、体重変化は -0.5kg であることを確認する", async () => {
+    it("ケース15：week を指定したとき、体重変化は -0.5kg であることを確認する", async () => {
       const body = await home(inputData15);
       assert.equal(body.me.weight_change_kg, expectedOutput15);
     });
 
     const inputData16 = { period: "month", me: { listWeightLogs: listPeriodWeights } };
     const expectedOutput16 = -1.5;
-    it("month を指定したとき、体重変化は -1.5kg であることを確認する", async () => {
+    it("ケース16：month を指定したとき、体重変化は -1.5kg であることを確認する", async () => {
       const body = await home(inputData16);
       assert.equal(body.me.weight_change_kg, expectedOutput16);
     });
 
     const inputData17 = { period: "start", me: { listWeightLogs: listPeriodWeights } };
     const expectedOutput17 = -3;
-    it("start を指定したとき、体重変化は -3kg であることを確認する", async () => {
+    it("ケース17：start を指定したとき、体重変化は -3kg であることを確認する", async () => {
       const body = await home(inputData17);
       assert.equal(body.me.weight_change_kg, expectedOutput17);
     });
@@ -1143,7 +1143,7 @@ describe("ホーム集計取得", () => {
   describe("散歩距離", () => {
     const inputData1 = { me: { listWalkSessions: [] }, partner: { listWalkSessions: [] } };
     const expectedOutput1 = 0;
-    it("散歩記録が 0 件のとき、期間内の距離は 0km であることを確認する", async () => {
+    it("ケース1：散歩記録が 0 件のとき、期間内の距離は 0km であることを確認する", async () => {
       const body = await home(inputData1);
       assert.equal(body.me.distance_km, expectedOutput1);
       assert.equal(body.partner?.distance_km, expectedOutput1);
@@ -1151,7 +1151,7 @@ describe("ホーム集計取得", () => {
 
     const inputData2 = { me: { listWalkSessions: [walk("2026-12-29", 0)] }, partner: { listWalkSessions: [walk("2026-12-29", 0)] } };
     const expectedOutput2 = 0;
-    it("散歩距離が 0m のとき、期間内の距離は 0km であることを確認する", async () => {
+    it("ケース2：散歩距離が 0m のとき、期間内の距離は 0km であることを確認する", async () => {
       const body = await home(inputData2);
       assert.equal(body.me.distance_km, expectedOutput2);
       assert.equal(body.partner?.distance_km, expectedOutput2);
@@ -1159,7 +1159,7 @@ describe("ホーム集計取得", () => {
 
     const inputData3 = { me: { listWalkSessions: [walk("2026-12-29", 49)] }, partner: { listWalkSessions: [walk("2026-12-29", 49)] } };
     const expectedOutput3 = 0;
-    it("散歩距離が 49m のとき、期間内の距離は 0km であることを確認する", async () => {
+    it("ケース3：散歩距離が 49m のとき、期間内の距離は 0km であることを確認する", async () => {
       const body = await home(inputData3);
       assert.equal(body.me.distance_km, expectedOutput3);
       assert.equal(body.partner?.distance_km, expectedOutput3);
@@ -1167,7 +1167,7 @@ describe("ホーム集計取得", () => {
 
     const inputData4 = { me: { listWalkSessions: [walk("2026-12-29", 50)] }, partner: { listWalkSessions: [walk("2026-12-29", 50)] } };
     const expectedOutput4 = 0.1;
-    it("散歩距離が 50m のとき、期間内の距離は 0.1km であることを確認する", async () => {
+    it("ケース4：散歩距離が 50m のとき、期間内の距離は 0.1km であることを確認する", async () => {
       const body = await home(inputData4);
       assert.equal(body.me.distance_km, expectedOutput4);
       assert.equal(body.partner?.distance_km, expectedOutput4);
@@ -1175,7 +1175,7 @@ describe("ホーム集計取得", () => {
 
     const inputData5 = { me: { listWalkSessions: [walk("2026-12-29", 100)] }, partner: { listWalkSessions: [walk("2026-12-29", 100)] } };
     const expectedOutput5 = 0.1;
-    it("散歩距離が 100m のとき、期間内の距離は 0.1km であることを確認する", async () => {
+    it("ケース5：散歩距離が 100m のとき、期間内の距離は 0.1km であることを確認する", async () => {
       const body = await home(inputData5);
       assert.equal(body.me.distance_km, expectedOutput5);
       assert.equal(body.partner?.distance_km, expectedOutput5);
@@ -1186,7 +1186,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-12-29", 400), walk("2026-12-29", 600)] },
     };
     const expectedOutput6 = 1;
-    it("同じ日に複数回散歩したとき、期間内の距離は 1km であることを確認する", async () => {
+    it("ケース6：同じ日に複数回散歩したとき、期間内の距離は 1km であることを確認する", async () => {
       const body = await home(inputData6);
       assert.equal(body.me.distance_km, expectedOutput6);
       assert.equal(body.partner?.distance_km, expectedOutput6);
@@ -1197,7 +1197,7 @@ describe("ホーム集計取得", () => {
       partner: { listWalkSessions: [walk("2026-12-29", 40), walk("2026-12-29", 40), walk("2026-12-29", 40)] },
     };
     const expectedOutput7 = 0.1;
-    it("40m の散歩を 3 回したとき、期間内の距離は 0.1km であることを確認する", async () => {
+    it("ケース7：40m の散歩を 3 回したとき、期間内の距離は 0.1km であることを確認する", async () => {
       const body = await home(inputData7);
       assert.equal(body.me.distance_km, expectedOutput7);
       assert.equal(body.partner?.distance_km, expectedOutput7);
@@ -1212,7 +1212,7 @@ describe("ホーム集計取得", () => {
       },
     }; // 実測は 1200m、手動で送る距離は 10km
     const expectedOutput8 = 1.2;
-    it("リクエストで手動の距離を送ったとき、その値は加算されず実測の散歩距離だけであることを確認する", async () => {
+    it("ケース8：リクエストで手動の距離を送ったとき、その値は加算されず実測の散歩距離だけであることを確認する", async () => {
       const body = await home(inputData8);
       assert.equal(body.me.distance_km, expectedOutput8);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput8);
@@ -1225,7 +1225,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 30), weight("2026-12-30", 29.5)] },
     }; // 自分の体重変化 -1kg、パートナーの体重変化 -0.5kg
     const expectedOutput1 = { leader: "me", diff_kg: 0.5 };
-    it("自分の体重変化が-1kg、パートナーが-0.5kgのとき、自分が 0.5kg のリードであることを確認する", async () => {
+    it("ケース1：自分の体重変化が-1kg、パートナーが-0.5kgのとき、自分が 0.5kg のリードであることを確認する", async () => {
       const body = await home(inputData1);
       assert.deepEqual(body.lead.weight, expectedOutput1);
     });
@@ -1235,7 +1235,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 30), weight("2026-12-30", 29)] },
     }; // 自分の体重変化 -0.5kg、パートナーの体重変化 -1kg
     const expectedOutput2 = { leader: "partner", diff_kg: 0.5 };
-    it("自分の体重変化が-0.5kg、パートナーが-1kgのとき、パートナーが 0.5kg のリードであることを確認する", async () => {
+    it("ケース2：自分の体重変化が-0.5kg、パートナーが-1kgのとき、パートナーが 0.5kg のリードであることを確認する", async () => {
       const body = await home(inputData2);
       assert.deepEqual(body.lead.weight, expectedOutput2);
     });
@@ -1245,7 +1245,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 30), weight("2026-12-30", 30)] },
     }; // 自分の体重変化 -0.1kg、パートナーの体重変化 0kg
     const expectedOutput3 = { leader: "me", diff_kg: 0.1 };
-    it("自分の体重変化が-0.1kg、パートナーが0kgのとき、自分が 0.1kg のリードであることを確認する", async () => {
+    it("ケース3：自分の体重変化が-0.1kg、パートナーが0kgのとき、自分が 0.1kg のリードであることを確認する", async () => {
       const body = await home(inputData3);
       assert.deepEqual(body.lead.weight, expectedOutput3);
     });
@@ -1255,7 +1255,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 30), weight("2026-12-30", 29.9)] },
     }; // 自分の体重変化 0kg、パートナーの体重変化 -0.1kg
     const expectedOutput4 = { leader: "partner", diff_kg: 0.1 };
-    it("自分の体重変化が0kg、パートナーが-0.1kgのとき、パートナーが 0.1kg のリードであることを確認する", async () => {
+    it("ケース4：自分の体重変化が0kg、パートナーが-0.1kgのとき、パートナーが 0.1kg のリードであることを確認する", async () => {
       const body = await home(inputData4);
       assert.deepEqual(body.lead.weight, expectedOutput4);
     });
@@ -1265,7 +1265,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 30), weight("2026-12-30", 30.5)] },
     }; // 自分の体重変化 0.2kg、パートナーの体重変化 0.5kg
     const expectedOutput5 = { leader: "me", diff_kg: 0.3 };
-    it("自分の体重変化が0.2kg、パートナーが0.5kgのとき、自分が 0.3kg のリードであることを確認する", async () => {
+    it("ケース5：自分の体重変化が0.2kg、パートナーが0.5kgのとき、自分が 0.3kg のリードであることを確認する", async () => {
       const body = await home(inputData5);
       assert.deepEqual(body.lead.weight, expectedOutput5);
     });
@@ -1275,7 +1275,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 30), weight("2026-12-30", 30)] },
     }; // 自分の体重変化 0kg、パートナーの体重変化 0kg
     const expectedOutput6 = { leader: "tie", diff_kg: 0 };
-    it("自分の体重変化が0kg、パートナーが0kgのとき、同点であることを確認する", async () => {
+    it("ケース6：自分の体重変化が0kg、パートナーが0kgのとき、同点であることを確認する", async () => {
       const body = await home(inputData6);
       assert.deepEqual(body.lead.weight, expectedOutput6);
     });
@@ -1285,7 +1285,7 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 30), weight("2026-12-30", 29.6)] },
     }; // 自分の体重変化 -0.4kg、パートナーの体重変化 -0.4kg
     const expectedOutput7 = { leader: "tie", diff_kg: 0 };
-    it("自分の体重変化が-0.4kg、パートナーが-0.4kgのとき、同点であることを確認する", async () => {
+    it("ケース7：自分の体重変化が-0.4kg、パートナーが-0.4kgのとき、同点であることを確認する", async () => {
       const body = await home(inputData7);
       assert.deepEqual(body.lead.weight, expectedOutput7);
     });
@@ -1295,84 +1295,84 @@ describe("ホーム集計取得", () => {
       partner: { listWeightLogs: [weight("2026-12-27", 30), weight("2026-12-30", 30.4)] },
     }; // 自分の体重変化 0.4kg、パートナーの体重変化 0.4kg
     const expectedOutput8 = { leader: "tie", diff_kg: 0 };
-    it("自分の体重変化が0.4kg、パートナーが0.4kgのとき、同点であることを確認する", async () => {
+    it("ケース8：自分の体重変化が0.4kg、パートナーが0.4kgのとき、同点であることを確認する", async () => {
       const body = await home(inputData8);
       assert.deepEqual(body.lead.weight, expectedOutput8);
     });
 
     const inputData9 = { me: { listWeightLogs: [] }, partner: { listWeightLogs: [weight("2026-12-27", 30), weight("2026-12-30", 29.6)] } }; // 自分の体重変化 記録なし、パートナーの体重変化 -0.4kg
     const expectedOutput9 = undefined;
-    it("自分の体重変化が記録なし、パートナーが-0.4kgのとき、リード差を返さないことを確認する", async () => {
+    it("ケース9：自分の体重変化が記録なし、パートナーが-0.4kgのとき、リード差を返さないことを確認する", async () => {
       const body = await home(inputData9);
       assert.deepEqual(body.lead.weight, expectedOutput9);
     });
 
     const inputData10 = { me: { listWeightLogs: [weight("2026-12-27", 24), weight("2026-12-30", 23.6)] }, partner: { listWeightLogs: [] } }; // 自分の体重変化 -0.4kg、パートナーの体重変化 記録なし
     const expectedOutput10 = undefined;
-    it("自分の体重変化が-0.4kg、パートナーが記録なしのとき、リード差を返さないことを確認する", async () => {
+    it("ケース10：自分の体重変化が-0.4kg、パートナーが記録なしのとき、リード差を返さないことを確認する", async () => {
       const body = await home(inputData10);
       assert.deepEqual(body.lead.weight, expectedOutput10);
     });
 
     const inputData11 = { me: { listWeightLogs: [] }, partner: { listWeightLogs: [] } }; // 自分の体重変化 記録なし、パートナーの体重変化 記録なし
     const expectedOutput11 = undefined;
-    it("自分の体重変化が記録なし、パートナーが記録なしのとき、リード差を返さないことを確認する", async () => {
+    it("ケース11：自分の体重変化が記録なし、パートナーが記録なしのとき、リード差を返さないことを確認する", async () => {
       const body = await home(inputData11);
       assert.deepEqual(body.lead.weight, expectedOutput11);
     });
 
     const inputData12 = { me: { listWalkSessions: [] }, partner: { listWalkSessions: [] } };
     const expectedOutput12 = { leader: "tie", diff_km: 0 };
-    it("自分の散歩距離が記録なし、パートナーが記録なしのとき、同点であることを確認する", async () => {
+    it("ケース12：自分の散歩距離が記録なし、パートナーが記録なしのとき、同点であることを確認する", async () => {
       const body = await home(inputData12);
       assert.deepEqual(body.lead.distance, expectedOutput12);
     });
 
     const inputData13 = { me: { listWalkSessions: [walk("2026-12-30", 0)] }, partner: { listWalkSessions: [walk("2026-12-30", 0)] } };
     const expectedOutput13 = { leader: "tie", diff_km: 0 };
-    it("自分の散歩距離が0m、パートナーが0mのとき、同点であることを確認する", async () => {
+    it("ケース13：自分の散歩距離が0m、パートナーが0mのとき、同点であることを確認する", async () => {
       const body = await home(inputData13);
       assert.deepEqual(body.lead.distance, expectedOutput13);
     });
 
     const inputData14 = { me: { listWalkSessions: [walk("2026-12-30", 100)] }, partner: { listWalkSessions: [walk("2026-12-30", 0)] } };
     const expectedOutput14 = { leader: "me", diff_km: 0.1 };
-    it("自分の散歩距離が100m、パートナーが0mのとき、自分が 0.1km のリードであることを確認する", async () => {
+    it("ケース14：自分の散歩距離が100m、パートナーが0mのとき、自分が 0.1km のリードであることを確認する", async () => {
       const body = await home(inputData14);
       assert.deepEqual(body.lead.distance, expectedOutput14);
     });
 
     const inputData15 = { me: { listWalkSessions: [walk("2026-12-30", 0)] }, partner: { listWalkSessions: [walk("2026-12-30", 100)] } };
     const expectedOutput15 = { leader: "partner", diff_km: 0.1 };
-    it("自分の散歩距離が0m、パートナーが100mのとき、パートナーが 0.1km のリードであることを確認する", async () => {
+    it("ケース15：自分の散歩距離が0m、パートナーが100mのとき、パートナーが 0.1km のリードであることを確認する", async () => {
       const body = await home(inputData15);
       assert.deepEqual(body.lead.distance, expectedOutput15);
     });
 
     const inputData16 = { me: { listWalkSessions: [walk("2026-12-30", 3000)] }, partner: { listWalkSessions: [] } };
     const expectedOutput16 = { leader: "me", diff_km: 3 };
-    it("自分の散歩距離が3000m、パートナーが記録なしのとき、自分が 3km のリードであることを確認する", async () => {
+    it("ケース16：自分の散歩距離が3000m、パートナーが記録なしのとき、自分が 3km のリードであることを確認する", async () => {
       const body = await home(inputData16);
       assert.deepEqual(body.lead.distance, expectedOutput16);
     });
 
     const inputData17 = { me: { listWalkSessions: [] }, partner: { listWalkSessions: [walk("2026-12-30", 3000)] } };
     const expectedOutput17 = { leader: "partner", diff_km: 3 };
-    it("自分の散歩距離が記録なし、パートナーが3000mのとき、パートナーが 3km のリードであることを確認する", async () => {
+    it("ケース17：自分の散歩距離が記録なし、パートナーが3000mのとき、パートナーが 3km のリードであることを確認する", async () => {
       const body = await home(inputData17);
       assert.deepEqual(body.lead.distance, expectedOutput17);
     });
 
     const inputData18 = { me: { listWalkSessions: [walk("2026-12-30", 2500)] }, partner: { listWalkSessions: [walk("2026-12-30", 2500)] } };
     const expectedOutput18 = { leader: "tie", diff_km: 0 };
-    it("自分の散歩距離が2500m、パートナーが2500mのとき、同点であることを確認する", async () => {
+    it("ケース18：自分の散歩距離が2500m、パートナーが2500mのとき、同点であることを確認する", async () => {
       const body = await home(inputData18);
       assert.deepEqual(body.lead.distance, expectedOutput18);
     });
 
     const inputData19 = { me: { listWalkSessions: [walk("2026-12-30", 1040)] }, partner: { listWalkSessions: [walk("2026-12-30", 960)] } }; // ふたりとも距離を丸めると 1.0km
     const expectedOutput19 = { leader: "tie", diff_km: 0 };
-    it("自分の散歩距離が1040m、パートナーが960mのとき、同点であることを確認する", async () => {
+    it("ケース19：自分の散歩距離が1040m、パートナーが960mのとき、同点であることを確認する", async () => {
       const body = await home(inputData19);
       assert.deepEqual(body.lead.distance, expectedOutput19);
     });
@@ -1387,7 +1387,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_change_kg: null, partner_change_kg: 0 },
       { date: "2026-12-30", me_change_kg: null, partner_change_kg: -0.5 },
     ];
-    it("体重記録が 0 件のとき、体重グラフは開始時点からの差分であることを確認する", async () => {
+    it("ケース1：体重記録が 0 件のとき、体重グラフは開始時点からの差分であることを確認する", async () => {
       const body = await home(inputData1);
       assert.deepEqual(body.weight_series, expectedOutput1);
     });
@@ -1398,7 +1398,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_change_kg: 0, partner_change_kg: 0 },
       { date: "2026-12-30", me_change_kg: 0, partner_change_kg: -0.5 },
     ];
-    it("開始日より前にだけ記録があるとき、体重グラフは開始時点からの差分であることを確認する", async () => {
+    it("ケース2：開始日より前にだけ記録があるとき、体重グラフは開始時点からの差分であることを確認する", async () => {
       const body = await home(inputData2);
       assert.deepEqual(body.weight_series, expectedOutput2);
     });
@@ -1409,7 +1409,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_change_kg: 0, partner_change_kg: 0 },
       { date: "2026-12-30", me_change_kg: 0, partner_change_kg: -0.5 },
     ];
-    it("開始日に初めて記録したとき、体重グラフは開始時点からの差分であることを確認する", async () => {
+    it("ケース3：開始日に初めて記録したとき、体重グラフは開始時点からの差分であることを確認する", async () => {
       const body = await home(inputData3);
       assert.deepEqual(body.weight_series, expectedOutput3);
     });
@@ -1420,7 +1420,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_change_kg: 0, partner_change_kg: 0 },
       { date: "2026-12-30", me_change_kg: -0.2, partner_change_kg: -0.5 },
     ];
-    it("期間の途中に初めて記録したとき、体重グラフは開始時点からの差分であることを確認する", async () => {
+    it("ケース4：期間の途中に初めて記録したとき、体重グラフは開始時点からの差分であることを確認する", async () => {
       const body = await home(inputData4);
       assert.deepEqual(body.weight_series, expectedOutput4);
     });
@@ -1431,7 +1431,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_change_kg: null, partner_change_kg: 0 },
       { date: "2026-12-30", me_change_kg: 0, partner_change_kg: -0.5 },
     ];
-    it("終了日に初めて記録したとき、体重グラフは開始時点からの差分であることを確認する", async () => {
+    it("ケース5：終了日に初めて記録したとき、体重グラフは開始時点からの差分であることを確認する", async () => {
       const body = await home(inputData5);
       assert.deepEqual(body.weight_series, expectedOutput5);
     });
@@ -1442,7 +1442,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_change_kg: -0.3, partner_change_kg: 0 },
       { date: "2026-12-30", me_change_kg: -0.3, partner_change_kg: -0.5 },
     ];
-    it("期間前の記録があり途中の日は記録がないとき、体重グラフは開始時点からの差分であることを確認する", async () => {
+    it("ケース6：期間前の記録があり途中の日は記録がないとき、体重グラフは開始時点からの差分であることを確認する", async () => {
       const body = await home(inputData6);
       assert.deepEqual(body.weight_series, expectedOutput6);
     });
@@ -1456,7 +1456,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_change_kg: 0.1, partner_change_kg: 0 },
       { date: "2026-12-30", me_change_kg: 0.3, partner_change_kg: -0.5 },
     ];
-    it("体重が増えたとき、体重グラフは開始時点からの差分であることを確認する", async () => {
+    it("ケース7：体重が増えたとき、体重グラフは開始時点からの差分であることを確認する", async () => {
       const body = await home(inputData7);
       assert.deepEqual(body.weight_series, expectedOutput7);
     });
@@ -1467,7 +1467,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_change_kg: null, partner_change_kg: 0 },
       { date: "2026-12-30", me_change_kg: null, partner_change_kg: -0.5 },
     ];
-    it("終了日より後にだけ記録があるとき、体重グラフは開始時点からの差分であることを確認する", async () => {
+    it("ケース8：終了日より後にだけ記録があるとき、体重グラフは開始時点からの差分であることを確認する", async () => {
       const body = await home(inputData8);
       assert.deepEqual(body.weight_series, expectedOutput8);
     });
@@ -1480,7 +1480,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_distance_km: 0, partner_distance_km: 2 },
       { date: "2026-12-30", me_distance_km: 0, partner_distance_km: 2 },
     ];
-    it("散歩記録が 0 件のとき、距離グラフは期間開始からの累計距離であることを確認する", async () => {
+    it("ケース9：散歩記録が 0 件のとき、距離グラフは期間開始からの累計距離であることを確認する", async () => {
       const body = await home(inputData9);
       assert.deepEqual(body.distance_series, expectedOutput9);
     });
@@ -1491,7 +1491,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_distance_km: 1, partner_distance_km: 2 },
       { date: "2026-12-30", me_distance_km: 1, partner_distance_km: 2 },
     ];
-    it("開始日に散歩したとき、距離グラフは期間開始からの累計距離であることを確認する", async () => {
+    it("ケース10：開始日に散歩したとき、距離グラフは期間開始からの累計距離であることを確認する", async () => {
       const body = await home(inputData10);
       assert.deepEqual(body.distance_series, expectedOutput10);
     });
@@ -1502,7 +1502,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_distance_km: 0, partner_distance_km: 2 },
       { date: "2026-12-30", me_distance_km: 1, partner_distance_km: 2 },
     ];
-    it("終了日に散歩したとき、距離グラフは期間開始からの累計距離であることを確認する", async () => {
+    it("ケース11：終了日に散歩したとき、距離グラフは期間開始からの累計距離であることを確認する", async () => {
       const body = await home(inputData11);
       assert.deepEqual(body.distance_series, expectedOutput11);
     });
@@ -1516,7 +1516,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_distance_km: 1.5, partner_distance_km: 2 },
       { date: "2026-12-30", me_distance_km: 2, partner_distance_km: 2 },
     ];
-    it("複数日に複数回散歩したとき、距離グラフは期間開始からの累計距離であることを確認する", async () => {
+    it("ケース12：複数日に複数回散歩したとき、距離グラフは期間開始からの累計距離であることを確認する", async () => {
       const body = await home(inputData12);
       assert.deepEqual(body.distance_series, expectedOutput12);
     });
@@ -1527,7 +1527,7 @@ describe("ホーム集計取得", () => {
       { date: "2026-12-29", me_distance_km: 0, partner_distance_km: 2 },
       { date: "2026-12-30", me_distance_km: 0, partner_distance_km: 2 },
     ];
-    it("期間の前後にだけ散歩したとき、距離グラフは期間開始からの累計距離であることを確認する", async () => {
+    it("ケース13：期間の前後にだけ散歩したとき、距離グラフは期間開始からの累計距離であることを確認する", async () => {
       const body = await home(inputData13);
       assert.deepEqual(body.distance_series, expectedOutput13);
     });
@@ -1536,7 +1536,7 @@ describe("ホーム集計取得", () => {
   describe("旅チャレンジ進捗", () => {
     const inputData1 = { me: { listWalkSessions: [walk("2026-12-01", 0)] } }; // 累計距離 0km
     const expectedOutput1 = { me_total_distance_km: 0, next_checkpoint: { name: "横浜", remaining_km: 60 } };
-    it("自分の累計距離が 0km のとき、次のチェックポイントは横浜（残り 60km）であることを確認する", async () => {
+    it("ケース1：自分の累計距離が 0km のとき、次のチェックポイントは横浜（残り 60km）であることを確認する", async () => {
       const body = await home(inputData1);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput1.me_total_distance_km);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput1.next_checkpoint);
@@ -1544,7 +1544,7 @@ describe("ホーム集計取得", () => {
 
     const inputData2 = { me: { listWalkSessions: [walk("2026-12-01", 59000)] } }; // 累計距離 59km
     const expectedOutput2 = { me_total_distance_km: 59, next_checkpoint: { name: "横浜", remaining_km: 1 } };
-    it("自分の累計距離が 59km のとき、次のチェックポイントは横浜（残り 1km）であることを確認する", async () => {
+    it("ケース2：自分の累計距離が 59km のとき、次のチェックポイントは横浜（残り 1km）であることを確認する", async () => {
       const body = await home(inputData2);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput2.me_total_distance_km);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput2.next_checkpoint);
@@ -1552,7 +1552,7 @@ describe("ホーム集計取得", () => {
 
     const inputData3 = { me: { listWalkSessions: [walk("2026-12-01", 59900)] } }; // 累計距離 59.9km
     const expectedOutput3 = { me_total_distance_km: 59.9, next_checkpoint: { name: "横浜", remaining_km: 0.1 } };
-    it("自分の累計距離が 59.9km のとき、次のチェックポイントは横浜（残り 0.1km）であることを確認する", async () => {
+    it("ケース3：自分の累計距離が 59.9km のとき、次のチェックポイントは横浜（残り 0.1km）であることを確認する", async () => {
       const body = await home(inputData3);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput3.me_total_distance_km);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput3.next_checkpoint);
@@ -1560,7 +1560,7 @@ describe("ホーム集計取得", () => {
 
     const inputData4 = { me: { listWalkSessions: [walk("2026-12-01", 60000)] } }; // 累計距離 60km
     const expectedOutput4 = { me_total_distance_km: 60, next_checkpoint: { name: "千葉", remaining_km: 80 } };
-    it("自分の累計距離が 60km のとき、次のチェックポイントは千葉（残り 80km）であることを確認する", async () => {
+    it("ケース4：自分の累計距離が 60km のとき、次のチェックポイントは千葉（残り 80km）であることを確認する", async () => {
       const body = await home(inputData4);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput4.me_total_distance_km);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput4.next_checkpoint);
@@ -1568,7 +1568,7 @@ describe("ホーム集計取得", () => {
 
     const inputData5 = { me: { listWalkSessions: [walk("2026-12-01", 60100)] } }; // 累計距離 60.1km
     const expectedOutput5 = { me_total_distance_km: 60.1, next_checkpoint: { name: "千葉", remaining_km: 79.9 } };
-    it("自分の累計距離が 60.1km のとき、次のチェックポイントは千葉（残り 79.9km）であることを確認する", async () => {
+    it("ケース5：自分の累計距離が 60.1km のとき、次のチェックポイントは千葉（残り 79.9km）であることを確認する", async () => {
       const body = await home(inputData5);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput5.me_total_distance_km);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput5.next_checkpoint);
@@ -1576,7 +1576,7 @@ describe("ホーム集計取得", () => {
 
     const inputData6 = { me: { listWalkSessions: [walk("2026-12-01", 139900)] } }; // 累計距離 139.9km
     const expectedOutput6 = { me_total_distance_km: 139.9, next_checkpoint: { name: "千葉", remaining_km: 0.1 } };
-    it("自分の累計距離が 139.9km のとき、次のチェックポイントは千葉（残り 0.1km）であることを確認する", async () => {
+    it("ケース6：自分の累計距離が 139.9km のとき、次のチェックポイントは千葉（残り 0.1km）であることを確認する", async () => {
       const body = await home(inputData6);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput6.me_total_distance_km);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput6.next_checkpoint);
@@ -1584,7 +1584,7 @@ describe("ホーム集計取得", () => {
 
     const inputData7 = { me: { listWalkSessions: [walk("2026-12-01", 140000)] } }; // 累計距離 140km
     const expectedOutput7 = { me_total_distance_km: 140, next_checkpoint: { name: "東京", remaining_km: 380 } };
-    it("自分の累計距離が 140km のとき、次のチェックポイントは東京（残り 380km）であることを確認する", async () => {
+    it("ケース7：自分の累計距離が 140km のとき、次のチェックポイントは東京（残り 380km）であることを確認する", async () => {
       const body = await home(inputData7);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput7.me_total_distance_km);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput7.next_checkpoint);
@@ -1592,7 +1592,7 @@ describe("ホーム集計取得", () => {
 
     const inputData8 = { me: { listWalkSessions: [walk("2026-12-01", 140100)] } }; // 累計距離 140.1km
     const expectedOutput8 = { me_total_distance_km: 140.1, next_checkpoint: { name: "東京", remaining_km: 379.9 } };
-    it("自分の累計距離が 140.1km のとき、次のチェックポイントは東京（残り 379.9km）であることを確認する", async () => {
+    it("ケース8：自分の累計距離が 140.1km のとき、次のチェックポイントは東京（残り 379.9km）であることを確認する", async () => {
       const body = await home(inputData8);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput8.me_total_distance_km);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput8.next_checkpoint);
@@ -1600,7 +1600,7 @@ describe("ホーム集計取得", () => {
 
     const inputData9 = { me: { listWalkSessions: [walk("2026-12-01", 519900)] } }; // 累計距離 519.9km
     const expectedOutput9 = { me_total_distance_km: 519.9, next_checkpoint: { name: "東京", remaining_km: 0.1 } };
-    it("自分の累計距離が 519.9km のとき、次のチェックポイントは東京（残り 0.1km）であることを確認する", async () => {
+    it("ケース9：自分の累計距離が 519.9km のとき、次のチェックポイントは東京（残り 0.1km）であることを確認する", async () => {
       const body = await home(inputData9);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput9.me_total_distance_km);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput9.next_checkpoint);
@@ -1608,7 +1608,7 @@ describe("ホーム集計取得", () => {
 
     const inputData10 = { me: { listWalkSessions: [walk("2026-12-01", 520000)] } }; // 累計距離 520km
     const expectedOutput10 = { me_total_distance_km: 520, next_checkpoint: null };
-    it("自分の累計距離が 520km のとき、次のチェックポイントはなしであることを確認する", async () => {
+    it("ケース10：自分の累計距離が 520km のとき、次のチェックポイントはなしであることを確認する", async () => {
       const body = await home(inputData10);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput10.me_total_distance_km);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput10.next_checkpoint);
@@ -1616,7 +1616,7 @@ describe("ホーム集計取得", () => {
 
     const inputData11 = { me: { listWalkSessions: [walk("2026-12-01", 520100)] } }; // 累計距離 520.1km
     const expectedOutput11 = { me_total_distance_km: 520.1, next_checkpoint: null };
-    it("自分の累計距離が 520.1km のとき、次のチェックポイントはなしであることを確認する", async () => {
+    it("ケース11：自分の累計距離が 520.1km のとき、次のチェックポイントはなしであることを確認する", async () => {
       const body = await home(inputData11);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput11.me_total_distance_km);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput11.next_checkpoint);
@@ -1641,26 +1641,26 @@ describe("ホーム集計取得", () => {
     };
 
     const inputData12 = { ...baseTravel, period: "week" };
-    it("week を指定したとき、旅チャレンジは期間を問わず全散歩の累計距離であることを確認する", async () => {
+    it("ケース12：week を指定したとき、旅チャレンジは期間を問わず全散歩の累計距離であることを確認する", async () => {
       const body = await home(inputData12);
       assert.deepEqual(body.travel_challenge, travelAcrossPeriods);
     });
 
     const inputData13 = { ...baseTravel, period: "month" };
-    it("month を指定したとき、旅チャレンジは期間を問わず全散歩の累計距離であることを確認する", async () => {
+    it("ケース13：month を指定したとき、旅チャレンジは期間を問わず全散歩の累計距離であることを確認する", async () => {
       const body = await home(inputData13);
       assert.deepEqual(body.travel_challenge, travelAcrossPeriods);
     });
 
     const inputData14 = { ...baseTravel, period: "start" };
-    it("start を指定したとき、旅チャレンジは期間を問わず全散歩の累計距離であることを確認する", async () => {
+    it("ケース14：start を指定したとき、旅チャレンジは期間を問わず全散歩の累計距離であることを確認する", async () => {
       const body = await home(inputData14);
       assert.deepEqual(body.travel_challenge, travelAcrossPeriods);
     });
 
     const inputData15 = { me: { listWalkSessions: [] }, partner: { listWalkSessions: [] } };
     const expectedOutput15 = { me_total_distance_km: 0, partner_total_distance_km: 0, distance_diff_km: 0 };
-    it("自分の記録が なし、パートナーの記録が なしのとき、旅チャレンジの距離差は 0km であることを確認する", async () => {
+    it("ケース15：自分の記録が なし、パートナーの記録が なしのとき、旅チャレンジの距離差は 0km であることを確認する", async () => {
       const body = await home(inputData15);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput15.me_total_distance_km);
       assert.equal(body.travel_challenge?.partner_total_distance_km, expectedOutput15.partner_total_distance_km);
@@ -1669,7 +1669,7 @@ describe("ホーム集計取得", () => {
 
     const inputData16 = { me: { listWalkSessions: [walk("2026-12-30", 3000)] }, partner: { listWalkSessions: [] } };
     const expectedOutput16 = { me_total_distance_km: 3, partner_total_distance_km: 0, distance_diff_km: 3 };
-    it("自分の記録が 3km、パートナーの記録が なしのとき、旅チャレンジの距離差は 3km であることを確認する", async () => {
+    it("ケース16：自分の記録が 3km、パートナーの記録が なしのとき、旅チャレンジの距離差は 3km であることを確認する", async () => {
       const body = await home(inputData16);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput16.me_total_distance_km);
       assert.equal(body.travel_challenge?.partner_total_distance_km, expectedOutput16.partner_total_distance_km);
@@ -1678,7 +1678,7 @@ describe("ホーム集計取得", () => {
 
     const inputData17 = { me: { listWalkSessions: [] }, partner: { listWalkSessions: [walk("2026-12-30", 3000)] } };
     const expectedOutput17 = { me_total_distance_km: 0, partner_total_distance_km: 3, distance_diff_km: 3 };
-    it("自分の記録が なし、パートナーの記録が 3kmのとき、旅チャレンジの距離差は 3km であることを確認する", async () => {
+    it("ケース17：自分の記録が なし、パートナーの記録が 3kmのとき、旅チャレンジの距離差は 3km であることを確認する", async () => {
       const body = await home(inputData17);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput17.me_total_distance_km);
       assert.equal(body.travel_challenge?.partner_total_distance_km, expectedOutput17.partner_total_distance_km);
@@ -1687,7 +1687,7 @@ describe("ホーム集計取得", () => {
 
     const inputData18 = { me: { listWalkSessions: [walk("2026-12-30", 3000)] }, partner: { listWalkSessions: [walk("2026-12-30", 3000)] } };
     const expectedOutput18 = { me_total_distance_km: 3, partner_total_distance_km: 3, distance_diff_km: 0 };
-    it("自分の記録が 3km、パートナーの記録が 3kmのとき、旅チャレンジの距離差は 0km であることを確認する", async () => {
+    it("ケース18：自分の記録が 3km、パートナーの記録が 3kmのとき、旅チャレンジの距離差は 0km であることを確認する", async () => {
       const body = await home(inputData18);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput18.me_total_distance_km);
       assert.equal(body.travel_challenge?.partner_total_distance_km, expectedOutput18.partner_total_distance_km);
@@ -1696,7 +1696,7 @@ describe("ホーム集計取得", () => {
 
     const inputData19 = { me: { listWalkSessions: [walk("2026-12-30", 3000)] }, partner: { listWalkSessions: [walk("2026-12-30", 3100)] } };
     const expectedOutput19 = { me_total_distance_km: 3, partner_total_distance_km: 3.1, distance_diff_km: 0.1 };
-    it("自分の記録が 3km、パートナーの記録が 3.1kmのとき、旅チャレンジの距離差は 0.1km であることを確認する", async () => {
+    it("ケース19：自分の記録が 3km、パートナーの記録が 3.1kmのとき、旅チャレンジの距離差は 0.1km であることを確認する", async () => {
       const body = await home(inputData19);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput19.me_total_distance_km);
       assert.equal(body.travel_challenge?.partner_total_distance_km, expectedOutput19.partner_total_distance_km);
@@ -1705,7 +1705,7 @@ describe("ホーム集計取得", () => {
 
     const inputData20: HomeInput = { challenge: { courseId: "kanto", courseName: "関東一周" } };
     const expectedOutput20 = { course_id: "kanto", course_name: "関東一周", displayed: true };
-    it("関東一周を表示中にしたとき、ホームにはそのコースを返すことを確認する", async () => {
+    it("ケース20：関東一周を表示中にしたとき、ホームにはそのコースを返すことを確認する", async () => {
       const body = await home(inputData20);
       assert.equal(body.travel_challenge?.course_id, expectedOutput20.course_id);
       assert.equal(body.travel_challenge?.course_name, expectedOutput20.course_name);
@@ -1714,7 +1714,7 @@ describe("ホーム集計取得", () => {
 
     const inputData21: HomeInput = { challenge: { courseId: "japan", courseName: "日本一周" } };
     const expectedOutput21 = { course_id: "japan", course_name: "日本一周", displayed: true };
-    it("日本一周を表示中にしたとき、ホームにはそのコースを返すことを確認する", async () => {
+    it("ケース21：日本一周を表示中にしたとき、ホームにはそのコースを返すことを確認する", async () => {
       const body = await home(inputData21);
       assert.equal(body.travel_challenge?.course_id, expectedOutput21.course_id);
       assert.equal(body.travel_challenge?.course_name, expectedOutput21.course_name);
@@ -1723,7 +1723,7 @@ describe("ホーム集計取得", () => {
 
     const inputData22: HomeInput = { challenge: { courseId: "world", courseName: "世界一周" } };
     const expectedOutput22 = { course_id: "world", course_name: "世界一周", displayed: true };
-    it("世界一周を表示中にしたとき、ホームにはそのコースを返すことを確認する", async () => {
+    it("ケース22：世界一周を表示中にしたとき、ホームにはそのコースを返すことを確認する", async () => {
       const body = await home(inputData22);
       assert.equal(body.travel_challenge?.course_id, expectedOutput22.course_id);
       assert.equal(body.travel_challenge?.course_name, expectedOutput22.course_name);
@@ -1731,13 +1731,13 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData23 = { challenge: null };
-    it("旅チャレンジがないとき、ホームの旅チャレンジは null であることを確認する", async () => {
+    it("ケース23：旅チャレンジがないとき、ホームの旅チャレンジは null であることを確認する", async () => {
       const body = await home(inputData23);
       assert.equal(body.travel_challenge, null);
     });
 
     const inputData24 = { challenge: { displayed: false } };
-    it("コースが非表示のとき、ホームの旅チャレンジは null であることを確認する", async () => {
+    it("ケース24：コースが非表示のとき、ホームの旅チャレンジは null であることを確認する", async () => {
       const body = await home(inputData24);
       assert.equal(body.travel_challenge, null);
     });
@@ -1747,14 +1747,14 @@ describe("ホーム集計取得", () => {
       me: { listWalkSessions: [walk("2026-12-30", 60000)] },
     };
     const expectedOutput25 = { name: "千葉", remaining_km: 80 };
-    it("チェックポイントが逆順で登録されているとき、最も近い未到達のチェックポイントを返すことを確認する", async () => {
+    it("ケース25：チェックポイントが逆順で登録されているとき、最も近い未到達のチェックポイントを返すことを確認する", async () => {
       const body = await home(inputData25);
       assert.deepEqual(body.travel_challenge?.next_checkpoint, expectedOutput25);
     });
 
     const inputData26 = { challenge: { checkpoints: [] }, me: { listWalkSessions: [walk("2026-12-30", 1000)] } };
     const expectedOutput26 = { me_total_distance_km: 1, next_checkpoint: null };
-    it("チェックポイントが 0 件のとき、累計距離を返し次のチェックポイントは null であることを確認する", async () => {
+    it("ケース26：チェックポイントが 0 件のとき、累計距離を返し次のチェックポイントは null であることを確認する", async () => {
       const body = await home(inputData26);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput26.me_total_distance_km);
       assert.equal(body.travel_challenge?.next_checkpoint, expectedOutput26.next_checkpoint);
@@ -1776,7 +1776,7 @@ describe("ホーム集計取得", () => {
     };
 
     const inputData1 = { ...baseUnpaired, period: "week" };
-    it("パートナーが未連携で week を指定したとき、自分の記録だけを返しパートナー分は null であることを確認する", async () => {
+    it("ケース1：パートナーが未連携で week を指定したとき、自分の記録だけを返しパートナー分は null であることを確認する", async () => {
       const response = await request(inputData1);
       assert.equal(response.status, 200);
       const body = response.body;
@@ -1792,7 +1792,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData2 = { period: "week", paired: false, me: { user: { pairId: null }, listWeightLogs: [], listWalkSessions: [] } };
-    it("パートナーが未連携で記録も 0 件のとき、week は自分の体重変化 null・距離 0km を返すことを確認する", async () => {
+    it("ケース2：パートナーが未連携で記録も 0 件のとき、week は自分の体重変化 null・距離 0km を返すことを確認する", async () => {
       const body = await home(inputData2);
       assert.equal(body.me.weight_change_kg, null);
       assert.equal(body.me.distance_km, 0);
@@ -1801,7 +1801,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData3 = { ...baseUnpaired, period: "month" };
-    it("パートナーが未連携で month を指定したとき、自分の記録だけを返しパートナー分は null であることを確認する", async () => {
+    it("ケース3：パートナーが未連携で month を指定したとき、自分の記録だけを返しパートナー分は null であることを確認する", async () => {
       const response = await request(inputData3);
       assert.equal(response.status, 200);
       const body = response.body;
@@ -1817,7 +1817,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData4 = { period: "month", paired: false, me: { user: { pairId: null }, listWeightLogs: [], listWalkSessions: [] } };
-    it("パートナーが未連携で記録も 0 件のとき、month は自分の体重変化 null・距離 0km を返すことを確認する", async () => {
+    it("ケース4：パートナーが未連携で記録も 0 件のとき、month は自分の体重変化 null・距離 0km を返すことを確認する", async () => {
       const body = await home(inputData4);
       assert.equal(body.me.weight_change_kg, null);
       assert.equal(body.me.distance_km, 0);
@@ -1826,7 +1826,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData5 = { ...baseUnpaired, period: "start" };
-    it("パートナーが未連携で start を指定したとき、自分の記録だけを返しパートナー分は null であることを確認する", async () => {
+    it("ケース5：パートナーが未連携で start を指定したとき、自分の記録だけを返しパートナー分は null であることを確認する", async () => {
       const response = await request(inputData5);
       assert.equal(response.status, 200);
       const body = response.body;
@@ -1843,7 +1843,7 @@ describe("ホーム集計取得", () => {
     });
 
     const inputData6 = { period: "start", paired: false, me: { user: { pairId: null }, listWeightLogs: [], listWalkSessions: [] } };
-    it("パートナーが未連携で記録も 0 件のとき、start は自分の体重変化 null・距離 0km を返すことを確認する", async () => {
+    it("ケース6：パートナーが未連携で記録も 0 件のとき、start は自分の体重変化 null・距離 0km を返すことを確認する", async () => {
       const body = await home(inputData6);
       assert.equal(body.me.weight_change_kg, null);
       assert.equal(body.me.distance_km, 0);
@@ -1853,7 +1853,7 @@ describe("ホーム集計取得", () => {
 
     const inputData7 = { paired: true, partner: { listWeightLogs: [], listWalkSessions: [] } };
     const expectedOutput7 = { distance: { leader: "tie", diff_km: 0 } };
-    it("パートナーと連携済みでパートナーの記録が 0 件のとき、パートナーは null ではなく距離 0km で返ることを確認する", async () => {
+    it("ケース7：パートナーと連携済みでパートナーの記録が 0 件のとき、パートナーは null ではなく距離 0km で返ることを確認する", async () => {
       const body = await home(inputData7);
       assert.ok(body.partner);
       assert.equal(body.partner.weight_change_kg, null);
@@ -1867,7 +1867,7 @@ describe("ホーム集計取得", () => {
   describe("ホームのプロフィール表示", () => {
     const inputData1: HomeInput = { me: { user: { gender: "female", colorCode: "#C25934" } }, partner: { user: { gender: "female", colorCode: "#C25934" } } };
     const expectedOutput1 = { gender: "female", color_code: "#C25934" };
-    it("性別が female でイメージカラーが #C25934 のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
+    it("ケース1：性別が female でイメージカラーが #C25934 のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
       const body = await home(inputData1);
       for (const member of [body.me, body.partner]) {
         assert.ok(member);
@@ -1880,7 +1880,7 @@ describe("ホーム集計取得", () => {
 
     const inputData2: HomeInput = { me: { user: { gender: "male", colorCode: "#3A668C" } }, partner: { user: { gender: "male", colorCode: "#3A668C" } } };
     const expectedOutput2 = { gender: "male", color_code: "#3A668C" };
-    it("性別が male でイメージカラーが #3A668C のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
+    it("ケース2：性別が male でイメージカラーが #3A668C のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
       const body = await home(inputData2);
       for (const member of [body.me, body.partner]) {
         assert.ok(member);
@@ -1893,7 +1893,7 @@ describe("ホーム集計取得", () => {
 
     const inputData3: HomeInput = { me: { user: { gender: "other", colorCode: "#3D6E5E" } }, partner: { user: { gender: "other", colorCode: "#3D6E5E" } } };
     const expectedOutput3 = { gender: "other", color_code: "#3D6E5E" };
-    it("性別が other でイメージカラーが #3D6E5E のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
+    it("ケース3：性別が other でイメージカラーが #3D6E5E のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
       const body = await home(inputData3);
       for (const member of [body.me, body.partner]) {
         assert.ok(member);
@@ -1906,7 +1906,7 @@ describe("ホーム集計取得", () => {
 
     const inputData4: HomeInput = { me: { user: { gender: "female", colorCode: "#B85572" } }, partner: { user: { gender: "female", colorCode: "#B85572" } } };
     const expectedOutput4 = { gender: "female", color_code: "#B85572" };
-    it("性別が female でイメージカラーが #B85572 のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
+    it("ケース4：性別が female でイメージカラーが #B85572 のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
       const body = await home(inputData4);
       for (const member of [body.me, body.partner]) {
         assert.ok(member);
@@ -1919,7 +1919,7 @@ describe("ホーム集計取得", () => {
 
     const inputData5: HomeInput = { me: { user: { gender: "male", colorCode: "#C3882E" } }, partner: { user: { gender: "male", colorCode: "#C3882E" } } };
     const expectedOutput5 = { gender: "male", color_code: "#C3882E" };
-    it("性別が male でイメージカラーが #C3882E のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
+    it("ケース5：性別が male でイメージカラーが #C3882E のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
       const body = await home(inputData5);
       for (const member of [body.me, body.partner]) {
         assert.ok(member);
@@ -1932,7 +1932,7 @@ describe("ホーム集計取得", () => {
 
     const inputData6: HomeInput = { me: { user: { gender: "other", colorCode: "#6B5A8E" } }, partner: { user: { gender: "other", colorCode: "#6B5A8E" } } };
     const expectedOutput6 = { gender: "other", color_code: "#6B5A8E" };
-    it("性別が other でイメージカラーが #6B5A8E のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
+    it("ケース6：性別が other でイメージカラーが #6B5A8E のとき、ふたりのホームに選んだ色をそのまま返すことを確認する", async () => {
       const body = await home(inputData6);
       for (const member of [body.me, body.partner]) {
         assert.ok(member);
@@ -1948,7 +1948,7 @@ describe("ホーム集計取得", () => {
       partner: { user: { name: undefined, gender: undefined, colorCode: undefined } },
     };
     const expectedOutput7 = { user_id: "usr_me", body_stage: 5, weight_change_kg: null, distance_km: 0 };
-    it("名前・性別・イメージカラーが未登録のとき、これらの項目を省いて返すことを確認する", async () => {
+    it("ケース7：名前・性別・イメージカラーが未登録のとき、これらの項目を省いて返すことを確認する", async () => {
       const body = await home(inputData7);
       assert.deepEqual(body.me, expectedOutput7);
       assert.deepEqual(body.partner, { ...expectedOutput7, user_id: "usr_partner" });
@@ -1999,13 +1999,13 @@ describe("ホーム集計取得", () => {
       partner: { ...privatePerson, listWeightLogs: listPrivateWeights },
       challenge: { weight_kg: 71.3 },
     };
-    it("week でパートナーが連携済み、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース1：week でパートナーが連携済み、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData1);
       checkPublicFields(body);
     });
 
     const inputData2: HomeInput = { period: "week", paired: true, me: privatePerson, partner: privatePerson, challenge: { weight_kg: 71.3 } };
-    it("week でパートナーが連携済み、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース2：week でパートナーが連携済み、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData2);
       checkPublicFields(body);
     });
@@ -2017,7 +2017,7 @@ describe("ホーム集計取得", () => {
       partner: { ...privatePerson, listWeightLogs: listPrivateWeights },
       challenge: { weight_kg: 71.3 },
     };
-    it("week でパートナーが未連携、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース3：week でパートナーが未連携、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData3);
       checkPublicFields(body);
     });
@@ -2029,7 +2029,7 @@ describe("ホーム集計取得", () => {
       partner: privatePerson,
       challenge: { weight_kg: 71.3 },
     };
-    it("week でパートナーが未連携、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース4：week でパートナーが未連携、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData4);
       checkPublicFields(body);
     });
@@ -2041,13 +2041,13 @@ describe("ホーム集計取得", () => {
       partner: { ...privatePerson, listWeightLogs: listPrivateWeights },
       challenge: { weight_kg: 71.3 },
     };
-    it("month でパートナーが連携済み、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース5：month でパートナーが連携済み、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData5);
       checkPublicFields(body);
     });
 
     const inputData6: HomeInput = { period: "month", paired: true, me: privatePerson, partner: privatePerson, challenge: { weight_kg: 71.3 } };
-    it("month でパートナーが連携済み、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース6：month でパートナーが連携済み、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData6);
       checkPublicFields(body);
     });
@@ -2059,7 +2059,7 @@ describe("ホーム集計取得", () => {
       partner: { ...privatePerson, listWeightLogs: listPrivateWeights },
       challenge: { weight_kg: 71.3 },
     };
-    it("month でパートナーが未連携、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース7：month でパートナーが未連携、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData7);
       checkPublicFields(body);
     });
@@ -2071,7 +2071,7 @@ describe("ホーム集計取得", () => {
       partner: privatePerson,
       challenge: { weight_kg: 71.3 },
     };
-    it("month でパートナーが未連携、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース8：month でパートナーが未連携、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData8);
       checkPublicFields(body);
     });
@@ -2083,13 +2083,13 @@ describe("ホーム集計取得", () => {
       partner: { ...privatePerson, listWeightLogs: listPrivateWeights },
       challenge: { weight_kg: 71.3 },
     };
-    it("start でパートナーが連携済み、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース9：start でパートナーが連携済み、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData9);
       checkPublicFields(body);
     });
 
     const inputData10: HomeInput = { period: "start", paired: true, me: privatePerson, partner: privatePerson, challenge: { weight_kg: 71.3 } };
-    it("start でパートナーが連携済み、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース10：start でパートナーが連携済み、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData10);
       checkPublicFields(body);
     });
@@ -2101,7 +2101,7 @@ describe("ホーム集計取得", () => {
       partner: { ...privatePerson, listWeightLogs: listPrivateWeights },
       challenge: { weight_kg: 71.3 },
     };
-    it("start でパートナーが未連携、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース11：start でパートナーが未連携、体重記録がありのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData11);
       checkPublicFields(body);
     });
@@ -2113,13 +2113,13 @@ describe("ホーム集計取得", () => {
       partner: privatePerson,
       challenge: { weight_kg: 71.3 },
     };
-    it("start でパートナーが未連携、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
+    it("ケース12：start でパートナーが未連携、体重記録がなしのとき、体重・目標体重・身長・BMI を返さないことを確認する", async () => {
       const body = await home(inputData12);
       checkPublicFields(body);
     });
 
     const inputData13: HomeSummaryResponse["me"] = { user_id: "usr_me", body_stage: 5, weight_change_kg: null, distance_km: 0 };
-    it("ホームのレスポンスに生体重や BMI を追加したとき、型エラーになることを確認する", () => {
+    it("ケース13：ホームのレスポンスに生体重や BMI を追加したとき、型エラーになることを確認する", () => {
       type Member = HomeSummaryResponse["me"];
       // @ts-expect-error 生体重は返せない
       const withWeight: Member = { ...inputData13, weight_kg: 70 };
