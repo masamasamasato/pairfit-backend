@@ -2,6 +2,8 @@ import type { SpotService } from "../services/spot/spotService";
 import {
   toCreateSpotControllerOutput,
   toCreateSpotServiceInput,
+  toDeleteSpotControllerOutput,
+  toDeleteSpotServiceInput,
   toErrorResponse,
   toListSpotsControllerOutput,
   toListSpotsServiceInput,
@@ -10,6 +12,8 @@ import {
   type ListSpotsControllerInput,
   type CreateSpotControllerInput,
   type CreateSpotControllerOutput,
+  type DeleteSpotControllerInput,
+  type DeleteSpotControllerOutput,
   type ListSpotsControllerOutput,
   type UpdateSpotControllerInput,
   type UpdateSpotControllerOutput,
@@ -40,6 +44,15 @@ export class SpotController {
     try {
       const spot = await this.service.updateSpot(toUpdateSpotServiceInput(event));
       return toUpdateSpotControllerOutput(spot);
+    } catch (error) {
+      return toErrorResponse({ error });
+    }
+  }
+
+  async deleteSpot(event: DeleteSpotControllerInput): Promise<DeleteSpotControllerOutput> {
+    try {
+      await this.service.deleteSpot(toDeleteSpotServiceInput(event));
+      return toDeleteSpotControllerOutput();
     } catch (error) {
       return toErrorResponse({ error });
     }

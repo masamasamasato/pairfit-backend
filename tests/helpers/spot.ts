@@ -109,3 +109,21 @@ export async function requestUpdateSpot(input: SpotRequestInput = {}) {
   const response = await controller.updateSpot(event);
   return { status: response.statusCode, body: JSON.parse(response.body), repository };
 }
+
+export async function requestDeleteSpot(input: SpotRequestInput = {}) {
+  const repository = new InMemorySpotRepository(input.seed ?? createSpotSeed());
+  const mediaStorage = new InMemoryMediaStorageRepository("https://cdn.example.com");
+  const controller = new SpotController(new SpotService(repository, mediaStorage, () => FIXED_SPOT_NOW));
+  const event = {
+    requestContext: "userId" in input
+      ? (input.userId === undefined ? {} : { authorizer: { jwt: { claims: { sub: input.userId } } } })
+      : { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
+    pathParameters: input.spotId !== undefined ? { spot_id: input.spotId } : undefined,
+  } as Parameters<SpotController["deleteSpot"]>[0];
+  const response = await controller.deleteSpot(event);
+  return {
+    status: response.statusCode,
+    body: response.body ? JSON.parse(response.body) : undefined,
+    repository,
+  };
+}
