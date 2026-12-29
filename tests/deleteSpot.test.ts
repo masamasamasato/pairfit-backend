@@ -140,5 +140,13 @@ describe("スポット削除", () => {
       const listSpots = await response.repository.listSpotsByScope({ scopeId: "usr_solo_1" });
       assert.equal(listSpots.some((spot) => spot.spotId === "spot_solo_1"), false);
     });
+
+    const inputData8 = {}; // スポットID省略。仕様確認中：OpenAPIのdeleteSpotに400応答が未記載
+    const expectedOutput8 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース8：スポットIDが指定されていないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestDeleteSpot(inputData8);
+      assert.equal(response.status, expectedOutput8.status);
+      assert.equal(response.body.code, expectedOutput8.code);
+    });
   });
 });
