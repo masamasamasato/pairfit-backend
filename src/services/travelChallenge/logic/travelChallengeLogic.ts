@@ -56,16 +56,18 @@ export function buildTravelChallengeView({
   const status = state?.status ?? "not_started";
   const displayed = state?.displayed ?? false;
   const startedAt = state?.startedAt ?? null;
-  const meTotalKm = status === "not_started" ? 0 : round1(state?.mapDistanceKmByUserId[meUserId] ?? 0);
-  const partnerTotalKm = partnerUserId === null
+  const rawMeTotalKm = status === "not_started" ? 0 : (state?.mapDistanceKmByUserId[meUserId] ?? 0);
+  const rawPartnerTotalKm = partnerUserId === null
     ? null
-    : (status === "not_started" ? 0 : round1(state?.mapDistanceKmByUserId[partnerUserId] ?? 0));
+    : (status === "not_started" ? 0 : (state?.mapDistanceKmByUserId[partnerUserId] ?? 0));
+  const meTotalKm = round1(rawMeTotalKm);
+  const partnerTotalKm = rawPartnerTotalKm === null ? null : round1(rawPartnerTotalKm);
 
   const me: TravelProgressOutput = {
     userId: meUserId,
     totalDistanceKm: meTotalKm,
-    progressRate: roundProgressRate(meTotalKm / course.totalDistanceKm),
-    currentPosition: interpolatePosition(meTotalKm, course.listCheckpoints),
+    progressRate: roundProgressRate(rawMeTotalKm / course.totalDistanceKm),
+    currentPosition: interpolatePosition(rawMeTotalKm, course.listCheckpoints),
   };
   if (meColorCode !== undefined) me.colorCode = meColorCode;
 
@@ -74,8 +76,8 @@ export function buildTravelChallengeView({
     partner = {
       userId: partnerUserId,
       totalDistanceKm: partnerTotalKm,
-      progressRate: roundProgressRate(partnerTotalKm / course.totalDistanceKm),
-      currentPosition: interpolatePosition(partnerTotalKm, course.listCheckpoints),
+      progressRate: roundProgressRate((rawPartnerTotalKm ?? 0) / course.totalDistanceKm),
+      currentPosition: interpolatePosition(rawPartnerTotalKm ?? 0, course.listCheckpoints),
     };
     if (partnerColorCode !== undefined) partner.colorCode = partnerColorCode;
   }
@@ -83,13 +85,13 @@ export function buildTravelChallengeView({
   const listCheckpoints = course.listCheckpoints.map((checkpoint) => ({
     name: checkpoint.name,
     distanceKm: checkpoint.distanceKm,
-    passedByMe: status !== "not_started" && meTotalKm >= checkpoint.distanceKm,
-    passedByPartner: status !== "not_started" && partnerTotalKm !== null && partnerTotalKm >= checkpoint.distanceKm,
+    passedByMe: status !== "not_started" && rawMeTotalKm >= checkpoint.distanceKm,
+    passedByPartner: status !== "not_started" && rawPartnerTotalKm !== null && rawPartnerTotalKm >= checkpoint.distanceKm,
   }));
 
   const nextCheckpointMaster = status === "not_started"
     ? course.listCheckpoints[0]
-    : course.listCheckpoints.find((checkpoint) => checkpoint.distanceKm > meTotalKm);
+    : course.listCheckpoints.find((checkpoint) => checkpoint.distanceKm > rawMeTotalKm);
 
   return {
     courseId: course.courseId,
@@ -100,11 +102,11 @@ export function buildTravelChallengeView({
     totalDistanceKm: course.totalDistanceKm,
     me,
     partner,
-    distanceDiffKm: partnerTotalKm === null ? null : round1(Math.abs(meTotalKm - partnerTotalKm)),
+    distanceDiffKm: rawPartnerTotalKm === null ? null : round1(Math.abs(rawMeTotalKm - rawPartnerTotalKm)),
     nextCheckpoint: nextCheckpointMaster
       ? {
           name: nextCheckpointMaster.name,
-          remainingKm: round1(Math.max(0, nextCheckpointMaster.distanceKm - meTotalKm)),
+          remainingKm: round1(Math.max(0, nextCheckpointMaster.distanceKm - rawMeTotalKm)),
         }
       : null,
     listCheckpoints,

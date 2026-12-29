@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { requestListTravelChallenges } from "./helpers/travelChallenge";
+import { createTravelSeed, requestListTravelChallenges } from "./helpers/travelChallenge";
 
 describe("旅チャレンジ一覧取得", () => {
   describe("認証", () => {
@@ -46,6 +46,31 @@ describe("旅チャレンジ一覧取得", () => {
       assert.equal(response.body.courses[0].partner, expectedOutput2.partner);
       assert.equal(response.body.courses[0].distance_diff_km, expectedOutput2.distanceDiffKm);
       assert.equal(response.body.courses[0].status, "not_started");
+    });
+
+    const inputData3 = {
+      userId: "usr_me",
+      seed: createTravelSeed({
+        mapTravelStatesByScopeId: {
+          pair_01: [{
+            scopeId: "pair_01",
+            courseId: "kanto",
+            status: "in_progress",
+            displayed: true,
+            startedAt: "2026-11-01T20:15:00+09:00",
+            mapDistanceKmByUserId: { usr_me: 34.56, usr_partner: 31.2 }, // 横浜 34.6km の 40m 手前
+          }],
+        },
+      }),
+    };
+    const expectedOutput3 = { status: 200, passedYokohama: false, nextName: "横浜" };
+    it("ケース3：実測距離 34.56km（横浜 34.6km の 40m 手前）のとき、丸め前に未到達と判定することを確認する", async () => {
+      const response = await requestListTravelChallenges(inputData3);
+      assert.equal(response.status, expectedOutput3.status);
+      const kanto = response.body.courses[0];
+      const yokohama = kanto.checkpoints.find((c: { name: string }) => c.name === "横浜");
+      assert.equal(yokohama.passed_by_me, expectedOutput3.passedYokohama);
+      assert.equal(kanto.next_checkpoint.name, expectedOutput3.nextName);
     });
   });
 });
