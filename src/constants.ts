@@ -223,7 +223,7 @@ export const MAP_EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
   "video/quicktime": ".mov",
 };
 // インメモリ実装で返す S3 署名付きPUT URL の仮ベースURL
-export const DEFAULT_UPLOAD_BASE_URL = "https://pairfit-media.s3.ap-northeast-1.amazonaws.com";
+export const DEFAULT_UPLOAD_BASE_URL = "https://pairfit-media.invalid";
 // 新規スポット時に S3 キーへ入れる仮セグメント名
 export const UNASSIGNED_SPOT_SEGMENT = "temp";
 // spot_id に許可する安全な文字パターン（パストラバーサル防止）
