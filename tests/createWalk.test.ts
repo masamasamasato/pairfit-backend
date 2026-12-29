@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { requestCreateWalk } from "./helpers/walk";
+import { createWalkSeed, requestCreateWalk } from "./helpers/walk";
 
 const VALID_WALK_BODY = {
   title: "隅田川テラス",
@@ -25,7 +25,8 @@ describe("散歩記録登録", () => {
 
   describe("登録・平均ペース・旅チャレンジ加算", () => {
     const inputData1 = { body: VALID_WALK_BODY }; // 3000m / 2190s = 730 sec/km
-    const expectedOutput1 = { status: 201, walk_id: "walk_created_01", average_pace_sec_per_km: 730, spot_count: 1, travelDeltaM: 3000 };
+    // spot_1 は既存の walk_new に紐づいているため、新しい散歩へは移動しない
+    const expectedOutput1 = { status: 201, walk_id: "walk_created_01", average_pace_sec_per_km: 730, spot_count: 0, travelDeltaM: 3000, spotWalkId: "walk_new" };
     it("ケース1：有効な散歩記録を登録したとき、201 と平均ペースを返しスポット紐づけと旅距離加算を行うことを確認する", async () => {
       const response = await requestCreateWalk(inputData1);
       assert.equal(response.status, expectedOutput1.status);
@@ -33,6 +34,28 @@ describe("散歩記録登録", () => {
       assert.equal(response.body.average_pace_sec_per_km, expectedOutput1.average_pace_sec_per_km);
       assert.equal(response.body.spot_count, expectedOutput1.spot_count);
       assert.equal(response.repository.mapTravelDeltaMByUserId.get("usr_me"), expectedOutput1.travelDeltaM);
+      const listSpots = await response.repository.listSpotsByScope({ scopeId: "pair_01" });
+      assert.equal(listSpots.find((spot) => spot.spotId === "spot_1")?.walkId, expectedOutput1.spotWalkId);
+    });
+
+    const inputData3 = { body: { ...VALID_WALK_BODY, spot_ids: ["spot_free"] } }; // 未紐づけのスポット
+    const expectedOutput3 = { status: 201, spot_count: 1, spotWalkId: "walk_created_01" };
+    it("ケース3：まだどの散歩にも紐づいていないスポットを指定したとき、新しい散歩に紐づくことを確認する", async () => {
+      const response = await requestCreateWalk({
+        ...inputData3,
+        seed: createWalkSeed({
+          mapSpotsByScopeId: {
+            pair_01: [{
+              spotId: "spot_free", pairId: "pair_01", createdByUserId: "usr_me", name: "未紐づけ", lat: 35.68, lng: 139.76, memo: null,
+              walkId: null, createdAt: "2026-12-28T07:10:00+09:00", listPhotoS3Keys: [],
+            }],
+          },
+        }),
+      });
+      assert.equal(response.status, expectedOutput3.status);
+      assert.equal(response.body.spot_count, expectedOutput3.spot_count);
+      const listSpots = await response.repository.listSpotsByScope({ scopeId: "pair_01" });
+      assert.equal(listSpots.find((spot) => spot.spotId === "spot_free")?.walkId, expectedOutput3.spotWalkId);
     });
 
     const inputData2 = { body: { ...VALID_WALK_BODY, distance_m: 0, duration_sec: 0, spot_ids: [] } }; // 距離 0m の境界値
