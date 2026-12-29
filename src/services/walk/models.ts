@@ -153,8 +153,47 @@ export type GetWalkFlowInput = GetWalkInput;
 export type GetWalkOutput = WalkDetailOutput;
 export type GetWalkFlowOutput = WalkDetailOutput;
 
-export function toGetWalkFlowOutput(input: GetWalkFlowOutput): GetWalkFlowOutput {
-  return input;
+export interface ToGetWalkFlowOutputInput {
+  walkId: string;
+  walk: WalkSessionRecord;
+  averagePaceSecPerKm: number | null;
+  listWalkSpots: SpotRecord[];
+  mediaStorage: MediaStorageRepository;
+}
+
+export function toGetWalkFlowOutput({
+  walkId,
+  walk,
+  averagePaceSecPerKm,
+  listWalkSpots,
+  mediaStorage,
+}: ToGetWalkFlowOutputInput): GetWalkFlowOutput {
+  return {
+    walkId,
+    title: walk.title ?? null,
+    startedAt: walk.startedAt,
+    endedAt: walk.endedAt,
+    distanceM: walk.distanceM,
+    durationSec: walk.durationSec ?? 0,
+    averagePaceSecPerKm,
+    spotCount: listWalkSpots.length,
+    routeGeojson: walk.routeGeojson ?? { type: "LineString", coordinates: [] },
+    listSpots: listWalkSpots.map((spot) => ({
+      spotId: spot.spotId,
+      name: spot.name,
+      lat: spot.lat,
+      lng: spot.lng,
+      memo: spot.memo,
+      createdByUserId: spot.createdByUserId,
+      walkId: spot.walkId,
+      createdAt: spot.createdAt,
+      listMedia: spot.listPhotoS3Keys.map((s3Key) => ({
+        s3Key,
+        mediaType: resolveMediaType({ s3Key }),
+        url: mediaStorage.buildViewUrl({ s3Key }),
+      })),
+    })),
+  };
 }
 
 export interface DeleteWalkInput {
