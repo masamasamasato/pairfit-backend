@@ -83,7 +83,7 @@ describe("スポット削除", () => {
           }],
           usr_solo_2: [{
             spotId: "spot_solo_2",
-            pairId: "usr_solo_1",
+            pairId: "usr_solo_2",
             createdByUserId: "usr_solo_2",
             name: "別ソロのスポット",
             lat: 35.68,
