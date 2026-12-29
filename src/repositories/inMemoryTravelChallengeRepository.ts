@@ -1,6 +1,8 @@
 // DynamoDB 導入前のインメモリ実装。起動確認や単体テストに使う。
 import { SAMPLE_ME, SAMPLE_PAIR_ID, SAMPLE_PARTNER } from "../constants";
 import type {
+  ActivateTravelChallengeInput,
+  ActivateTravelChallengeOutput,
   FindPartnerInput,
   FindPartnerOutput,
   FindUserInput,
@@ -64,6 +66,38 @@ export class InMemoryTravelChallengeRepository implements TravelChallengeReposit
       scopeId,
       listStates.map((state) => ({ ...state, mapDistanceKmByUserId: { ...state.mapDistanceKmByUserId } })),
     );
+  }
+
+  async activateTravelChallenge({ scopeId, courseId, now }: ActivateTravelChallengeInput): Promise<ActivateTravelChallengeOutput> {
+    const listStates = (this.mapTravelStatesByScopeId.get(scopeId) ?? []).map((state) => ({
+      ...state,
+      displayed: false,
+      mapDistanceKmByUserId: { ...state.mapDistanceKmByUserId },
+    }));
+    const existingIndex = listStates.findIndex((state) => state.courseId === courseId);
+    let activated: TravelChallengeStateRecord;
+    if (existingIndex >= 0) {
+      const existing = listStates[existingIndex]!;
+      activated = {
+        ...existing,
+        displayed: true,
+        status: existing.status === "not_started" ? "in_progress" : existing.status,
+        startedAt: existing.startedAt ?? now,
+      };
+      listStates[existingIndex] = activated;
+    } else {
+      activated = {
+        scopeId,
+        courseId,
+        status: "in_progress",
+        displayed: true,
+        startedAt: now,
+        mapDistanceKmByUserId: {},
+      };
+      listStates.push(activated);
+    }
+    this.mapTravelStatesByScopeId.set(scopeId, listStates);
+    return { ...activated, mapDistanceKmByUserId: { ...activated.mapDistanceKmByUserId } };
   }
 }
 

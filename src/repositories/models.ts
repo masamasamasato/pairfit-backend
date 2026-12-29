@@ -242,3 +242,10 @@ export interface SaveTravelStatesByScopeInput {
   listStates: TravelChallengeStateRecord[];
 }
 export type SaveTravelStatesByScopeOutput = void;
+
+export interface ActivateTravelChallengeInput {
+  scopeId: string;
+  courseId: CourseId;
+  now: string;
+}
+export type ActivateTravelChallengeOutput = TravelChallengeStateRecord;
