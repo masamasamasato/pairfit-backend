@@ -15,17 +15,40 @@ describe("スポット一覧取得", () => {
 
   describe("ペア範囲・未連携ユーザー間の分離と並び順", () => {
     const inputData1 = { userId: "usr_me" };
-    const expectedOutput1 = { status: 200, listSpotIds: ["spot_new", "spot_old"] };
+    const expectedOutput1 = {
+      status: 200,
+      listSpots: [
+        {
+          spot_id: "spot_new",
+          name: "川沿いのベンチ",
+          lat: 35.6798,
+          lng: 139.7655,
+          memo: "夕焼け",
+          walk_id: "walk_2",
+          created_by_user_id: "usr_me",
+          created_at: "2026-12-27T06:58:00+09:00",
+          media: [
+            { s3_key: "spots/pair_01/spot_new/photo_01.jpg", media_type: "photo", url: "https://cdn.example.com/spots/pair_01/spot_new/photo_01.jpg" },
+            { s3_key: "spots/pair_01/spot_new/clip_01.mp4", media_type: "video", url: "https://cdn.example.com/spots/pair_01/spot_new/clip_01.mp4" },
+          ],
+        },
+        {
+          spot_id: "spot_old",
+          name: "隅田川の桜並木",
+          lat: 35.7101,
+          lng: 139.8015,
+          memo: "春にお花見",
+          walk_id: "walk_1",
+          created_by_user_id: "usr_partner",
+          created_at: "2026-12-15T16:52:00+09:00",
+          media: [],
+        },
+      ],
+    };
     it("ケース1：ペア連携済みのユーザーが取得したとき、自分のペアのスポットだけを新しい順にメディアURL付きで返すことを確認する", async () => {
       const response = await requestListSpots(inputData1);
       assert.equal(response.status, expectedOutput1.status);
-      assert.deepEqual(
-        response.body.spots.map((item: { spot_id: string }) => item.spot_id),
-        expectedOutput1.listSpotIds,
-      );
-      assert.equal(response.body.spots[0].media[0].media_type, "photo");
-      assert.equal(response.body.spots[0].media[0].url, "https://cdn.example.com/spots/pair_01/spot_new/photo_01.jpg");
-      assert.equal(response.body.spots[0].media[1].media_type, "video");
+      assert.deepEqual(response.body.spots, expectedOutput1.listSpots);
     });
 
     const inputData2 = { userId: "usr_other" }; // 別ペアのユーザー
@@ -87,6 +110,17 @@ describe("スポット一覧取得", () => {
       const response = await requestListSpots(inputData5);
       assert.equal(response.status, expectedOutput5.status);
       assert.equal(response.body.spots.length, expectedOutput5.count);
+    });
+
+    const inputData6 = { userId: "usr_partner" }; // 連携中のパートナー
+    const expectedOutput6 = { status: 200, listSpotIds: ["spot_new", "spot_old"] };
+    it("ケース6：連携中のパートナーが取得したとき、本人と同じペアのスポットが新しい順に返ることを確認する", async () => {
+      const response = await requestListSpots(inputData6);
+      assert.equal(response.status, expectedOutput6.status);
+      assert.deepEqual(
+        response.body.spots.map((item: { spot_id: string }) => item.spot_id),
+        expectedOutput6.listSpotIds,
+      );
     });
   });
 });
