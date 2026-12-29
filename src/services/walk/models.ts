@@ -1,4 +1,6 @@
-import type { WalkSessionRecord } from "../../repositories/models";
+import type { MediaStorageRepository } from "../../repositories/mediaStorageRepository";
+import type { SpotRecord, WalkSessionRecord } from "../../repositories/models";
+import { resolveMediaType } from "./logic/walkLogic";
 
 export interface ListWalksSummaryOutput {
   walkId: string;
@@ -98,6 +100,47 @@ export interface CreateWalkFlowInput extends CreateWalkInput {
 export type CreateWalkOutput = WalkDetailOutput;
 export type CreateWalkFlowOutput = WalkDetailOutput;
 
-export function toCreateWalkFlowOutput(input: CreateWalkFlowOutput): CreateWalkFlowOutput {
-  return input;
+export interface ToCreateWalkFlowOutputInput {
+  walkId: string;
+  walk: WalkSessionRecord;
+  averagePaceSecPerKm: number | null;
+  routeGeojson: WalkDetailOutput["routeGeojson"];
+  listLinkedSpots: SpotRecord[];
+  mediaStorage: MediaStorageRepository;
+}
+
+export function toCreateWalkFlowOutput({
+  walkId,
+  walk,
+  averagePaceSecPerKm,
+  routeGeojson,
+  listLinkedSpots,
+  mediaStorage,
+}: ToCreateWalkFlowOutputInput): CreateWalkFlowOutput {
+  return {
+    walkId,
+    title: walk.title ?? null,
+    startedAt: walk.startedAt,
+    endedAt: walk.endedAt,
+    distanceM: walk.distanceM,
+    durationSec: walk.durationSec ?? 0,
+    averagePaceSecPerKm,
+    spotCount: listLinkedSpots.length,
+    routeGeojson,
+    listSpots: listLinkedSpots.map((spot) => ({
+      spotId: spot.spotId,
+      name: spot.name,
+      lat: spot.lat,
+      lng: spot.lng,
+      memo: spot.memo,
+      createdByUserId: spot.createdByUserId,
+      walkId: spot.walkId,
+      createdAt: spot.createdAt,
+      listMedia: spot.listPhotoS3Keys.map((s3Key) => ({
+        s3Key,
+        mediaType: resolveMediaType({ s3Key }),
+        url: mediaStorage.buildViewUrl({ s3Key }),
+      })),
+    })),
+  };
 }
