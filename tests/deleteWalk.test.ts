@@ -82,5 +82,35 @@ describe("散歩記録削除", () => {
       const listOtherSpots = await response.repository.listSpotsByScope({ scopeId: "usr_solo_2" });
       assert.equal(listOtherSpots[0]?.walkId, expectedOutput5.otherSpotWalkId);
     });
+
+    const inputData6 = {
+      userId: "usr_me",
+      walkId: legacyStartedAt, // 同じペアのパートナーも同じ開始日時の旧形式の記録を持つ
+      seed: {
+        listUsers: [
+          { userId: "usr_me", name: "まさと", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 170, targetWeightKg: 60, pairId: "pair_01" },
+          { userId: "usr_partner", name: "はるか", gender: "female" as const, colorCode: "#C25934" as const, heightCm: 158, targetWeightKg: 50, pairId: "pair_01" },
+        ],
+        mapWalkSessionsByUserId: {
+          usr_me: [{ startedAt: legacyStartedAt, distanceM: 1000 }],
+          usr_partner: [{ startedAt: legacyStartedAt, distanceM: 1200 }],
+        },
+        mapSpotsByScopeId: {
+          pair_01: [{ spotId: "spot_pair", pairId: "pair_01", createdByUserId: "usr_partner", name: "ペアのスポット", lat: 35.68, lng: 139.76, memo: null, walkId: legacyStartedAt, createdAt: legacyStartedAt, listPhotoS3Keys: [] }],
+          usr_me: [{ spotId: "spot_me", pairId: "usr_me", createdByUserId: "usr_me", name: "本人のスポット", lat: 35.69, lng: 139.77, memo: null, walkId: legacyStartedAt, createdAt: legacyStartedAt, listPhotoS3Keys: [] }],
+        },
+      },
+    };
+    const expectedOutput6 = { status: 204, pairSpotWalkId: legacyStartedAt, mySpotWalkId: null, partnerWalkCount: 1 };
+    it("ケース6：パートナーが同じ開始日時の旧形式の散歩を持つとき、共有ペアのスポットと相手の散歩は残り本人の個人スコープの紐づけだけ外れることを確認する", async () => {
+      const response = await requestDeleteWalk(inputData6);
+      assert.equal(response.status, expectedOutput6.status);
+      const listPairSpots = await response.repository.listSpotsByScope({ scopeId: "pair_01" });
+      assert.equal(listPairSpots[0]?.walkId, expectedOutput6.pairSpotWalkId);
+      const listMySpots = await response.repository.listSpotsByScope({ scopeId: "usr_me" });
+      assert.equal(listMySpots[0]?.walkId, expectedOutput6.mySpotWalkId);
+      const listPartnerWalks = await response.repository.listWalkSessions({ userId: "usr_partner" });
+      assert.equal(listPartnerWalks.length, expectedOutput6.partnerWalkCount);
+    });
   });
 });
