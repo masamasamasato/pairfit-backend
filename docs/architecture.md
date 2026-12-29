@@ -126,3 +126,5 @@ HTTP リクエストから Service の入力を作る変換は、Controller 層�
 - 新しい API を追加したら、その API のテストファイルを追加する
 
 </details>
+
+Copilot のレビュー指示は [.github/copilot-instructions.md](../.github/copilot-instructions.md) と [.github/instructions/tests.instructions.md](../.github/instructions/tests.instructions.md) に置く。
