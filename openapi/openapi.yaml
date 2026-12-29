@@ -274,13 +274,22 @@ paths:
                 message: すでにパートナーと連携しています。
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: 重複しない招待コードを発行できなかった
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: すでに登録されているデータと競合しています。
   /v1/pair/join:
     post:
       tags:
       - ペア連携
       operationId: joinPair
       summary: 招待コードによるペア連携
-      description: S-00b 初回利用の「招待コードで連携」と、S-06 プロフィール展開のパートナー連携で使う。
+      description: S-00b 初回利用の「招待コードで連携」と、S-06 プロフィール展開のパートナー連携で使う。参加するには、名前・性別・身長の登録が必要。
       requestBody:
         required: true
         content:
@@ -326,14 +335,22 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
-          description: 招待コードが見つからない
+          description: 招待コードが見つからない、またはプロフィールが未登録
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                code: INVITE_CODE_NOT_FOUND
-                message: 招待コードが見つかりません。
+              examples:
+                inviteCodeNotFound:
+                  summary: 招待コードが見つからない
+                  value:
+                    code: INVITE_CODE_NOT_FOUND
+                    message: 招待コードが見つかりません。
+                profileNotFound:
+                  summary: プロフィールが未登録
+                  value:
+                    code: PROFILE_NOT_FOUND
+                    message: プロフィールがまだ登録されていません。
   /v1/home/summary:
     get:
       tags:

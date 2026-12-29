@@ -109,7 +109,7 @@ export interface paths {
         put?: never;
         /**
          * 招待コードによるペア連携
-         * @description S-00b 初回利用の「招待コードで連携」と、S-06 プロフィール展開のパートナー連携で使う。
+         * @description S-00b 初回利用の「招待コードで連携」と、S-06 プロフィール展開のパートナー連携で使う。参加するには、名前・性別・身長の登録が必要。
          */
         post: operations["joinPair"];
         delete?: never;
@@ -1055,6 +1055,21 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description 重複しない招待コードを発行できなかった */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "CONFLICT",
+                     *       "message": "すでに登録されているデータと競合しています。"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     joinPair: {
@@ -1121,18 +1136,12 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            /** @description 招待コードが見つからない */
+            /** @description 招待コードが見つからない、またはプロフィールが未登録 */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "code": "INVITE_CODE_NOT_FOUND",
-                     *       "message": "招待コードが見つかりません。"
-                     *     }
-                     */
                     "application/json": components["schemas"]["Error"];
                 };
             };

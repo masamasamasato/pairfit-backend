@@ -193,4 +193,63 @@ describe("記録リセット", () => {
       assert.deepEqual(await response.repository.listTravelStatesByScope({ scopeId: "pair_01" }), expectedOutput1.listTravelStates);
     });
   });
+
+  describe("完了済みコースと過去のペアの進捗", () => {
+    const inputData1 = {
+      userId: "usr_other",
+      seed: createMeSeed({
+        mapTravelStatesByScopeId: {
+          pair_former: [
+            {
+              scopeId: "pair_former",
+              courseId: "kanto",
+              status: "completed",
+              displayed: true,
+              startedAt: "2026-11-01T20:15:00+09:00",
+              mapDistanceKmByUserId: { usr_other: 520, usr_former: 0 },
+            },
+            {
+              scopeId: "pair_former",
+              courseId: "japan",
+              status: "completed",
+              displayed: false,
+              startedAt: "2026-11-01T20:15:00+09:00",
+              mapDistanceKmByUserId: { usr_other: 7800, usr_former: 7800 },
+            },
+          ],
+        },
+      }),
+    };
+    const expectedOutput1 = {
+      status: 200,
+      travel_challenges_reset: true,
+      listTravelStates: [
+        {
+          scopeId: "pair_former",
+          courseId: "kanto",
+          status: "in_progress",
+          displayed: true,
+          startedAt: "2026-11-01T20:15:00+09:00",
+          mapDistanceKmByUserId: { usr_former: 0 },
+        },
+        {
+          scopeId: "pair_former",
+          courseId: "japan",
+          status: "completed",
+          displayed: false,
+          startedAt: "2026-11-01T20:15:00+09:00",
+          mapDistanceKmByUserId: { usr_former: 7800 },
+        },
+      ],
+    };
+    it("ケース1：ペア解除後にリセットしたとき、解除前のペアに残る本人の進捗を削除し、残りの進捗に応じた完了状態になることを確認する", async () => {
+      const response = await requestResetMyData(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.travel_challenges_reset, expectedOutput1.travel_challenges_reset);
+      assert.deepEqual(
+        await response.repository.listTravelStatesByScope({ scopeId: "pair_former" }),
+        expectedOutput1.listTravelStates,
+      );
+    });
+  });
 });

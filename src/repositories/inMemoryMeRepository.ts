@@ -27,7 +27,7 @@ import type {
   WalkSessionRecord,
   WeightLogRecord,
 } from "./models";
-import { SAMPLE_ME, SAMPLE_PAIR_ID, SAMPLE_PARTNER } from "../constants";
+import { LIST_TRAVEL_COURSE_MASTERS, SAMPLE_ME, SAMPLE_PAIR_ID, SAMPLE_PARTNER } from "../constants";
 
 export interface InMemoryMeSeed {
   listUsers?: UserRecord[];
@@ -124,24 +124,34 @@ export class InMemoryMeRepository implements MeRepository {
     }));
   }
 
-  async resetTravelChallenges({ userId, pairId }: ResetTravelChallengesInput): Promise<ResetTravelChallengesOutput> {
-    const setScopeIds = new Set([userId]);
-    if (pairId !== null) setScopeIds.add(pairId);
+  async resetTravelChallenges({ userId }: ResetTravelChallengesInput): Promise<ResetTravelChallengesOutput> {
     let wasReset = false;
-    for (const scopeId of setScopeIds) {
-      const listStates = this.mapTravelStatesByScopeId.get(scopeId);
-      if (!listStates) continue;
-      if (scopeId !== pairId) {
+    const mapGoalKmByCourseId = new Map<string, number>(
+      LIST_TRAVEL_COURSE_MASTERS.map((course) => [course.courseId, course.totalDistanceKm]),
+    );
+    for (const [scopeId, listStates] of this.mapTravelStatesByScopeId) {
+      if (scopeId === userId) {
         this.mapTravelStatesByScopeId.delete(scopeId);
         if (listStates.length > 0) wasReset = true;
         continue;
       }
-      // 共有コースは、パートナーの進捗とコース選択を残す
-      this.mapTravelStatesByScopeId.set(scopeId, listStates.map((state) => {
+      // 共有コース（解除したペアを含む）は、本人の距離だけを削除する
+      const listUpdatedStates = listStates.map((state) => {
         const mapDistanceByUser = new Map(Object.entries(state.mapDistanceKmByUserId));
-        if (mapDistanceByUser.delete(userId)) wasReset = true;
-        return { ...state, mapDistanceKmByUserId: Object.fromEntries(mapDistanceByUser) };
-      }));
+        if (!mapDistanceByUser.delete(userId)) return state;
+        wasReset = true;
+        let status = state.status;
+        const goalKm = mapGoalKmByCourseId.get(state.courseId);
+        if (
+          status === "completed"
+          && goalKm !== undefined
+          && !Array.from(mapDistanceByUser.values()).some((distanceKm) => distanceKm >= goalKm)
+        ) {
+          status = "in_progress";
+        }
+        return { ...state, status, mapDistanceKmByUserId: Object.fromEntries(mapDistanceByUser) };
+      });
+      this.mapTravelStatesByScopeId.set(scopeId, listUpdatedStates);
     }
     return wasReset;
   }
