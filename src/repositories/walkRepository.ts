@@ -12,6 +12,8 @@ import type {
   FindWalkSessionOutput,
   ListSpotsByScopeInput,
   ListSpotsByScopeOutput,
+  ListSpotsByWalkInput,
+  ListSpotsByWalkOutput,
   ListWalkSessionsInput,
   ListWalkSessionsOutput,
 } from "./models";
@@ -21,6 +23,7 @@ export interface WalkRepository {
   listWalkSessions(input: ListWalkSessionsInput): Promise<ListWalkSessionsOutput>;
   findWalkSession(input: FindWalkSessionInput): Promise<FindWalkSessionOutput>;
   listSpotsByScope(input: ListSpotsByScopeInput): Promise<ListSpotsByScopeOutput>;
+  listSpotsByWalk(input: ListSpotsByWalkInput): Promise<ListSpotsByWalkOutput>;
   saveWalkSession(input: SaveWalkSessionInput): Promise<SaveWalkSessionOutput>;
   linkSpotsToWalk(input: LinkSpotsToWalkInput): Promise<LinkSpotsToWalkOutput>;
   addWalkDistanceToTravel(input: AddWalkDistanceToTravelInput): Promise<AddWalkDistanceToTravelOutput>;

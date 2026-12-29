@@ -166,3 +166,9 @@ export interface FindWalkSessionInput {
   walkId: string;
 }
 export type FindWalkSessionOutput = WalkSessionRecord | null;
+
+export interface ListSpotsByWalkInput {
+  scopeId: string;
+  walkId: string;
+}
+export type ListSpotsByWalkOutput = SpotRecord[];
