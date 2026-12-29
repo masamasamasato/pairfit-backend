@@ -115,9 +115,11 @@ export class InMemoryWalkRepository implements WalkRepository {
       this.mapTravelDeltaMByUserId.set(userId, Math.max(0, current - removed.distanceM));
     }
     if (!removed) return null;
-    // 削除した散歩に紐づくスポットは残し、紐づけだけを外す
-    for (const spot of this.mapSpotsByScopeId.get(scopeId) ?? []) {
-      if (spot.walkId === walkId) spot.walkId = null;
+    // 削除した散歩に紐づくスポットは残し、紐づけだけを外す（ペア解除後も見つかるよう全スコープを対象にする）
+    for (const listSpots of this.mapSpotsByScopeId.values()) {
+      for (const spot of listSpots) {
+        if (spot.walkId === walkId) spot.walkId = null;
+      }
     }
     return { ...removed };
   }
