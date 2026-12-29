@@ -52,3 +52,25 @@ export function toSpotOutput(spot: SpotRecord, mediaStorage: MediaStorageReposit
 export function toListSpotsFlowOutput(listSpots: SpotOutput[]): ListSpotsFlowOutput {
   return { listSpots };
 }
+
+export interface CreateSpotInput {
+  userId: unknown;
+  isValidBody: boolean;
+  name?: unknown;
+  lat?: unknown;
+  lng?: unknown;
+  memo?: unknown;
+  walkId?: unknown;
+  listPhotoS3Keys?: unknown;
+}
+
+export interface CreateSpotFlowInput extends CreateSpotInput {
+  now: string;
+  spotIdFactory: () => string;
+}
+export type CreateSpotOutput = SpotOutput;
+export type CreateSpotFlowOutput = SpotOutput;
+
+export function toCreateSpotFlowOutput(spot: SpotOutput): CreateSpotFlowOutput {
+  return spot;
+}

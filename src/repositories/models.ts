@@ -180,3 +180,10 @@ export interface DeleteWalkSessionInput {
   walkId: string;
 }
 export type DeleteWalkSessionOutput = WalkSessionRecord | null;
+
+// スポット登録（SpotRepository）の入出力
+export interface SaveSpotInput {
+  scopeId: string;
+  spot: SpotRecord;
+}
+export type SaveSpotOutput = SpotRecord;

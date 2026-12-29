@@ -6,7 +6,7 @@ import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, Upda
 import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
 import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
 import type { CreateWalkInput, CreateWalkOutput, DeleteWalkInput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
-import type { ListSpotsInput, ListSpotsOutput, SpotOutput } from "../services/spot/models";
+import type { CreateSpotInput, CreateSpotOutput, ListSpotsInput, ListSpotsOutput, SpotOutput } from "../services/spot/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -519,4 +519,32 @@ export function toListSpotsServiceInput(event: ListSpotsControllerInput): ListSp
 
 export function toListSpotsControllerOutput(result: ListSpotsOutput): ListSpotsControllerOutput {
   return toJsonResponse(HTTP_STATUS_OK, { spots: result.listSpots.map(toSpotResponse) });
+}
+
+// スポット登録
+export type CreateSpotControllerInput = ApiControllerInput;
+export type CreateSpotControllerOutput = JsonResponse;
+
+export function toCreateSpotServiceInput(event: CreateSpotControllerInput): CreateSpotInput {
+  const parsedBody = parseJsonBody(event.body);
+  if (!parsedBody) {
+    return {
+      userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+      isValidBody: false,
+    };
+  }
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    isValidBody: true,
+    name: parsedBody.name,
+    lat: parsedBody.lat,
+    lng: parsedBody.lng,
+    memo: parsedBody.memo,
+    walkId: parsedBody.walk_id,
+    listPhotoS3Keys: parsedBody.photo_s3_keys,
+  };
+}
+
+export function toCreateSpotControllerOutput(spot: CreateSpotOutput): CreateSpotControllerOutput {
+  return toCreatedJsonResponse(toSpotResponse(spot));
 }
