@@ -112,5 +112,16 @@ describe("スポット更新", () => {
       assert.equal(response.status, expectedOutput9.status);
       assert.equal(response.body.name, expectedOutput9.name);
     });
+
+    const inputData10 = { spotId: "spot_new", body: { memo: "変更後のメモ" } };
+    const expectedOutput10 = { status: 200, memo: "変更後のメモ", name: "川沿いのベンチ" };
+    it("ケース10：文字列のメモを送ったとき、200 を返しレスポンスと保存値のメモが更新されることを確認する", async () => {
+      const response = await requestUpdateSpot(inputData10);
+      assert.equal(response.status, expectedOutput10.status);
+      assert.equal(response.body.memo, expectedOutput10.memo);
+      assert.equal(response.body.name, expectedOutput10.name);
+      const saved = await response.repository.findSpotByScope({ scopeId: "pair_01", spotId: "spot_new" });
+      assert.equal(saved?.memo, expectedOutput10.memo);
+    });
   });
 });
