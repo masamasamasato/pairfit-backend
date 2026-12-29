@@ -16,7 +16,8 @@ export class InMemoryMediaStorageRepository implements MediaStorageRepository {
 
   buildViewUrl({ s3Key }: BuildMediaUrlInput): BuildMediaUrlOutput {
     const cleanKey = s3Key.replace(/^\/+/, "");
-    return `${this.mediaBaseUrl}/${cleanKey}`;
+    const encodedKey = cleanKey.split("/").map((segment) => encodeURIComponent(segment)).join("/");
+    return `${this.mediaBaseUrl}/${encodedKey}`;
   }
 
   async createPresignedUploadUrl({

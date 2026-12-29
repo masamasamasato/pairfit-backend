@@ -88,5 +88,13 @@ describe("スポット登録", () => {
       const response = await requestCreateSpot(inputData6);
       assert.equal(response.status, expectedOutput6.status);
     });
+
+    const inputData7 = { body: { ...VALID_SPOT_BODY, name: "あ".repeat(40) + " " } }; // 40文字＋空白で41文字
+    const expectedOutput7 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース7：40文字の名称に空白を足して41文字になったとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateSpot(inputData7);
+      assert.equal(response.status, expectedOutput7.status);
+      assert.equal(response.body.code, expectedOutput7.code);
+    });
   });
 });

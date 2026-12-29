@@ -17,21 +17,33 @@ describe("散歩記録一覧取得", () => {
     const inputData1 = {};
     const expectedOutput1 = {
       status: 200,
-      listWalkIds: ["walk_new", "walk_old"],
-      firstSpotCount: 1,
-      firstThumbnailUrl: "https://cdn.example.com/spots/pair_01/spot_1/photo_01.jpg",
-      secondThumbnailUrl: null,
+      listWalks: [
+        {
+          walk_id: "walk_new",
+          title: "皇居外苑",
+          started_at: "2026-12-27T06:40:00+09:00",
+          ended_at: "2026-12-27T07:22:00+09:00",
+          distance_m: 3450,
+          duration_sec: 2520,
+          spot_count: 1,
+          thumbnail_url: "https://cdn.example.com/spots/pair_01/spot_1/photo_01.jpg",
+        },
+        {
+          walk_id: "walk_old",
+          title: "代々木公園",
+          started_at: "2026-12-20T08:00:00+09:00",
+          ended_at: "2026-12-20T08:30:00+09:00",
+          distance_m: 2100,
+          duration_sec: 1800,
+          spot_count: 0,
+          thumbnail_url: null,
+        },
+      ],
     };
     it("ケース1：複数の散歩記録があるとき、新しい順に並びスポット数と写真のサムネイルURLを返すことを確認する", async () => {
       const response = await requestListWalks(inputData1);
       assert.equal(response.status, expectedOutput1.status);
-      assert.deepEqual(
-        response.body.walks.map((item: { walk_id: string }) => item.walk_id),
-        expectedOutput1.listWalkIds,
-      );
-      assert.equal(response.body.walks[0].spot_count, expectedOutput1.firstSpotCount);
-      assert.equal(response.body.walks[0].thumbnail_url, expectedOutput1.firstThumbnailUrl);
-      assert.equal(response.body.walks[1].thumbnail_url, expectedOutput1.secondThumbnailUrl);
+      assert.deepEqual(response.body.walks, expectedOutput1.listWalks);
     });
 
     const inputData2 = {
@@ -112,7 +124,7 @@ describe("散歩記録一覧取得", () => {
       assert.equal(response.body.walks[0].thumbnail_url, expectedOutput1.thumbnailUrl);
     });
 
-    const inputData6 = {
+    const inputData2 = {
       userId: "usr_me",
       seed: createWalkSeed({
         mapSpotsByScopeId: {
@@ -145,16 +157,16 @@ describe("散歩記録一覧取得", () => {
         },
       }),
     };
-    const expectedOutput6 = {
+    const expectedOutput2 = {
       status: 200,
       spotCount: 2,
       thumbnailUrl: "https://cdn.example.com/spots/pair_01/spot_photo_second/photo.jpg",
     };
-    it("ケース6：複数スポットが紐づき先頭が動画のみのとき、spot_count=2 かつ後続スポットの写真がサムネイルになることを確認する", async () => {
-      const response = await requestListWalks(inputData6);
-      assert.equal(response.status, expectedOutput6.status);
-      assert.equal(response.body.walks[0].spot_count, expectedOutput6.spotCount);
-      assert.equal(response.body.walks[0].thumbnail_url, expectedOutput6.thumbnailUrl);
+    it("ケース2：複数スポットが紐づき先頭が動画のみのとき、spot_count=2 かつ後続スポットの写真がサムネイルになることを確認する", async () => {
+      const response = await requestListWalks(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.walks[0].spot_count, expectedOutput2.spotCount);
+      assert.equal(response.body.walks[0].thumbnail_url, expectedOutput2.thumbnailUrl);
     });
   });
 });

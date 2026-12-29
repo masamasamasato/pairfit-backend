@@ -122,5 +122,37 @@ describe("体重記録保存", () => {
       assert.equal(response.status, expectedOutput9.status);
       assert.equal(response.body.code, expectedOutput9.code);
     });
+
+    const inputData10 = {}; // 本文なし
+    const expectedOutput10 = { status: 400, code: "INVALID_REQUEST", count: 6, weightKg: 65.5 };
+    it("ケース10：本文がないとき、400 INVALID_REQUEST を返し既存の記録が変わらないことを確認する", async () => {
+      const response = await requestSaveWeight(inputData10);
+      assert.equal(response.status, expectedOutput10.status);
+      assert.equal(response.body.code, expectedOutput10.code);
+      const listLogs = await response.repository.listWeightLogs({ userId: "usr_me" });
+      assert.equal(listLogs.length, expectedOutput10.count);
+      assert.equal(listLogs.find((item) => item.recordedDate === "2026-12-30")?.weightKg, expectedOutput10.weightKg);
+    });
+
+    const inputData11 = { body: { weight_kg: 65.0 } }; // recorded_date なし
+    const expectedOutput11 = { status: 400, code: "INVALID_REQUEST", count: 6 };
+    it("ケース11：recorded_date がないとき、400 INVALID_REQUEST を返し既存の記録が変わらないことを確認する", async () => {
+      const response = await requestSaveWeight(inputData11);
+      assert.equal(response.status, expectedOutput11.status);
+      assert.equal(response.body.code, expectedOutput11.code);
+      const listLogs = await response.repository.listWeightLogs({ userId: "usr_me" });
+      assert.equal(listLogs.length, expectedOutput11.count);
+    });
+
+    const inputData12 = { body: { recorded_date: "2026-12-30" } }; // weight_kg なし
+    const expectedOutput12 = { status: 400, code: "INVALID_WEIGHT", count: 6, weightKg: 65.5 };
+    it("ケース12：weight_kg がないとき、400 INVALID_WEIGHT を返し既存の記録が変わらないことを確認する", async () => {
+      const response = await requestSaveWeight(inputData12);
+      assert.equal(response.status, expectedOutput12.status);
+      assert.equal(response.body.code, expectedOutput12.code);
+      const listLogs = await response.repository.listWeightLogs({ userId: "usr_me" });
+      assert.equal(listLogs.length, expectedOutput12.count);
+      assert.equal(listLogs.find((item) => item.recordedDate === "2026-12-30")?.weightKg, expectedOutput12.weightKg);
+    });
   });
 });
