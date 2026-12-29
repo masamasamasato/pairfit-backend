@@ -15,13 +15,16 @@ describe("スポット削除", () => {
 
   describe("削除と別ペア保護", () => {
     const inputData1 = { spotId: "spot_new" };
-    const expectedOutput1 = { status: 204, body: undefined };
-    it("ケース1：自分のペアのスポットを削除したとき、204 を返し一覧から消えることを確認する", async () => {
+    const expectedOutput1 = { status: 204, body: undefined, listRemainingSpotIds: ["spot_old"], listOtherSpotIds: ["spot_other"] };
+    it("ケース1：自分のペアのスポットを削除したとき、204 を返し対象だけが一覧から消えることを確認する", async () => {
       const response = await requestDeleteSpot(inputData1);
       assert.equal(response.status, expectedOutput1.status);
       assert.equal(response.body, expectedOutput1.body);
       const listSpots = await response.repository.listSpotsByScope({ scopeId: "pair_01" });
       assert.equal(listSpots.some((spot) => spot.spotId === "spot_new"), false);
+      assert.deepEqual(listSpots.map((spot) => spot.spotId), expectedOutput1.listRemainingSpotIds);
+      const listOtherSpots = await response.repository.listSpotsByScope({ scopeId: "pair_02" });
+      assert.deepEqual(listOtherSpots.map((spot) => spot.spotId), expectedOutput1.listOtherSpotIds);
     });
 
     const inputData2 = { spotId: "spot_missing" };
@@ -58,6 +61,7 @@ describe("スポット削除", () => {
       assert.equal(response.body, expectedOutput5.body);
       const listSpots = await response.repository.listSpotsByScope({ scopeId: "pair_01" });
       assert.equal(listSpots.some((spot) => spot.spotId === "spot_old"), false);
+      assert.deepEqual(listSpots.map((spot) => spot.spotId), ["spot_new"]);
     });
 
     const inputData6 = {
