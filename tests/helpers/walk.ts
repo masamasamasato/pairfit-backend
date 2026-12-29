@@ -1,0 +1,69 @@
+import { WalkController } from "../../src/controllers/walkController";
+import { InMemoryMediaStorageRepository } from "../../src/repositories/inMemoryMediaStorageRepository";
+import { InMemoryWalkRepository, type InMemoryWalkSeed } from "../../src/repositories/inMemoryWalkRepository";
+import { WalkService } from "../../src/services/walk/walkService";
+
+export function createWalkSeed(overrides: Partial<InMemoryWalkSeed> = {}): InMemoryWalkSeed {
+  return {
+    listUsers: [
+      { userId: "usr_me", name: "まさと", gender: "male", colorCode: "#3A668C", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" },
+    ],
+    mapWalkSessionsByUserId: {
+      usr_me: [
+        {
+          walkId: "walk_old",
+          title: "代々木公園",
+          startedAt: "2026-12-20T08:00:00+09:00",
+          endedAt: "2026-12-20T08:30:00+09:00",
+          distanceM: 2100,
+          durationSec: 1800,
+          routeGeojson: { type: "LineString", coordinates: [[139.69, 35.67], [139.70, 35.68]] },
+        },
+        {
+          walkId: "walk_new",
+          title: "皇居外苑",
+          startedAt: "2026-12-27T06:40:00+09:00",
+          endedAt: "2026-12-27T07:22:00+09:00",
+          distanceM: 3450,
+          durationSec: 2520,
+          routeGeojson: { type: "LineString", coordinates: [[139.75, 35.68], [139.76, 35.68]] },
+        },
+      ],
+    },
+    mapSpotsByScopeId: {
+      pair_01: [
+        {
+          spotId: "spot_1",
+          pairId: "pair_01",
+          createdByUserId: "usr_me",
+          name: "川沿いのベンチ",
+          lat: 35.6798,
+          lng: 139.7655,
+          memo: "夕焼け",
+          walkId: "walk_new",
+          createdAt: "2026-12-27T06:58:00+09:00",
+          listPhotoS3Keys: ["spots/pair_01/spot_1/video_01.mp4", "spots/pair_01/spot_1/photo_01.jpg"],
+        },
+      ],
+    },
+    ...overrides,
+  };
+}
+
+export interface WalkRequestInput {
+  userId?: unknown;
+  seed?: InMemoryWalkSeed;
+}
+
+export async function requestListWalks(input: WalkRequestInput = {}) {
+  const repository = new InMemoryWalkRepository(input.seed ?? createWalkSeed());
+  const mediaStorage = new InMemoryMediaStorageRepository("https://cdn.example.com");
+  const controller = new WalkController(new WalkService(repository, mediaStorage));
+  const event = {
+    requestContext: "userId" in input
+      ? (input.userId === undefined ? {} : { authorizer: { jwt: { claims: { sub: input.userId } } } })
+      : { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
+  } as Parameters<WalkController["listWalks"]>[0];
+  const response = await controller.listWalks(event);
+  return { status: response.statusCode, body: JSON.parse(response.body), repository };
+}

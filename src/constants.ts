@@ -175,3 +175,23 @@ export const INVITE_CODE_PATTERN = /^PF-[A-Z0-9]{6}$/;
 export const INVITE_EXPIRES_DAYS = 7;
 // ペアIDの先頭文字列
 export const PAIR_ID_PREFIX = "pair_";
+
+// 散歩・スポット・メディア
+// 散歩IDの先頭文字列
+export const WALK_ID_PREFIX = "walk_";
+// 散歩タイトルの最大文字数（文字。仕様書・OpenAPIに上限記載なしのため暫定設定）
+export const MAX_WALK_TITLE_LENGTH = 100;
+// 緯度の下限（度）
+export const MIN_LATITUDE = -90;
+// 緯度の上限（度）
+export const MAX_LATITUDE = 90;
+// 経度の下限（度）
+export const MIN_LONGITUDE = -180;
+// 経度の上限（度）
+export const MAX_LONGITUDE = 180;
+// 動画とみなすファイル拡張子の一覧
+export const SET_VIDEO_EXTENSIONS = new Set([".mp4", ".mov"] as const);
+// インメモリ実装で返すCloudFront配信用URLの仮ベースURL
+export const DEFAULT_MEDIA_BASE_URL = "https://d1234pairfit.cloudfront.net";
+// 署名付きURLの有効期間（秒。15分。OpenAPI例の900秒に合わせた値）
+export const PRESIGNED_UPLOAD_EXPIRES_SEC = 900;
