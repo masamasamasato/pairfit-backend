@@ -2,7 +2,7 @@ import { MAX_WALK_TITLE_LENGTH } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
 import type { MediaStorageRepository } from "../../../repositories/mediaStorageRepository";
 import type { WalkRepository } from "../../../repositories/walkRepository";
-import { calcAveragePaceSecPerKm, isValidGeoJsonLineString, resolveMediaType } from "../logic/walkLogic";
+import { calcAveragePaceSecPerKm, isValidGeoJsonLineString, isValidRfc3339DateTime, resolveMediaType } from "../logic/walkLogic";
 import { toCreateWalkFlowOutput, type CreateWalkFlowInput, type CreateWalkFlowOutput } from "../models";
 
 export async function runCreateWalkFlow(
@@ -26,11 +26,13 @@ export async function runCreateWalkFlow(
     title = input.title.trim().length > 0 ? input.title.trim() : null;
   }
 
-  if (typeof input.startedAt !== "string" || typeof input.endedAt !== "string") {
+  if (!isValidRfc3339DateTime({ dateTimeText: input.startedAt }) || !isValidRfc3339DateTime({ dateTimeText: input.endedAt })) {
     throw new ServiceError("INVALID_REQUEST");
   }
-  const startedMs = Date.parse(input.startedAt);
-  const endedMs = Date.parse(input.endedAt);
+  const startedAt = input.startedAt as string;
+  const endedAt = input.endedAt as string;
+  const startedMs = Date.parse(startedAt);
+  const endedMs = Date.parse(endedAt);
   if (Number.isNaN(startedMs) || Number.isNaN(endedMs) || endedMs < startedMs) {
     throw new ServiceError("INVALID_REQUEST");
   }
@@ -65,8 +67,8 @@ export async function runCreateWalkFlow(
       walk: {
         walkId,
         title,
-        startedAt: input.startedAt,
-        endedAt: input.endedAt,
+        startedAt,
+        endedAt,
         distanceM: input.distanceM,
         durationSec: input.durationSec,
         routeGeojson,

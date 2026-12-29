@@ -16,6 +16,8 @@ import type {
   FindWalkSessionOutput,
   ListSpotsByScopeInput,
   ListSpotsByScopeOutput,
+  ListSpotsByWalkInput,
+  ListSpotsByWalkOutput,
   ListWalkSessionsInput,
   ListWalkSessionsOutput,
   SpotRecord,
@@ -59,13 +61,20 @@ export class InMemoryWalkRepository implements WalkRepository {
 
   async findWalkSession({ userId, walkId }: FindWalkSessionInput): Promise<FindWalkSessionOutput> {
     const listWalks = this.mapWalkSessionsByUserId.get(userId) ?? [];
-    const found = listWalks.find((walk) => walk.walkId === walkId);
+    const found = listWalks.find((walk) => (walk.walkId ?? walk.startedAt) === walkId);
     return found ? { ...found } : null;
   }
 
   async listSpotsByScope({ scopeId }: ListSpotsByScopeInput): Promise<ListSpotsByScopeOutput> {
     const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
     return listSpots.map((spot) => ({ ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] }));
+  }
+
+  async listSpotsByWalk({ scopeId, walkId }: ListSpotsByWalkInput): Promise<ListSpotsByWalkOutput> {
+    const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
+    return listSpots
+      .filter((spot) => spot.walkId === walkId)
+      .map((spot) => ({ ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] }));
   }
 
   async saveWalkSession({ userId, walk }: SaveWalkSessionInput): Promise<SaveWalkSessionOutput> {
@@ -96,10 +105,14 @@ export class InMemoryWalkRepository implements WalkRepository {
 
   async deleteWalkSession({ userId, walkId }: DeleteWalkSessionInput): Promise<DeleteWalkSessionOutput> {
     const listWalks = this.mapWalkSessionsByUserId.get(userId) ?? [];
-    const index = listWalks.findIndex((walk) => walk.walkId === walkId);
+    const index = listWalks.findIndex((walk) => (walk.walkId ?? walk.startedAt) === walkId);
     if (index < 0) return null;
     const [removed] = listWalks.splice(index, 1);
     this.mapWalkSessionsByUserId.set(userId, listWalks);
+    if (removed) {
+      const current = this.mapTravelDeltaMByUserId.get(userId) ?? 0;
+      this.mapTravelDeltaMByUserId.set(userId, Math.max(0, current - removed.distanceM));
+    }
     return removed ? { ...removed } : null;
   }
 }
