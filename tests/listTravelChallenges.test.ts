@@ -19,6 +19,14 @@ describe("旅チャレンジ一覧取得", () => {
       assert.equal(response.status, expectedOutput2.status);
       assert.equal(response.body.code, expectedOutput2.code);
     });
+
+    const inputData3 = { userId: "pair_01" }; // プロフィール未登録で、ユーザーIDがペアIDと同じ値。仕様確認中：OpenAPIのlistTravelChallengesに404応答が未記載
+    const expectedOutput3 = { status: 404, code: "PROFILE_NOT_FOUND" };
+    it("ケース3：プロフィールが未登録のとき、404 PROFILE_NOT_FOUND を返しペアの状態を返さないことを確認する", async () => {
+      const response = await requestListTravelChallenges(inputData3);
+      assert.equal(response.status, expectedOutput3.status);
+      assert.equal(response.body.code, expectedOutput3.code);
+    });
   });
 
   describe("全3コースの進捗とペア分離", () => {
