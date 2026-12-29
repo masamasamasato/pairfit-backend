@@ -105,4 +105,13 @@ export const listRoutes = [
     handler: { file: "src/handlers/saveWeight.ts", exportName: "handler" },
     authRequired: true,
   },
+  {
+    method: "DELETE",
+    path: "/v1/weights/{recorded_date}",
+    operationId: "deleteWeight",
+    summary: "体重記録削除",
+    controller: "WeightController.deleteWeight",
+    handler: { file: "src/handlers/deleteWeight.ts", exportName: "handler" },
+    authRequired: true,
+  },
 ] as const satisfies readonly ApiRoute[];

@@ -111,3 +111,10 @@ export type DeletePairOutput = boolean;
 
 export interface UpdateUserPairIdInput { userId: string; pairId: string | null }
 export type UpdateUserPairIdOutput = void;
+
+// 体重削除（WeightRepository）の入出力
+export interface DeleteWeightLogInput {
+  userId: string;
+  recordedDate: string;
+}
+export type DeleteWeightLogOutput = boolean;

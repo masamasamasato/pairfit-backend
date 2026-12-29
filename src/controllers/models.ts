@@ -4,7 +4,7 @@ import type { components } from "../generated/api-types";
 import type { GetHomeSummaryInput, GetHomeSummaryOutput, HomeMember, WithoutPrivateBodyData } from "../services/home/models";
 import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, UpdateMeInput, UpdateMeOutput } from "../services/me/models";
 import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
-import type { ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
+import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -372,4 +372,19 @@ export function toSaveWeightControllerOutput(record: SaveWeightOutput): SaveWeig
     updated_at: record.updatedAt,
   };
   return toCreatedJsonResponse(response);
+}
+
+// 体重記録削除
+export type DeleteWeightControllerInput = ApiControllerInput;
+export type DeleteWeightControllerOutput = APIGatewayProxyStructuredResultV2;
+
+export function toDeleteWeightServiceInput(event: DeleteWeightControllerInput): DeleteWeightInput {
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    recordedDate: event.pathParameters?.recorded_date,
+  };
+}
+
+export function toDeleteWeightControllerOutput(): DeleteWeightControllerOutput {
+  return toNoContentResponse();
 }
