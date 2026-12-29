@@ -34,6 +34,7 @@ export interface PairRequestInput {
   rawBody?: string;
   seed?: InMemoryPairSeed;
   now?: Date;
+  listInviteCodes?: string[];
 }
 
 function buildPairEvent(input: PairRequestInput) {
@@ -47,7 +48,14 @@ function buildPairEvent(input: PairRequestInput) {
 
 function createPairController(input: PairRequestInput) {
   const repository = new InMemoryPairRepository(input.seed ?? createPairSeed());
-  const service = new PairService(repository, () => input.now ?? FIXED_PAIR_NOW, () => "PF-7K2M9Q", () => "pair_new01");
+  let inviteIndex = 0;
+  const createInviteCode = () => {
+    if (!input.listInviteCodes) return "PF-7K2M9Q";
+    const inviteCode = input.listInviteCodes[inviteIndex] ?? input.listInviteCodes[input.listInviteCodes.length - 1]!;
+    inviteIndex += 1;
+    return inviteCode;
+  };
+  const service = new PairService(repository, () => input.now ?? FIXED_PAIR_NOW, createInviteCode, () => "pair_new01");
   return { controller: new PairController(service), repository };
 }
 
@@ -73,4 +81,19 @@ export async function requestJoinPair(input: PairRequestInput = {}) {
   const { controller, repository } = createPairController(input);
   const response = await controller.joinPair(buildPairEvent(input) as Parameters<PairController["joinPair"]>[0]);
   return { status: response.statusCode, body: JSON.parse(response.body), repository };
+}
+
+export async function requestCreateInviteAndJoin(input: PairRequestInput & { joinUserId: string }) {
+  const { controller, repository } = createPairController(input);
+  const inviteResponse = await controller.createPairInvite(buildPairEvent(input) as Parameters<PairController["createPairInvite"]>[0]);
+  const inviteBody = JSON.parse(inviteResponse.body);
+  const joinEvent = buildPairEvent({ userId: input.joinUserId, body: { invite_code: inviteBody.invite_code } });
+  const joinResponse = await controller.joinPair(joinEvent as Parameters<PairController["joinPair"]>[0]);
+  return {
+    status: inviteResponse.statusCode,
+    body: inviteBody,
+    joinStatus: joinResponse.statusCode,
+    joinBody: JSON.parse(joinResponse.body),
+    repository,
+  };
 }

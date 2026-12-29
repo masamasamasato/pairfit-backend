@@ -40,7 +40,16 @@ export function createMeSeed(overrides: Partial<InMemoryMeSeed> = {}): InMemoryM
         { walkId: "walk_2", startedAt: "2026-12-28T09:00:00+09:00", distanceM: 2200, durationSec: 1500 },
       ],
     },
-    hasTravelChallenges: true,
+    mapTravelStatesByScopeId: {
+      pair_01: [{
+        scopeId: "pair_01",
+        courseId: "kanto",
+        status: "in_progress",
+        displayed: true,
+        startedAt: "2026-11-01T20:15:00+09:00",
+        mapDistanceKmByUserId: { usr_me: 4.0, usr_partner: 3.0 },
+      }],
+    },
     ...overrides,
   };
 }

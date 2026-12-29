@@ -13,23 +13,28 @@ import type {
   ListWeightLogsOutput,
   PairRecord,
   ResetTravelChallengesInput,
+  ListTravelStatesByScopeInput,
+  ListTravelStatesByScopeOutput,
+  ListUserWalkSessionsInput,
+  ListUserWalkSessionsOutput,
   ResetTravelChallengesOutput,
   SaveUserInput,
   SaveUserOutput,
   SaveWeightLogInput,
   SaveWeightLogOutput,
+  TravelChallengeStateRecord,
   UserRecord,
   WalkSessionRecord,
   WeightLogRecord,
 } from "./models";
-import { SAMPLE_ME, SAMPLE_PAIR_ID, SAMPLE_PARTNER } from "../constants";
+import { LIST_TRAVEL_COURSE_MASTERS, SAMPLE_ME, SAMPLE_PAIR_ID, SAMPLE_PARTNER } from "../constants";
 
 export interface InMemoryMeSeed {
   listUsers?: UserRecord[];
   listPairs?: PairRecord[];
   mapWeightLogsByUserId?: Record<string, WeightLogRecord[]>;
   mapWalkSessionsByUserId?: Record<string, WalkSessionRecord[]>;
-  hasTravelChallenges?: boolean;
+  mapTravelStatesByScopeId?: Record<string, TravelChallengeStateRecord[]>;
 }
 
 export class InMemoryMeRepository implements MeRepository {
@@ -37,7 +42,7 @@ export class InMemoryMeRepository implements MeRepository {
   private readonly listPairs: PairRecord[];
   private readonly mapWeightLogsByUserId = new Map<string, WeightLogRecord[]>();
   private readonly mapWalkSessionsByUserId = new Map<string, WalkSessionRecord[]>();
-  private readonly hasTravelChallenges: boolean;
+  private readonly mapTravelStatesByScopeId = new Map<string, TravelChallengeStateRecord[]>();
 
   constructor(seed: InMemoryMeSeed = createDefaultMeSeed()) {
     for (const user of seed.listUsers ?? []) {
@@ -50,7 +55,12 @@ export class InMemoryMeRepository implements MeRepository {
     for (const [userId, listWalks] of Object.entries(seed.mapWalkSessionsByUserId ?? {})) {
       this.mapWalkSessionsByUserId.set(userId, listWalks.map((walk) => ({ ...walk })));
     }
-    this.hasTravelChallenges = seed.hasTravelChallenges ?? true;
+    for (const [scopeId, listStates] of Object.entries(seed.mapTravelStatesByScopeId ?? {})) {
+      this.mapTravelStatesByScopeId.set(
+        scopeId,
+        listStates.map((state) => ({ ...state, mapDistanceKmByUserId: { ...state.mapDistanceKmByUserId } })),
+      );
+    }
   }
 
   async findUser({ userId }: FindUserInput): Promise<FindUserOutput> {
@@ -103,8 +113,47 @@ export class InMemoryMeRepository implements MeRepository {
     return deletedCount;
   }
 
-  async resetTravelChallenges(_input: ResetTravelChallengesInput): Promise<ResetTravelChallengesOutput> {
-    return this.hasTravelChallenges;
+  async listWalkSessions({ userId }: ListUserWalkSessionsInput): Promise<ListUserWalkSessionsOutput> {
+    return (this.mapWalkSessionsByUserId.get(userId) ?? []).map((walk) => ({ ...walk }));
+  }
+
+  async listTravelStatesByScope({ scopeId }: ListTravelStatesByScopeInput): Promise<ListTravelStatesByScopeOutput> {
+    return (this.mapTravelStatesByScopeId.get(scopeId) ?? []).map((state) => ({
+      ...state,
+      mapDistanceKmByUserId: { ...state.mapDistanceKmByUserId },
+    }));
+  }
+
+  async resetTravelChallenges({ userId }: ResetTravelChallengesInput): Promise<ResetTravelChallengesOutput> {
+    let wasReset = false;
+    const mapGoalKmByCourseId = new Map<string, number>(
+      LIST_TRAVEL_COURSE_MASTERS.map((course) => [course.courseId, course.totalDistanceKm]),
+    );
+    for (const [scopeId, listStates] of this.mapTravelStatesByScopeId) {
+      if (scopeId === userId) {
+        this.mapTravelStatesByScopeId.delete(scopeId);
+        if (listStates.length > 0) wasReset = true;
+        continue;
+      }
+      // 共有コース（解除したペアを含む）は、本人の距離だけを削除する
+      const listUpdatedStates = listStates.map((state) => {
+        const mapDistanceByUser = new Map(Object.entries(state.mapDistanceKmByUserId));
+        if (!mapDistanceByUser.delete(userId)) return state;
+        wasReset = true;
+        let status = state.status;
+        const goalKm = mapGoalKmByCourseId.get(state.courseId);
+        if (
+          status === "completed"
+          && goalKm !== undefined
+          && !Array.from(mapDistanceByUser.values()).some((distanceKm) => distanceKm >= goalKm)
+        ) {
+          status = "in_progress";
+        }
+        return { ...state, status, mapDistanceKmByUserId: Object.fromEntries(mapDistanceByUser) };
+      });
+      this.mapTravelStatesByScopeId.set(scopeId, listUpdatedStates);
+    }
+    return wasReset;
   }
 }
 
@@ -130,6 +179,15 @@ function createDefaultMeSeed(): InMemoryMeSeed {
     mapWalkSessionsByUserId: {
       [SAMPLE_ME.userId]: [{ walkId: "walk_sample_1", startedAt: "2026-12-28T09:00:00+09:00", distanceM: 1800, durationSec: 1200 }],
     },
-    hasTravelChallenges: true,
+    mapTravelStatesByScopeId: {
+      [SAMPLE_PAIR_ID]: [{
+        scopeId: SAMPLE_PAIR_ID,
+        courseId: "kanto",
+        status: "in_progress",
+        displayed: true,
+        startedAt: "2026-11-01T20:15:00+09:00",
+        mapDistanceKmByUserId: { [SAMPLE_ME.userId]: 18.4, [SAMPLE_PARTNER.userId]: 31.2 },
+      }],
+    },
   };
 }

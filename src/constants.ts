@@ -173,6 +173,8 @@ export const INVITE_CODE_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const INVITE_CODE_PATTERN = /^PF-[A-Z0-9]{6}$/;
 // 招待コードの有効期間（日。OpenAPI例の7日間に合わせた値）
 export const INVITE_EXPIRES_DAYS = 7;
+// 招待コード生成の最大試行回数（回）
+export const MAX_INVITE_CODE_ATTEMPTS = 5;
 // ペアIDの先頭文字列
 export const PAIR_ID_PREFIX = "pair_";
 

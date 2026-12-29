@@ -261,8 +261,8 @@ describe("共通仕様", () => {
       }
 
       const inputData1 = listErrorExamples;
-      const expectedOutput1 = 13;
-      it("ケース1：OpenAPI のエラー例を読み込んだとき、13 件すべてを取得できることを確認する", () => {
+      const expectedOutput1 = 15;
+      it("ケース1：OpenAPI のエラー例を読み込んだとき、15 件すべてを取得できることを確認する", () => {
         assert.equal(inputData1.length, expectedOutput1);
       });
 
