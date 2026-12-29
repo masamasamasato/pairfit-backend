@@ -47,6 +47,13 @@ describe("メディアアップロード用URL発行", () => {
       assert.equal(response.status, expectedOutput3.status);
       assert.equal(response.body.s3_key, expectedOutput3.s3_key);
     });
+    const inputData4 = { body: { media_type: "photo", content_type: "image/jpeg", spot_id: "spot_123e4567-e89b-12d3-a456-426614174000" } }; // スポット登録で生成される UUID 形式の ID
+    const expectedOutput4 = { status: 201, s3_key: "spots/pair_01/spot_123e4567-e89b-12d3-a456-426614174000/photo_file01.jpg" };
+    it("ケース4：ハイフン付きのスポットIDを指定したとき、201 でそのIDを含む S3 キーを返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData4);
+      assert.equal(response.status, expectedOutput4.status);
+      assert.equal(response.body.s3_key, expectedOutput4.s3_key);
+    });
   });
 
   describe("未対応形式と不正なスポットID", () => {
