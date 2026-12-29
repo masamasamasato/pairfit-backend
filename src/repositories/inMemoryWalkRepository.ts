@@ -10,8 +10,12 @@ import type {
   SaveWalkSessionInput,
   SaveWalkSessionOutput,
   FindUserOutput,
+  FindWalkSessionInput,
+  FindWalkSessionOutput,
   ListSpotsByScopeInput,
   ListSpotsByScopeOutput,
+  ListSpotsByWalkInput,
+  ListSpotsByWalkOutput,
   ListWalkSessionsInput,
   ListWalkSessionsOutput,
   SpotRecord,
@@ -53,9 +57,22 @@ export class InMemoryWalkRepository implements WalkRepository {
     return listWalks.map((walk) => ({ ...walk }));
   }
 
+  async findWalkSession({ userId, walkId }: FindWalkSessionInput): Promise<FindWalkSessionOutput> {
+    const listWalks = this.mapWalkSessionsByUserId.get(userId) ?? [];
+    const found = listWalks.find((walk) => (walk.walkId ?? walk.startedAt) === walkId);
+    return found ? { ...found } : null;
+  }
+
   async listSpotsByScope({ scopeId }: ListSpotsByScopeInput): Promise<ListSpotsByScopeOutput> {
     const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
     return listSpots.map((spot) => ({ ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] }));
+  }
+
+  async listSpotsByWalk({ scopeId, walkId }: ListSpotsByWalkInput): Promise<ListSpotsByWalkOutput> {
+    const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
+    return listSpots
+      .filter((spot) => spot.walkId === walkId)
+      .map((spot) => ({ ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] }));
   }
 
   async saveWalkSession({ userId, walk }: SaveWalkSessionInput): Promise<SaveWalkSessionOutput> {

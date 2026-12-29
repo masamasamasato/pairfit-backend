@@ -3,11 +3,15 @@ import {
   toCreateWalkControllerOutput,
   toCreateWalkServiceInput,
   toErrorResponse,
+  toGetWalkControllerOutput,
+  toGetWalkServiceInput,
   toListWalksControllerOutput,
   toListWalksServiceInput,
   type ListWalksControllerInput,
   type CreateWalkControllerInput,
   type CreateWalkControllerOutput,
+  type GetWalkControllerInput,
+  type GetWalkControllerOutput,
   type ListWalksControllerOutput,
 } from "./models";
 
@@ -27,6 +31,15 @@ export class WalkController {
     try {
       const detail = await this.service.createWalk(toCreateWalkServiceInput(event));
       return toCreateWalkControllerOutput(detail);
+    } catch (error) {
+      return toErrorResponse({ error });
+    }
+  }
+
+  async getWalk(event: GetWalkControllerInput): Promise<GetWalkControllerOutput> {
+    try {
+      const detail = await this.service.getWalk(toGetWalkServiceInput(event));
+      return toGetWalkControllerOutput(detail);
     } catch (error) {
       return toErrorResponse({ error });
     }
