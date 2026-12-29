@@ -114,3 +114,50 @@ export const SAMPLE_TRAVEL_CHALLENGE = {
     { name: "東京", distanceKm: 520 },
   ],
 } as const;
+
+// HTTP ステータス（作成・削除）
+// 作成に成功したときのHTTPステータス
+export const HTTP_STATUS_CREATED = 201;
+// 削除に成功し本文を返さないときのHTTPステータス
+export const HTTP_STATUS_NO_CONTENT = 204;
+
+// プロフィール・体重・ペアの共通定義
+// 許可する性別の一覧
+export const SET_GENDERS = new Set(["female", "male", "other"] as const);
+// 許可するイメージカラーの一覧（6色）
+export const SET_COLOR_CODES = new Set([
+  "#C25934",
+  "#3A668C",
+  "#3D6E5E",
+  "#B85572",
+  "#C3882E",
+  "#6B5A8E",
+] as const);
+// 性別ごとのイメージカラー初期値
+export const MAP_DEFAULT_COLOR_BY_GENDER = {
+  female: "#C25934",
+  male: "#3A668C",
+  other: "#3D6E5E",
+} as const;
+// ペア状態の一覧
+export const MAP_PAIR_STATUS_BY_NAME = {
+  NONE: "none",
+  INVITED: "invited",
+  PAIRED: "paired",
+} as const;
+// ユーザー名の最大文字数（文字）
+export const MAX_NAME_LENGTH = 20;
+// 身長の下限（cm）
+export const MIN_HEIGHT_CM = 50;
+// 身長の上限（cm）
+export const MAX_HEIGHT_CM = 250;
+// 居住エリアの最大文字数（文字。仕様書・OpenAPIに上限記載なしのため暫定設定）
+export const MAX_AREA_LENGTH = 50;
+// 体重の下限（kg）
+export const MIN_WEIGHT_KG = 20;
+// 体重の上限（kg）
+export const MAX_WEIGHT_KG = 300;
+// 体重の0.1kg単位を検証するときの倍率
+export const WEIGHT_STEP_FACTOR = 10;
+// 浮動小数点の丸め誤差を吸収する許容値
+export const WEIGHT_STEP_TOLERANCE = 1e-9;

@@ -32,7 +32,108 @@ import {
   WALKS_TABLE,
   WEIGHT_TABLE,
 } from "./constants";
-import { listRoutes } from "../../src/routes";
+import { listRoutes, type ApiRoute } from "../../src/routes";
+
+type TableKey = "users" | "pairs" | "weightLogs" | "walkSessions" | "spots" | "travelChallenges";
+
+interface RoutePermissions {
+  readonly listReadTables: readonly TableKey[];
+  readonly listReadWriteTables: readonly TableKey[];
+  readonly allowMediaPut?: boolean;
+}
+
+// API ごとに必要最小限のテーブル権限・S3 権限だけを付与する
+const MAP_PERMISSIONS_BY_OPERATION: Record<ApiRoute["operationId"], RoutePermissions> = {
+  getHomeSummary: {
+    listReadTables: ["users", "pairs", "weightLogs", "walkSessions", "travelChallenges"],
+    listReadWriteTables: [],
+  },
+  getMe: {
+    listReadTables: ["users", "pairs", "weightLogs"],
+    listReadWriteTables: [],
+  },
+  updateMe: {
+    listReadTables: ["pairs"],
+    listReadWriteTables: ["users", "weightLogs"],
+  },
+  resetMyData: {
+    listReadTables: ["users"],
+    listReadWriteTables: ["weightLogs", "walkSessions", "travelChallenges"],
+  },
+  getPair: {
+    listReadTables: ["users", "pairs", "weightLogs"],
+    listReadWriteTables: [],
+  },
+  deletePair: {
+    listReadTables: [],
+    listReadWriteTables: ["users", "pairs"],
+  },
+  createPairInvite: {
+    listReadTables: ["users"],
+    listReadWriteTables: ["pairs"],
+  },
+  joinPair: {
+    listReadTables: ["weightLogs"],
+    listReadWriteTables: ["users", "pairs"],
+  },
+  listWeights: {
+    listReadTables: ["users", "weightLogs"],
+    listReadWriteTables: [],
+  },
+  saveWeight: {
+    listReadTables: [],
+    listReadWriteTables: ["weightLogs"],
+  },
+  deleteWeight: {
+    listReadTables: [],
+    listReadWriteTables: ["weightLogs"],
+  },
+  listWalks: {
+    listReadTables: ["users", "walkSessions", "spots"],
+    listReadWriteTables: [],
+  },
+  createWalk: {
+    listReadTables: ["users"],
+    listReadWriteTables: ["walkSessions", "spots", "travelChallenges"],
+  },
+  getWalk: {
+    listReadTables: ["users", "walkSessions", "spots"],
+    listReadWriteTables: [],
+  },
+  deleteWalk: {
+    listReadTables: ["users"],
+    listReadWriteTables: ["walkSessions", "travelChallenges"],
+  },
+  listSpots: {
+    listReadTables: ["users", "spots"],
+    listReadWriteTables: [],
+  },
+  createSpot: {
+    listReadTables: ["users"],
+    listReadWriteTables: ["spots"],
+  },
+  updateSpot: {
+    listReadTables: ["users"],
+    listReadWriteTables: ["spots"],
+  },
+  deleteSpot: {
+    listReadTables: ["users"],
+    listReadWriteTables: ["spots"],
+  },
+  createPresignedUpload: {
+    listReadTables: ["users"],
+    listReadWriteTables: [],
+    allowMediaPut: true,
+  },
+  listTravelChallenges: {
+    listReadTables: ["users", "pairs", "travelChallenges"],
+    listReadWriteTables: [],
+  },
+  selectTravelChallenge: {
+    listReadTables: ["users", "pairs"],
+    listReadWriteTables: ["travelChallenges"],
+  },
+};
 
 const REPO_ROOT = path.join(__dirname, "..", "..");
 
@@ -102,7 +203,14 @@ export class PairfitBackendStack extends cdk.Stack {
       partitionKey: stringKey("pair_id"),
       sortKey: stringKey("course_id"),
     });
-    const listTables = [users, pairs, weightLogs, walkSessions, spots, travelChallenges];
+    const mapTableByKey: Record<TableKey, dynamodb.Table> = {
+      users,
+      pairs,
+      weightLogs,
+      walkSessions,
+      spots,
+      travelChallenges,
+    };
 
     // ストレージ: スポット写真・動画の原本を置くプライベート S3 バケット
     const mediaBucket = new s3.Bucket(this, "MediaBucket", {
@@ -181,10 +289,16 @@ export class PairfitBackendStack extends cdk.Stack {
           forceDockerBundling: false,
         },
       });
-      for (const table of listTables) {
-        table.grantReadWriteData(lambdaFn);
+      const permissions = MAP_PERMISSIONS_BY_OPERATION[route.operationId];
+      for (const tableKey of permissions.listReadTables) {
+        mapTableByKey[tableKey].grantReadData(lambdaFn);
       }
-      mediaBucket.grantReadWrite(lambdaFn);
+      for (const tableKey of permissions.listReadWriteTables) {
+        mapTableByKey[tableKey].grantReadWriteData(lambdaFn);
+      }
+      if (permissions.allowMediaPut) {
+        mediaBucket.grantPut(lambdaFn);
+      }
 
       httpApi.addRoutes({
         path: route.path,

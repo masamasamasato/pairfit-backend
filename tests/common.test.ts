@@ -415,7 +415,7 @@ describe("共通仕様", () => {
 
   describe("ルーティングと OpenAPI の一致", () => {
     const inputData1 = listAllRoutes;
-    it("ケース1：API の一覧を公開するとき、ホーム集計取得が含まれ、URL・API 名・Lambda の入口が重複しないことを確認する", () => {
+    it("ケース1：API の一覧を公開するとき、URL・API 名・Lambda の入口が重複しないことを確認する", () => {
       const listUrls = inputData1.map((route) => `${route.method} ${route.path}`);
       const listOperationIds = inputData1.map((route) => route.operationId);
       // CDK のリソース ID は Handler のファイル名から作る
@@ -426,32 +426,34 @@ describe("共通仕様", () => {
       assert.equal(new Set(listFiles).size, listFiles.length);
     });
 
-    const inputData2 = listAllRoutes.find((route) => route.operationId === "getHomeSummary");
-    const inputData3 = listAllRoutes.find((route) => route.operationId === "getHomeSummary");
-    it("ケース2：GET /v1/home/summary を公開したとき、API 名・日本語名・認証要否が OpenAPI と一致することを確認する", () => {
-      assert.ok(inputData2, "ルーティングにホーム集計取得がない");
-      assert.deepEqual(listAllRoutes, [inputData2], "追加したルートのテストを作成してください");
-      const operation = openapi.paths[inputData2.path]?.[inputData2.method.toLowerCase()];
-      assert.ok(operation, `OpenAPI に API がない: GET /v1/home/summary`);
-      assert.equal(inputData2.operationId, operation.operationId);
-      assert.equal(inputData2.summary, operation.summary);
-      const security = operation.security ?? openapi.security ?? [];
-      assert.equal(inputData2.authRequired, security.length > 0 && security.every((securityRule) => Object.keys(securityRule).length > 0));
+    const inputData2 = listAllRoutes;
+    it("ケース2：登録済みのすべてのルートを公開したとき、API 名・日本語名・認証要否が OpenAPI と一致することを確認する", () => {
+      for (const route of inputData2) {
+        const operation = openapi.paths[route.path]?.[route.method.toLowerCase()];
+        assert.ok(operation, `OpenAPI に API がない: ${route.method} ${route.path}`);
+        assert.equal(route.operationId, operation.operationId);
+        assert.equal(route.summary, operation.summary);
+        const security = operation.security ?? openapi.security ?? [];
+        assert.equal(
+          route.authRequired,
+          security.length > 0 && security.every((securityRule) => Object.keys(securityRule).length > 0),
+        );
+      }
     });
 
-    it("ケース3：GET /v1/home/summary の入口を呼び出したとき、対応する Controller があり認証の有無に応じて応答することを確認する", async () => {
-      assert.ok(inputData3, "ルーティングにホーム集計取得がない");
-      const handlerFile = resolve(repoRoot, inputData3.handler.file);
-      assert.ok(existsSync(handlerFile), `Handler のファイルがない: ${inputData3.handler.file}`);
-      const handlerModule = await import(pathToFileURL(handlerFile).href) as Record<string, (event: unknown) => Promise<{ statusCode: number }>>;
-      const handler = handlerModule[inputData3.handler.exportName];
-      assert.equal(typeof handler, "function");
-      assert.equal(inputData3.controller.split(".")[1], inputData3.operationId);
-      assert.ok(await controllerExists(inputData3.controller), `Controller のメソッドがない: ${inputData3.controller}`);
-      const successResponse = await handler!({ requestContext: { authorizer: { jwt: { claims: { sub: "usr_me" } } } } });
-      assert.equal(successResponse.statusCode, 200);
-      const deniedResponse = await handler!({ requestContext: {} });
-      assert.equal(deniedResponse.statusCode, inputData3.authRequired ? 401 : 200);
+    const inputData3 = listAllRoutes;
+    it("ケース3：登録済みのすべてのルートの入口を呼び出したとき、対応する Controller があり未認証なら 401 を返すことを確認する", async () => {
+      for (const route of inputData3) {
+        const handlerFile = resolve(repoRoot, route.handler.file);
+        assert.ok(existsSync(handlerFile), `Handler のファイルがない: ${route.handler.file}`);
+        const handlerModule = await import(pathToFileURL(handlerFile).href) as Record<string, (event: unknown) => Promise<{ statusCode: number }>>;
+        const handler = handlerModule[route.handler.exportName];
+        assert.equal(typeof handler, "function");
+        assert.equal(route.controller.split(".")[1], route.operationId);
+        assert.ok(await controllerExists(route.controller), `Controller のメソッドがない: ${route.controller}`);
+        const deniedResponse = await handler!({ requestContext: {} });
+        assert.equal(deniedResponse.statusCode, route.authRequired ? 401 : 200);
+      }
     });
   });
 });

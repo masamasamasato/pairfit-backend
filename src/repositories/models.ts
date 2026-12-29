@@ -3,6 +3,7 @@
 export type Gender = "female" | "male" | "other";
 export type ColorCode = "#C25934" | "#3A668C" | "#3D6E5E" | "#B85572" | "#C3882E" | "#6B5A8E";
 export type CourseId = "kanto" | "japan" | "world";
+export type PairStatus = "none" | "invited" | "paired";
 
 /** Users テーブルの1件（本人向けの値。生体重はここには持たず、体重記録から求める） */
 export interface UserRecord {
@@ -10,21 +11,41 @@ export interface UserRecord {
   name?: string;
   gender?: Gender;
   colorCode?: ColorCode;
+  area?: string | null;
   heightCm: number | null;
   targetWeightKg: number | null;
   pairId: string | null;
+}
+
+/** Pairs テーブルの1件 */
+export interface PairRecord {
+  pairId: string;
+  userAId: string;
+  userBId: string | null;
+  inviteCode: string | null;
+  expiresAt: string | null;
+  createdAt: string;
 }
 
 /** WeightLogs テーブルの1件 */
 export interface WeightLogRecord {
   recordedDate: string; // YYYY-MM-DD
   weightKg: number;
+  updatedAt?: string; // ISO 8601
 }
 
 /** WalkSessions テーブルの1件 */
 export interface WalkSessionRecord {
+  walkId?: string;
+  title?: string | null;
   startedAt: string; // ISO 8601
+  endedAt?: string; // ISO 8601
   distanceM: number;
+  durationSec?: number;
+  routeGeojson?: {
+    type: "LineString";
+    coordinates: [number, number][];
+  };
 }
 
 export interface CheckpointRecord {
@@ -55,3 +76,25 @@ export type ListWalkSessionsOutput = WalkSessionRecord[];
 
 export interface FindChallengeInput { pairId: string }
 export type FindChallengeOutput = TravelChallengeRecord | null;
+
+// プロフィール管理（MeRepository）の入出力
+export interface FindPairByUserInput { userId: string }
+export type FindPairByUserOutput = PairRecord | null;
+
+export interface SaveUserInput { user: UserRecord }
+export type SaveUserOutput = UserRecord;
+
+export interface SaveWeightLogInput {
+  userId: string;
+  weightLog: WeightLogRecord;
+}
+export type SaveWeightLogOutput = WeightLogRecord;
+
+export interface DeleteAllWeightLogsInput { userId: string }
+export type DeleteAllWeightLogsOutput = number;
+
+export interface DeleteAllWalkSessionsInput { userId: string }
+export type DeleteAllWalkSessionsOutput = number;
+
+export interface ResetTravelChallengesInput { userId: string; pairId: string | null }
+export type ResetTravelChallengesOutput = boolean;

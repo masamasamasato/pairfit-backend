@@ -2,8 +2,11 @@ import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "
 import { MAP_ERROR_BY_CODE, ServiceError, type ErrorCode } from "../errors/errorDefinitions";
 import type { components } from "../generated/api-types";
 import type { GetHomeSummaryInput, GetHomeSummaryOutput, HomeMember, WithoutPrivateBodyData } from "../services/home/models";
+import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, UpdateMeInput, UpdateMeOutput } from "../services/me/models";
 import {
   CONTENT_TYPE_HEADER,
+  HTTP_STATUS_CREATED,
+  HTTP_STATUS_NO_CONTENT,
   HTTP_STATUS_OK,
   JSON_CONTENT_TYPE,
   UNEXPECTED_ERROR_LOG,
@@ -125,4 +128,111 @@ export function toErrorResponse({ error }: ToErrorResponseInput): ToErrorRespons
     headers: { [CONTENT_TYPE_HEADER]: JSON_CONTENT_TYPE },
     body: JSON.stringify({ code, message }),
   };
+}
+
+export type ApiControllerInput = GetHomeSummaryControllerInput;
+
+export function parseJsonBody(rawBody: string | undefined): Record<string, unknown> | null {
+  if (!rawBody) return null;
+  try {
+    const parsed: unknown = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+export function toJsonResponse(statusCode: number, payload: unknown): JsonResponse {
+  return {
+    statusCode,
+    headers: { [CONTENT_TYPE_HEADER]: JSON_CONTENT_TYPE },
+    body: JSON.stringify(payload),
+  };
+}
+
+export function toNoContentResponse(): APIGatewayProxyStructuredResultV2 {
+  return { statusCode: HTTP_STATUS_NO_CONTENT };
+}
+
+export function toCreatedJsonResponse(payload: unknown): JsonResponse {
+  return toJsonResponse(HTTP_STATUS_CREATED, payload);
+}
+
+// プロフィール取得・更新・記録リセット
+export type GetMeControllerInput = ApiControllerInput;
+export type GetMeControllerOutput = JsonResponse;
+export type UpdateMeControllerInput = ApiControllerInput;
+export type UpdateMeControllerOutput = JsonResponse;
+export type ResetMyDataControllerInput = ApiControllerInput;
+export type ResetMyDataControllerOutput = JsonResponse;
+
+export function toGetMeServiceInput(event: GetMeControllerInput): GetMeInput {
+  return { userId: event.requestContext?.authorizer?.jwt?.claims?.sub };
+}
+
+export function toGetMeControllerOutput(me: GetMeOutput): GetMeControllerOutput {
+  const response: components["schemas"]["Me"] = {
+    user_id: me.userId,
+    profile_registered: me.profileRegistered,
+    target_weight_kg: me.targetWeightKg,
+    current_weight_kg: me.currentWeightKg,
+    bmi: me.bmi,
+    body_stage: me.bodyStage,
+    pair_status: me.pairStatus,
+    pair_id: me.pairId,
+  };
+  if (me.name !== undefined) response.name = me.name;
+  if (me.gender !== undefined) response.gender = me.gender;
+  if (me.heightCm !== undefined) response.height_cm = me.heightCm;
+  if (me.colorCode !== undefined) response.color_code = me.colorCode;
+  if (me.area !== undefined) response.area = me.area;
+  return toJsonResponse(HTTP_STATUS_OK, response);
+}
+
+export function toUpdateMeServiceInput(event: UpdateMeControllerInput): UpdateMeInput {
+  const parsedBody = parseJsonBody(event.body);
+  if (!parsedBody) {
+    return {
+      userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+      isValidBody: false,
+    };
+  }
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    isValidBody: true,
+    hasName: "name" in parsedBody,
+    name: parsedBody.name,
+    hasGender: "gender" in parsedBody,
+    gender: parsedBody.gender,
+    hasHeightCm: "height_cm" in parsedBody,
+    heightCm: parsedBody.height_cm,
+    hasColorCode: "color_code" in parsedBody,
+    colorCode: parsedBody.color_code,
+    hasArea: "area" in parsedBody,
+    area: parsedBody.area,
+    hasCurrentWeightKg: "current_weight_kg" in parsedBody,
+    currentWeightKg: parsedBody.current_weight_kg,
+    hasTargetWeightKg: "target_weight_kg" in parsedBody,
+    targetWeightKg: parsedBody.target_weight_kg,
+  };
+}
+
+export function toUpdateMeControllerOutput(me: UpdateMeOutput): UpdateMeControllerOutput {
+  return toGetMeControllerOutput(me);
+}
+
+export function toResetMyDataServiceInput(event: ResetMyDataControllerInput): ResetMyDataInput {
+  return { userId: event.requestContext?.authorizer?.jwt?.claims?.sub };
+}
+
+export function toResetMyDataControllerOutput(result: ResetMyDataOutput): ResetMyDataControllerOutput {
+  const response: components["schemas"]["ResetResult"] = {
+    reset: result.reset,
+    deleted_weight_logs: result.deletedWeightLogs,
+    deleted_walk_sessions: result.deletedWalkSessions,
+    travel_challenges_reset: result.travelChallengesReset,
+    reset_at: result.resetAt,
+  };
+  return toJsonResponse(HTTP_STATUS_OK, response);
 }
