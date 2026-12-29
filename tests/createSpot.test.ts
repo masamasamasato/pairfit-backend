@@ -77,6 +77,27 @@ describe("スポット登録", () => {
       const response = await requestCreateSpot(inputData4);
       assert.equal(response.status, expectedOutput4.status);
     });
+
+    const inputData5 = {
+      userId: "usr_solo_1",
+      body: { name: "ソロのベンチ", lat: 35.68, lng: 139.76 },
+      seed: {
+        listUsers: [
+          { userId: "usr_solo_1", name: "まさと", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 170, targetWeightKg: 60, pairId: null },
+          { userId: "usr_solo_2", name: "たかし", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 175, targetWeightKg: 68, pairId: null },
+        ],
+        mapSpotsByScopeId: {},
+      },
+    };
+    const expectedOutput5 = { status: 201, listMySpotIds: ["spot_created_01"], listOtherSpotIds: [] };
+    it("ケース5：未連携のユーザーが登録したとき、本人のスコープにだけ保存され別ユーザーには保存されないことを確認する", async () => {
+      const response = await requestCreateSpot(inputData5);
+      assert.equal(response.status, expectedOutput5.status);
+      const listMySpots = await response.repository.listSpotsByScope({ scopeId: "usr_solo_1" });
+      assert.deepEqual(listMySpots.map((spot) => spot.spotId), expectedOutput5.listMySpotIds);
+      const listOtherSpots = await response.repository.listSpotsByScope({ scopeId: "usr_solo_2" });
+      assert.deepEqual(listOtherSpots.map((spot) => spot.spotId), expectedOutput5.listOtherSpotIds);
+    });
   });
 
   describe("不正値と他ペアS3キーの拒否", () => {
