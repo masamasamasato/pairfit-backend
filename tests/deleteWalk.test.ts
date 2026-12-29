@@ -15,7 +15,7 @@ describe("散歩記録削除", () => {
 
   describe("散歩削除と旅距離減算・認可", () => {
     const inputData1 = { walkId: "walk_new" }; // 5000m - 3450m = 1550m
-    const expectedOutput1 = { status: 204, body: undefined, remainingTravelM: 1550 };
+    const expectedOutput1 = { status: 204, body: undefined, remainingTravelM: 1550, spotWalkId: null };
     it("ケース1：本人の散歩記録を削除したとき、204 を返し旅チャレンジ累計距離から差し引くことを確認する", async () => {
       const response = await requestDeleteWalk(inputData1);
       assert.equal(response.status, expectedOutput1.status);
@@ -23,6 +23,9 @@ describe("散歩記録削除", () => {
       assert.equal(response.repository.mapTravelDeltaMByUserId.get("usr_me"), expectedOutput1.remainingTravelM);
       const listWalks = await response.repository.listWalkSessions({ userId: "usr_me" });
       assert.equal(listWalks.some((walk) => walk.walkId === "walk_new"), false);
+      const listSpots = await response.repository.listSpotsByScope({ scopeId: "pair_01" });
+      assert.equal(listSpots.some((spot) => spot.spotId === "spot_1"), true);
+      assert.equal(listSpots.find((spot) => spot.spotId === "spot_1")?.walkId, expectedOutput1.spotWalkId);
     });
 
     const inputData2 = { walkId: "walk_missing" };

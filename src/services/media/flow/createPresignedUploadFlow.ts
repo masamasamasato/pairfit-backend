@@ -29,7 +29,8 @@ export async function runCreatePresignedUploadFlow(
   if (input.mediaType !== "photo" && input.mediaType !== "video") {
     throw new ServiceError("INVALID_REQUEST");
   }
-  if (typeof input.contentType !== "string" || !isAllowedMediaContentType({ mediaType: input.mediaType, contentType: input.contentType })) {
+  if (typeof input.contentType !== "string") throw new ServiceError("INVALID_REQUEST");
+  if (!isAllowedMediaContentType({ mediaType: input.mediaType, contentType: input.contentType })) {
     throw new ServiceError("UNSUPPORTED_CONTENT_TYPE");
   }
 

@@ -104,7 +104,7 @@ export class InMemoryWalkRepository implements WalkRepository {
     this.mapTravelDeltaMByUserId.set(userId, Math.max(0, current + deltaDistanceM));
   }
 
-  async deleteWalkSession({ userId, walkId }: DeleteWalkSessionInput): Promise<DeleteWalkSessionOutput> {
+  async deleteWalkSession({ userId, scopeId, walkId }: DeleteWalkSessionInput): Promise<DeleteWalkSessionOutput> {
     const listWalks = this.mapWalkSessionsByUserId.get(userId) ?? [];
     const index = listWalks.findIndex((walk) => (walk.walkId ?? walk.startedAt) === walkId);
     if (index < 0) return null;
@@ -114,7 +114,12 @@ export class InMemoryWalkRepository implements WalkRepository {
       const current = this.mapTravelDeltaMByUserId.get(userId) ?? 0;
       this.mapTravelDeltaMByUserId.set(userId, Math.max(0, current - removed.distanceM));
     }
-    return removed ? { ...removed } : null;
+    if (!removed) return null;
+    // 削除した散歩に紐づくスポットは残し、紐づけだけを外す
+    for (const spot of this.mapSpotsByScopeId.get(scopeId) ?? []) {
+      if (spot.walkId === walkId) spot.walkId = null;
+    }
+    return { ...removed };
   }
 }
 

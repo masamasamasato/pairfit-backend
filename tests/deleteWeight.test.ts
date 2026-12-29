@@ -78,7 +78,7 @@ describe("体重記録削除", () => {
     });
 
     const inputData7 = {
-      recordedDate: "2024-02-29", // うるう年の2月29日（有効な日付だが未記録）
+      recordedDate: "2024-02-29", // うるう年の2月29日（有効な日付で、記録あり）
       seed: createWeightSeed({
         mapWeightLogsByUserId: { usr_me: [{ recordedDate: "2024-02-29", weightKg: 66.0 }] },
       }),
