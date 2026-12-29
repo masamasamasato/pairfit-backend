@@ -52,7 +52,7 @@ describe("散歩詳細取得", () => {
       assert.equal(response.body.code, expectedOutput3.code);
     });
 
-    const inputData4 = { walkId: "   " };
+    const inputData4 = { walkId: "   " }; // 仕様確認中：OpenAPIのgetWalkに400応答が未記載
     const expectedOutput4 = { status: 400, code: "INVALID_REQUEST" };
     it("ケース4：散歩IDが空のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
       const response = await requestGetWalk(inputData4);
