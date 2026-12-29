@@ -30,6 +30,21 @@ interface RequestOptions {
   today?: string;
   now?: string;
 }
+interface PersonInput {
+  user?: Partial<UserRecord> & Partial<Record<"weightKg" | "weight_kg" | "bmi", number>>;
+  listWeightLogs?: WeightLogRecord[];
+  listWalkSessions?: WalkSessionRecord[];
+}
+export interface HomeInput extends RequestOptions {
+  me?: PersonInput;
+  partner?: PersonInput;
+  listOtherPeople?: Person[];
+  registered?: boolean;
+  paired?: boolean;
+  challenge?: (Partial<TravelChallengeRecord> & { weight_kg?: number }) | null;
+  failure?: { error: unknown };
+}
+
 export type HomeResponse = components["schemas"]["HomeSummary"] & { code?: string; message?: string };
 
 export const weight = (recordedDate: string, weightKg: number): WeightLogRecord => ({ recordedDate, weightKg });
@@ -68,9 +83,32 @@ export function createFixture(): HomeFixture {
   };
 }
 
-export async function request(prepareFixture: (fixture: HomeFixture) => void = () => {}, options: RequestOptions = {}) {
+function applyPerson(person: Person, input: PersonInput = {}): Person {
+  const user = { ...person.user, ...input.user };
+  // undefined を指定した項目は、未登録としてプロフィールから取り除く
+  for (const key of Object.keys(user) as (keyof typeof user)[]) {
+    if (user[key] === undefined) delete user[key];
+  }
+  return {
+    user,
+    listWeightLogs: [...(input.listWeightLogs ?? person.listWeightLogs)],
+    listWalkSessions: [...(input.listWalkSessions ?? person.listWalkSessions)],
+  };
+}
+
+export async function request(input: HomeInput = {}) {
   const fixture = createFixture();
-  prepareFixture(fixture);
+  fixture.me = applyPerson(fixture.me, input.me);
+  fixture.partner = applyPerson(fixture.partner, input.partner);
+  if (input.listOtherPeople) fixture.listOtherPeople = input.listOtherPeople;
+  if (input.registered !== undefined) fixture.registered = input.registered;
+  if (input.paired !== undefined) fixture.paired = input.paired;
+  if (input.failure) fixture.failure = input.failure;
+  if (input.challenge === null) {
+    fixture.challenge = null;
+  } else if (input.challenge && fixture.challenge) {
+    fixture.challenge = { ...fixture.challenge, ...input.challenge };
+  }
   const listPeople = [fixture.me, fixture.partner, ...fixture.listOtherPeople];
   const listReadUserIds: string[] = [];
   const person = (userId: string): Person => {
@@ -97,13 +135,13 @@ export async function request(prepareFixture: (fixture: HomeFixture) => void = (
       return fixture.challenge;
     },
   };
-  const user = "user" in options ? options.user : "usr_me";
-  const event = "event" in options ? options.event : {
+  const user = "user" in input ? input.user : "usr_me";
+  const event = "event" in input ? input.event : {
     requestContext: { authorizer: { jwt: { claims: { sub: user } } } },
-    queryStringParameters: "period" in options ? { period: options.period } : undefined,
+    queryStringParameters: "period" in input ? { period: input.period } : undefined,
   };
-  const service = new HomeSummaryService(repository, options.now ? undefined : () => options.today ?? "2026-12-30");
-  if (options.now) mock.timers.enable({ apis: ["Date"], now: new Date(options.now) });
+  const service = new HomeSummaryService(repository, input.now ? undefined : () => input.today ?? "2026-12-30");
+  if (input.now) mock.timers.enable({ apis: ["Date"], now: new Date(input.now) });
   try {
     const response = await new HomeSummaryController(service).getHomeSummary(event as GetHomeSummaryControllerInput);
     return {
@@ -113,12 +151,12 @@ export async function request(prepareFixture: (fixture: HomeFixture) => void = (
       listReadUserIds,
     };
   } finally {
-    if (options.now) mock.timers.reset();
+    if (input.now) mock.timers.reset();
   }
 }
 
-export async function home(prepareFixture?: (fixture: HomeFixture) => void, options?: RequestOptions): Promise<HomeResponse> {
-  const response = await request(prepareFixture, options);
+export async function home(input: HomeInput = {}): Promise<HomeResponse> {
+  const response = await request(input);
   assert.equal(response.status, 200, JSON.stringify(response.body));
   assert.equal(response.contentType, "application/json");
   return response.body;

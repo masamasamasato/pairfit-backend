@@ -2,90 +2,387 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import { describe, it } from "node:test";
-import { MAP_ERROR_BY_CODE, ServiceError, type ErrorCode } from "../src/errors/errorDefinitions";
+import { MAP_ERROR_BY_CODE, ServiceError } from "../src/errors/errorDefinitions";
 import { request } from "./helpers/home";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { listRoutes, type ApiRoute } from "../src/routes";
 
 describe("共通仕様", () => {
-  const mapErrorsByCode: Record<ErrorCode, { status: number; message: string }> = {
-    INVALID_REQUEST: { status: 400, message: "入力内容を確認してください。" },
-    INVALID_PERIOD: { status: 400, message: "period は week、month、start のいずれかを指定してください。" },
-    UNAUTHORIZED: { status: 401, message: "認証情報がありません。再度ログインしてください。" },
-    PROFILE_NOT_FOUND: { status: 404, message: "プロフィールがまだ登録されていません。" },
-    NOT_FOUND: { status: 404, message: "対象のデータが見つかりません。" },
-    CONFLICT: { status: 409, message: "すでに登録されているデータと競合しています。" },
-    INTERNAL_SERVER_ERROR: { status: 500, message: "サーバーでエラーが発生しました。時間をおいて再度お試しください。" },
-    PAIR_NOT_FOUND: { status: 404, message: "ペア連携がありません。" },
-    ALREADY_PAIRED: { status: 400, message: "すでにパートナーと連携しています。" },
-    INVALID_INVITE_CODE: { status: 400, message: "招待コードが正しくないか、有効期限が切れています。" },
-    INVITE_CODE_NOT_FOUND: { status: 404, message: "招待コードが見つかりません。" },
-    INVALID_WEIGHT: { status: 400, message: "体重は 0.1kg 単位で入力してください。" },
-    WEIGHT_LOG_NOT_FOUND: { status: 404, message: "指定した日の体重記録が見つかりません。" },
-    WALK_NOT_FOUND: { status: 404, message: "散歩記録が見つかりません。" },
-    SPOT_NOT_FOUND: { status: 404, message: "スポットが見つかりません。" },
-    UNSUPPORTED_CONTENT_TYPE: { status: 400, message: "対応していないファイル形式です。" },
-    COURSE_NOT_FOUND: { status: 404, message: "指定したコースが見つかりません。" },
-  };
-
   describe("エラーレスポンス", () => {
-    for (const code of Object.keys(mapErrorsByCode) as ErrorCode[]) {
-      const { status, message } = mapErrorsByCode[code];
-      it(`${code} が発生したとき、${status} と「${message}」を返すことを確認する`, async () => {
-        const response = await request((fixture) => { fixture.failure = { error: new ServiceError(code) }; });
-        assert.equal(response.status, status);
-        assert.equal(response.contentType, "application/json");
-        assert.deepEqual(response.body, { code, message });
-      });
-    }
-
-    it("エラーの種類を一覧にしたとき、定義済みの 17 種類だけであることを確認する", () => {
-      assert.deepEqual(Object.keys(MAP_ERROR_BY_CODE).sort(), Object.keys(mapErrorsByCode).sort());
-      assert.equal(Object.keys(mapErrorsByCode).length, 17);
+    const inputData1 = { failure: { error: new ServiceError("INVALID_REQUEST") } };
+    const expectedOutput1 = { status: 400, body: { code: "INVALID_REQUEST", message: "入力内容を確認してください。" } };
+    it("INVALID_REQUEST が発生したとき、400 と「入力内容を確認してください。」を返すことを確認する", async () => {
+      const response = await request(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput1.body);
     });
 
-    const listUnexpectedErrors: [string, unknown][] = [
-      ["データベースの障害", new Error("内部のデータベース接続エラー")],
-      ["文字列の例外", "内部のデータベース接続エラー"],
-      ["null の例外", null],
-      ["エラーコードを持つだけのオブジェクト", { code: "PROFILE_NOT_FOUND", message: "内部のデータベース接続エラー" }],
-      ["定義済みエラーと同じ名前の通常の例外", Object.assign(new Error("内部のデータベース接続エラー"), { name: "ServiceError", code: "PROFILE_NOT_FOUND" })],
+    const inputData2 = { failure: { error: new ServiceError("INVALID_PERIOD") } };
+    const expectedOutput2 = { status: 400, body: { code: "INVALID_PERIOD", message: "period は week、month、start のいずれかを指定してください。" } };
+    it("INVALID_PERIOD が発生したとき、400 と「period は week、month、start のいずれかを指定してください。」を返すことを確認する", async () => {
+      const response = await request(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput2.body);
+    });
+
+    const inputData3 = { failure: { error: new ServiceError("UNAUTHORIZED") } };
+    const expectedOutput3 = { status: 401, body: { code: "UNAUTHORIZED", message: "認証情報がありません。再度ログインしてください。" } };
+    it("UNAUTHORIZED が発生したとき、401 と「認証情報がありません。再度ログインしてください。」を返すことを確認する", async () => {
+      const response = await request(inputData3);
+      assert.equal(response.status, expectedOutput3.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput3.body);
+    });
+
+    const inputData4 = { failure: { error: new ServiceError("PROFILE_NOT_FOUND") } };
+    const expectedOutput4 = { status: 404, body: { code: "PROFILE_NOT_FOUND", message: "プロフィールがまだ登録されていません。" } };
+    it("PROFILE_NOT_FOUND が発生したとき、404 と「プロフィールがまだ登録されていません。」を返すことを確認する", async () => {
+      const response = await request(inputData4);
+      assert.equal(response.status, expectedOutput4.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput4.body);
+    });
+
+    const inputData5 = { failure: { error: new ServiceError("NOT_FOUND") } };
+    const expectedOutput5 = { status: 404, body: { code: "NOT_FOUND", message: "対象のデータが見つかりません。" } };
+    it("NOT_FOUND が発生したとき、404 と「対象のデータが見つかりません。」を返すことを確認する", async () => {
+      const response = await request(inputData5);
+      assert.equal(response.status, expectedOutput5.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput5.body);
+    });
+
+    const inputData6 = { failure: { error: new ServiceError("CONFLICT") } };
+    const expectedOutput6 = { status: 409, body: { code: "CONFLICT", message: "すでに登録されているデータと競合しています。" } };
+    it("CONFLICT が発生したとき、409 と「すでに登録されているデータと競合しています。」を返すことを確認する", async () => {
+      const response = await request(inputData6);
+      assert.equal(response.status, expectedOutput6.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput6.body);
+    });
+
+    const inputData7 = { failure: { error: new ServiceError("INTERNAL_SERVER_ERROR") } };
+    const expectedOutput7 = { status: 500, body: { code: "INTERNAL_SERVER_ERROR", message: "サーバーでエラーが発生しました。時間をおいて再度お試しください。" } };
+    it("INTERNAL_SERVER_ERROR が発生したとき、500 と「サーバーでエラーが発生しました。時間をおいて再度お試しください。」を返すことを確認する", async () => {
+      const response = await request(inputData7);
+      assert.equal(response.status, expectedOutput7.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput7.body);
+    });
+
+    const inputData8 = { failure: { error: new ServiceError("PAIR_NOT_FOUND") } };
+    const expectedOutput8 = { status: 404, body: { code: "PAIR_NOT_FOUND", message: "ペア連携がありません。" } };
+    it("PAIR_NOT_FOUND が発生したとき、404 と「ペア連携がありません。」を返すことを確認する", async () => {
+      const response = await request(inputData8);
+      assert.equal(response.status, expectedOutput8.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput8.body);
+    });
+
+    const inputData9 = { failure: { error: new ServiceError("ALREADY_PAIRED") } };
+    const expectedOutput9 = { status: 400, body: { code: "ALREADY_PAIRED", message: "すでにパートナーと連携しています。" } };
+    it("ALREADY_PAIRED が発生したとき、400 と「すでにパートナーと連携しています。」を返すことを確認する", async () => {
+      const response = await request(inputData9);
+      assert.equal(response.status, expectedOutput9.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput9.body);
+    });
+
+    const inputData10 = { failure: { error: new ServiceError("INVALID_INVITE_CODE") } };
+    const expectedOutput10 = { status: 400, body: { code: "INVALID_INVITE_CODE", message: "招待コードが正しくないか、有効期限が切れています。" } };
+    it("INVALID_INVITE_CODE が発生したとき、400 と「招待コードが正しくないか、有効期限が切れています。」を返すことを確認する", async () => {
+      const response = await request(inputData10);
+      assert.equal(response.status, expectedOutput10.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput10.body);
+    });
+
+    const inputData11 = { failure: { error: new ServiceError("INVITE_CODE_NOT_FOUND") } };
+    const expectedOutput11 = { status: 404, body: { code: "INVITE_CODE_NOT_FOUND", message: "招待コードが見つかりません。" } };
+    it("INVITE_CODE_NOT_FOUND が発生したとき、404 と「招待コードが見つかりません。」を返すことを確認する", async () => {
+      const response = await request(inputData11);
+      assert.equal(response.status, expectedOutput11.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput11.body);
+    });
+
+    const inputData12 = { failure: { error: new ServiceError("INVALID_WEIGHT") } };
+    const expectedOutput12 = { status: 400, body: { code: "INVALID_WEIGHT", message: "体重は 0.1kg 単位で入力してください。" } };
+    it("INVALID_WEIGHT が発生したとき、400 と「体重は 0.1kg 単位で入力してください。」を返すことを確認する", async () => {
+      const response = await request(inputData12);
+      assert.equal(response.status, expectedOutput12.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput12.body);
+    });
+
+    const inputData13 = { failure: { error: new ServiceError("WEIGHT_LOG_NOT_FOUND") } };
+    const expectedOutput13 = { status: 404, body: { code: "WEIGHT_LOG_NOT_FOUND", message: "指定した日の体重記録が見つかりません。" } };
+    it("WEIGHT_LOG_NOT_FOUND が発生したとき、404 と「指定した日の体重記録が見つかりません。」を返すことを確認する", async () => {
+      const response = await request(inputData13);
+      assert.equal(response.status, expectedOutput13.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput13.body);
+    });
+
+    const inputData14 = { failure: { error: new ServiceError("WALK_NOT_FOUND") } };
+    const expectedOutput14 = { status: 404, body: { code: "WALK_NOT_FOUND", message: "散歩記録が見つかりません。" } };
+    it("WALK_NOT_FOUND が発生したとき、404 と「散歩記録が見つかりません。」を返すことを確認する", async () => {
+      const response = await request(inputData14);
+      assert.equal(response.status, expectedOutput14.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput14.body);
+    });
+
+    const inputData15 = { failure: { error: new ServiceError("SPOT_NOT_FOUND") } };
+    const expectedOutput15 = { status: 404, body: { code: "SPOT_NOT_FOUND", message: "スポットが見つかりません。" } };
+    it("SPOT_NOT_FOUND が発生したとき、404 と「スポットが見つかりません。」を返すことを確認する", async () => {
+      const response = await request(inputData15);
+      assert.equal(response.status, expectedOutput15.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput15.body);
+    });
+
+    const inputData16 = { failure: { error: new ServiceError("UNSUPPORTED_CONTENT_TYPE") } };
+    const expectedOutput16 = { status: 400, body: { code: "UNSUPPORTED_CONTENT_TYPE", message: "対応していないファイル形式です。" } };
+    it("UNSUPPORTED_CONTENT_TYPE が発生したとき、400 と「対応していないファイル形式です。」を返すことを確認する", async () => {
+      const response = await request(inputData16);
+      assert.equal(response.status, expectedOutput16.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput16.body);
+    });
+
+    const inputData17 = { failure: { error: new ServiceError("COURSE_NOT_FOUND") } };
+    const expectedOutput17 = { status: 404, body: { code: "COURSE_NOT_FOUND", message: "指定したコースが見つかりません。" } };
+    it("COURSE_NOT_FOUND が発生したとき、404 と「指定したコースが見つかりません。」を返すことを確認する", async () => {
+      const response = await request(inputData17);
+      assert.equal(response.status, expectedOutput17.status);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, expectedOutput17.body);
+    });
+
+    const listExpectedErrorCodes = [
+      expectedOutput1.body.code,
+      expectedOutput2.body.code,
+      expectedOutput3.body.code,
+      expectedOutput4.body.code,
+      expectedOutput5.body.code,
+      expectedOutput6.body.code,
+      expectedOutput7.body.code,
+      expectedOutput8.body.code,
+      expectedOutput9.body.code,
+      expectedOutput10.body.code,
+      expectedOutput11.body.code,
+      expectedOutput12.body.code,
+      expectedOutput13.body.code,
+      expectedOutput14.body.code,
+      expectedOutput15.body.code,
+      expectedOutput16.body.code,
+      expectedOutput17.body.code,
     ];
-    for (const [name, error] of listUnexpectedErrors) {
-      // 仕様確認中：OpenAPI のホーム集計に 500 の定義がない
-      it(`${name}が発生したとき、500 を返し内部の詳細はログにだけ出すことを確認する`, async (testContext) => {
-        const errorLog = testContext.mock.method(console, "error", () => {});
-        const response = await request((fixture) => { fixture.failure = { error }; });
-        assert.equal(response.status, 500);
-        assert.equal(response.contentType, "application/json");
-        assert.deepEqual(response.body, {
-          code: "INTERNAL_SERVER_ERROR",
-          message: "サーバーでエラーが発生しました。時間をおいて再度お試しください。",
-        });
-        assert.equal(errorLog.mock.callCount(), 1);
-        assert.equal(errorLog.mock.calls[0]?.arguments[1], error);
-      });
-    }
+    it("エラーの種類を一覧にしたとき、定義済みの 17 種類だけであることを確認する", () => {
+      assert.deepEqual(Object.keys(MAP_ERROR_BY_CODE).sort(), [...listExpectedErrorCodes].sort());
+      assert.equal(listExpectedErrorCodes.length, 17);
+    });
+
+    const internalErrorResponse = {
+      code: "INTERNAL_SERVER_ERROR",
+      message: "サーバーでエラーが発生しました。時間をおいて再度お試しください。",
+    };
+
+    // 仕様確認中：OpenAPI のホーム集計に 500 の定義がない
+    const inputData18 = { failure: { error: new Error("内部のデータベース接続エラー") } };
+    it("データベースの障害が発生したとき、500 を返し内部の詳細はログにだけ出すことを確認する", async (testContext) => {
+      const errorLog = testContext.mock.method(console, "error", () => {});
+      const response = await request(inputData18);
+      assert.equal(response.status, 500);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, internalErrorResponse);
+      assert.equal(errorLog.mock.callCount(), 1);
+      assert.equal(errorLog.mock.calls[0]?.arguments[1], inputData18.failure.error);
+    });
+
+    // 仕様確認中：OpenAPI のホーム集計に 500 の定義がない
+    const inputData19 = { failure: { error: "内部のデータベース接続エラー" } };
+    it("文字列の例外が発生したとき、500 を返し内部の詳細はログにだけ出すことを確認する", async (testContext) => {
+      const errorLog = testContext.mock.method(console, "error", () => {});
+      const response = await request(inputData19);
+      assert.equal(response.status, 500);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, internalErrorResponse);
+      assert.equal(errorLog.mock.callCount(), 1);
+      assert.equal(errorLog.mock.calls[0]?.arguments[1], inputData19.failure.error);
+    });
+
+    // 仕様確認中：OpenAPI のホーム集計に 500 の定義がない
+    const inputData20 = { failure: { error: null } };
+    it("null の例外が発生したとき、500 を返し内部の詳細はログにだけ出すことを確認する", async (testContext) => {
+      const errorLog = testContext.mock.method(console, "error", () => {});
+      const response = await request(inputData20);
+      assert.equal(response.status, 500);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, internalErrorResponse);
+      assert.equal(errorLog.mock.callCount(), 1);
+      assert.equal(errorLog.mock.calls[0]?.arguments[1], inputData20.failure.error);
+    });
+
+    // 仕様確認中：OpenAPI のホーム集計に 500 の定義がない
+    const inputData21 = { failure: { error: { code: "PROFILE_NOT_FOUND", message: "内部のデータベース接続エラー" } } };
+    it("エラーコードを持つだけのオブジェクトが発生したとき、500 を返し内部の詳細はログにだけ出すことを確認する", async (testContext) => {
+      const errorLog = testContext.mock.method(console, "error", () => {});
+      const response = await request(inputData21);
+      assert.equal(response.status, 500);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, internalErrorResponse);
+      assert.equal(errorLog.mock.callCount(), 1);
+      assert.equal(errorLog.mock.calls[0]?.arguments[1], inputData21.failure.error);
+    });
+
+    // 仕様確認中：OpenAPI のホーム集計に 500 の定義がない
+    const inputData22 = { failure: { error: Object.assign(new Error("内部のデータベース接続エラー"), { name: "ServiceError", code: "PROFILE_NOT_FOUND" }) } };
+    it("定義済みエラーと同じ名前の通常の例外が発生したとき、500 を返し内部の詳細はログにだけ出すことを確認する", async (testContext) => {
+      const errorLog = testContext.mock.method(console, "error", () => {});
+      const response = await request(inputData22);
+      assert.equal(response.status, 500);
+      assert.equal(response.contentType, "application/json");
+      assert.deepEqual(response.body, internalErrorResponse);
+      assert.equal(errorLog.mock.callCount(), 1);
+      assert.equal(errorLog.mock.calls[0]?.arguments[1], inputData22.failure.error);
+    });
 
     describe("OpenAPI との一致", () => {
       const yaml = readFileSync(resolve(__dirname, "../openapi/openapi.yaml"), "utf8");
       const listErrorExamples = [...yaml.matchAll(/^\s*code:\s*["']?([A-Z][A-Z0-9_]*)["']?\s*\r?\n\s*message:\s*(.+?)\s*$/gm)];
-
-      it("OpenAPI のエラー例を読み込んだとき、13 件すべてを取得できることを確認する", () => {
-        assert.equal(listErrorExamples.length, 13);
-      });
-      for (const example of listErrorExamples) {
-        const code = example[1] as ErrorCode;
-        const message = example[2]!.replace(/^["']|["']$/g, "");
-        it(`OpenAPI に ${code} のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する`, async () => {
-          const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, code);
-          assert.ok(isDefined, `エラー定義にない code: ${code}`);
-          const response = await request((fixture) => { fixture.failure = { error: new ServiceError(code) }; });
-          assert.deepEqual(response.body, { code, message });
-        });
+      function readErrorMessage(code: string): string | undefined {
+        return listErrorExamples.find((example) => example[1] === code)?.[2]?.replace(/^["']|["']$/g, "");
       }
+
+      const inputData1 = listErrorExamples;
+      const expectedOutput1 = 13;
+      it("OpenAPI のエラー例を読み込んだとき、13 件すべてを取得できることを確認する", () => {
+        assert.equal(inputData1.length, expectedOutput1);
+      });
+
+      const inputData2 = { code: "PROFILE_NOT_FOUND", failure: { error: new ServiceError("PROFILE_NOT_FOUND") } };
+      const expectedOutput2 = { code: "PROFILE_NOT_FOUND", message: readErrorMessage("PROFILE_NOT_FOUND") };
+      it("OpenAPI に PROFILE_NOT_FOUND のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData2.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData2.code}`);
+        const response = await request(inputData2);
+        assert.deepEqual(response.body, expectedOutput2);
+      });
+
+      const inputData3 = { code: "PAIR_NOT_FOUND", failure: { error: new ServiceError("PAIR_NOT_FOUND") } };
+      const expectedOutput3 = { code: "PAIR_NOT_FOUND", message: readErrorMessage("PAIR_NOT_FOUND") };
+      it("OpenAPI に PAIR_NOT_FOUND のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData3.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData3.code}`);
+        const response = await request(inputData3);
+        assert.deepEqual(response.body, expectedOutput3);
+      });
+
+      const inputData4 = { code: "ALREADY_PAIRED", failure: { error: new ServiceError("ALREADY_PAIRED") } };
+      const expectedOutput4 = { code: "ALREADY_PAIRED", message: readErrorMessage("ALREADY_PAIRED") };
+      it("OpenAPI に ALREADY_PAIRED のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData4.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData4.code}`);
+        const response = await request(inputData4);
+        assert.deepEqual(response.body, expectedOutput4);
+      });
+
+      const inputData5 = { code: "INVALID_INVITE_CODE", failure: { error: new ServiceError("INVALID_INVITE_CODE") } };
+      const expectedOutput5 = { code: "INVALID_INVITE_CODE", message: readErrorMessage("INVALID_INVITE_CODE") };
+      it("OpenAPI に INVALID_INVITE_CODE のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData5.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData5.code}`);
+        const response = await request(inputData5);
+        assert.deepEqual(response.body, expectedOutput5);
+      });
+
+      const inputData6 = { code: "INVITE_CODE_NOT_FOUND", failure: { error: new ServiceError("INVITE_CODE_NOT_FOUND") } };
+      const expectedOutput6 = { code: "INVITE_CODE_NOT_FOUND", message: readErrorMessage("INVITE_CODE_NOT_FOUND") };
+      it("OpenAPI に INVITE_CODE_NOT_FOUND のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData6.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData6.code}`);
+        const response = await request(inputData6);
+        assert.deepEqual(response.body, expectedOutput6);
+      });
+
+      const inputData7 = { code: "INVALID_WEIGHT", failure: { error: new ServiceError("INVALID_WEIGHT") } };
+      const expectedOutput7 = { code: "INVALID_WEIGHT", message: readErrorMessage("INVALID_WEIGHT") };
+      it("OpenAPI に INVALID_WEIGHT のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData7.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData7.code}`);
+        const response = await request(inputData7);
+        assert.deepEqual(response.body, expectedOutput7);
+      });
+
+      const inputData8 = { code: "WEIGHT_LOG_NOT_FOUND", failure: { error: new ServiceError("WEIGHT_LOG_NOT_FOUND") } };
+      const expectedOutput8 = { code: "WEIGHT_LOG_NOT_FOUND", message: readErrorMessage("WEIGHT_LOG_NOT_FOUND") };
+      it("OpenAPI に WEIGHT_LOG_NOT_FOUND のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData8.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData8.code}`);
+        const response = await request(inputData8);
+        assert.deepEqual(response.body, expectedOutput8);
+      });
+
+      const inputData9 = { code: "UNSUPPORTED_CONTENT_TYPE", failure: { error: new ServiceError("UNSUPPORTED_CONTENT_TYPE") } };
+      const expectedOutput9 = { code: "UNSUPPORTED_CONTENT_TYPE", message: readErrorMessage("UNSUPPORTED_CONTENT_TYPE") };
+      it("OpenAPI に UNSUPPORTED_CONTENT_TYPE のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData9.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData9.code}`);
+        const response = await request(inputData9);
+        assert.deepEqual(response.body, expectedOutput9);
+      });
+
+      const inputData10 = { code: "COURSE_NOT_FOUND", failure: { error: new ServiceError("COURSE_NOT_FOUND") } };
+      const expectedOutput10 = { code: "COURSE_NOT_FOUND", message: readErrorMessage("COURSE_NOT_FOUND") };
+      it("OpenAPI に COURSE_NOT_FOUND のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData10.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData10.code}`);
+        const response = await request(inputData10);
+        assert.deepEqual(response.body, expectedOutput10);
+      });
+
+      const inputData11 = { code: "INVALID_REQUEST", failure: { error: new ServiceError("INVALID_REQUEST") } };
+      const expectedOutput11 = { code: "INVALID_REQUEST", message: readErrorMessage("INVALID_REQUEST") };
+      it("OpenAPI に INVALID_REQUEST のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData11.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData11.code}`);
+        const response = await request(inputData11);
+        assert.deepEqual(response.body, expectedOutput11);
+      });
+
+      const inputData12 = { code: "UNAUTHORIZED", failure: { error: new ServiceError("UNAUTHORIZED") } };
+      const expectedOutput12 = { code: "UNAUTHORIZED", message: readErrorMessage("UNAUTHORIZED") };
+      it("OpenAPI に UNAUTHORIZED のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData12.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData12.code}`);
+        const response = await request(inputData12);
+        assert.deepEqual(response.body, expectedOutput12);
+      });
+
+      const inputData13 = { code: "WALK_NOT_FOUND", failure: { error: new ServiceError("WALK_NOT_FOUND") } };
+      const expectedOutput13 = { code: "WALK_NOT_FOUND", message: readErrorMessage("WALK_NOT_FOUND") };
+      it("OpenAPI に WALK_NOT_FOUND のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData13.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData13.code}`);
+        const response = await request(inputData13);
+        assert.deepEqual(response.body, expectedOutput13);
+      });
+
+      const inputData14 = { code: "SPOT_NOT_FOUND", failure: { error: new ServiceError("SPOT_NOT_FOUND") } };
+      const expectedOutput14 = { code: "SPOT_NOT_FOUND", message: readErrorMessage("SPOT_NOT_FOUND") };
+      it("OpenAPI に SPOT_NOT_FOUND のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する", async () => {
+        const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, inputData14.code);
+        assert.ok(isDefined, `エラー定義にない code: ${inputData14.code}`);
+        const response = await request(inputData14);
+        assert.deepEqual(response.body, expectedOutput14);
+      });
     });
+
   });
 
   const repoRoot = resolve(__dirname, "..");
@@ -127,29 +424,32 @@ describe("共通仕様", () => {
       assert.equal(new Set(listFiles).size, listFiles.length);
     });
 
-    for (const route of listAllRoutes) {
-      it(`${route.method} ${route.path} を公開したとき、API 名・日本語名・認証要否が OpenAPI と一致することを確認する`, () => {
-        const operation = openapi.paths[route.path]?.[route.method.toLowerCase()];
-        assert.ok(operation, `OpenAPI に API がない: ${route.method} ${route.path}`);
-        assert.equal(route.operationId, operation.operationId);
-        assert.equal(route.summary, operation.summary);
-        const security = operation.security ?? openapi.security ?? [];
-        assert.equal(route.authRequired, security.length > 0 && security.every((securityRule) => Object.keys(securityRule).length > 0));
-      });
+    const inputData1 = listAllRoutes.find((route) => route.operationId === "getHomeSummary");
+    const inputData2 = listAllRoutes.find((route) => route.operationId === "getHomeSummary");
+    it("GET /v1/home/summary を公開したとき、API 名・日本語名・認証要否が OpenAPI と一致することを確認する", () => {
+      assert.ok(inputData1, "ルーティングにホーム集計取得がない");
+      assert.deepEqual(listAllRoutes, [inputData1], "追加したルートのテストを作成してください");
+      const operation = openapi.paths[inputData1.path]?.[inputData1.method.toLowerCase()];
+      assert.ok(operation, `OpenAPI に API がない: GET /v1/home/summary`);
+      assert.equal(inputData1.operationId, operation.operationId);
+      assert.equal(inputData1.summary, operation.summary);
+      const security = operation.security ?? openapi.security ?? [];
+      assert.equal(inputData1.authRequired, security.length > 0 && security.every((securityRule) => Object.keys(securityRule).length > 0));
+    });
 
-      it(`${route.method} ${route.path} の入口を呼び出したとき、対応する Controller があり認証の有無に応じて応答することを確認する`, async () => {
-        const handlerFile = resolve(repoRoot, route.handler.file);
-        assert.ok(existsSync(handlerFile), `Handler のファイルがない: ${route.handler.file}`);
-        const handlerModule = await import(pathToFileURL(handlerFile).href) as Record<string, (event: unknown) => Promise<{ statusCode: number }>>;
-        const handler = handlerModule[route.handler.exportName];
-        assert.equal(typeof handler, "function");
-        assert.equal(route.controller.split(".")[1], route.operationId);
-        assert.ok(await controllerExists(route.controller), `Controller のメソッドがない: ${route.controller}`);
-        const successResponse = await handler!({ requestContext: { authorizer: { jwt: { claims: { sub: "usr_me" } } } } });
-        assert.equal(successResponse.statusCode, 200);
-        const deniedResponse = await handler!({ requestContext: {} });
-        assert.equal(deniedResponse.statusCode, route.authRequired ? 401 : 200);
-      });
-    }
+    it("GET /v1/home/summary の入口を呼び出したとき、対応する Controller があり認証の有無に応じて応答することを確認する", async () => {
+      assert.ok(inputData2, "ルーティングにホーム集計取得がない");
+      const handlerFile = resolve(repoRoot, inputData2.handler.file);
+      assert.ok(existsSync(handlerFile), `Handler のファイルがない: ${inputData2.handler.file}`);
+      const handlerModule = await import(pathToFileURL(handlerFile).href) as Record<string, (event: unknown) => Promise<{ statusCode: number }>>;
+      const handler = handlerModule[inputData2.handler.exportName];
+      assert.equal(typeof handler, "function");
+      assert.equal(inputData2.controller.split(".")[1], inputData2.operationId);
+      assert.ok(await controllerExists(inputData2.controller), `Controller のメソッドがない: ${inputData2.controller}`);
+      const successResponse = await handler!({ requestContext: { authorizer: { jwt: { claims: { sub: "usr_me" } } } } });
+      assert.equal(successResponse.statusCode, 200);
+      const deniedResponse = await handler!({ requestContext: {} });
+      assert.equal(deniedResponse.statusCode, inputData2.authRequired ? 401 : 200);
+    });
   });
 });
