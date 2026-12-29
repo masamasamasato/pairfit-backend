@@ -53,5 +53,34 @@ describe("散歩記録削除", () => {
       assert.equal(response.status, expectedOutput4.status);
       assert.equal(response.body.code, expectedOutput4.code);
     });
+
+    const legacyStartedAt = "2026-12-21T07:00:00+09:00";
+    const inputData5 = {
+      userId: "usr_solo_1",
+      walkId: legacyStartedAt, // walkId のない旧形式の記録。別ソロの記録と開始日時が同じ
+      seed: {
+        listUsers: [
+          { userId: "usr_solo_1", name: "まさと", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 170, targetWeightKg: 60, pairId: null },
+          { userId: "usr_solo_2", name: "たかし", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 175, targetWeightKg: 68, pairId: null },
+        ],
+        mapWalkSessionsByUserId: {
+          usr_solo_1: [{ startedAt: legacyStartedAt, distanceM: 1000 }],
+          usr_solo_2: [{ startedAt: legacyStartedAt, distanceM: 1200 }],
+        },
+        mapSpotsByScopeId: {
+          usr_solo_1: [{ spotId: "spot_solo_1", pairId: "usr_solo_1", createdByUserId: "usr_solo_1", name: "ソロ1のスポット", lat: 35.68, lng: 139.76, memo: null, walkId: legacyStartedAt, createdAt: legacyStartedAt, listPhotoS3Keys: [] }],
+          usr_solo_2: [{ spotId: "spot_solo_2", pairId: "usr_solo_2", createdByUserId: "usr_solo_2", name: "ソロ2のスポット", lat: 35.69, lng: 139.77, memo: null, walkId: legacyStartedAt, createdAt: legacyStartedAt, listPhotoS3Keys: [] }],
+        },
+      },
+    };
+    const expectedOutput5 = { status: 204, mySpotWalkId: null, otherSpotWalkId: legacyStartedAt };
+    it("ケース5：開始日時が同じ旧形式の散歩を削除したとき、本人のスポットだけ紐づけを外し別ユーザーのスポットは残すことを確認する", async () => {
+      const response = await requestDeleteWalk(inputData5);
+      assert.equal(response.status, expectedOutput5.status);
+      const listMySpots = await response.repository.listSpotsByScope({ scopeId: "usr_solo_1" });
+      assert.equal(listMySpots[0]?.walkId, expectedOutput5.mySpotWalkId);
+      const listOtherSpots = await response.repository.listSpotsByScope({ scopeId: "usr_solo_2" });
+      assert.equal(listOtherSpots[0]?.walkId, expectedOutput5.otherSpotWalkId);
+    });
   });
 });
