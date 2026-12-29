@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { requestGetWalk } from "./helpers/walk";
+import { createWalkSeed, requestGetWalk } from "./helpers/walk";
 
 describe("散歩詳細取得", () => {
   describe("認証", () => {
@@ -49,6 +49,61 @@ describe("散歩詳細取得", () => {
       const response = await requestGetWalk(inputData4);
       assert.equal(response.status, expectedOutput4.status);
       assert.equal(response.body.code, expectedOutput4.code);
+    });
+
+    const inputData5 = {
+      userId: "usr_me",
+      walkId: "walk_new",
+      seed: createWalkSeed({
+        mapSpotsByScopeId: {
+          pair_01: [
+            {
+              spotId: "spot_target",
+              pairId: "pair_01",
+              createdByUserId: "usr_me",
+              name: "対象散歩のスポット",
+              lat: 35.68,
+              lng: 139.76,
+              memo: null,
+              walkId: "walk_new",
+              createdAt: "2026-12-27T07:00:00+09:00",
+              listPhotoS3Keys: [],
+            },
+            {
+              spotId: "spot_other_walk",
+              pairId: "pair_01",
+              createdByUserId: "usr_me",
+              name: "別散歩のスポット",
+              lat: 35.681,
+              lng: 139.761,
+              memo: null,
+              walkId: "walk_old",
+              createdAt: "2026-12-20T08:10:00+09:00",
+              listPhotoS3Keys: [],
+            },
+          ],
+          pair_other: [
+            {
+              spotId: "spot_other_pair",
+              pairId: "pair_other",
+              createdByUserId: "usr_other",
+              name: "他ペアのスポット",
+              lat: 35.682,
+              lng: 139.762,
+              memo: null,
+              walkId: "walk_new",
+              createdAt: "2026-12-27T07:00:00+09:00",
+              listPhotoS3Keys: [],
+            },
+          ],
+        },
+      }),
+    };
+    const expectedOutput5 = { status: 200, spotIds: ["spot_target"] };
+    it("ケース5：同じ walk_id を持つ他ペアのスポットや同ペアの別散歩スポットが混入しないことを確認する", async () => {
+      const response = await requestGetWalk(inputData5);
+      assert.equal(response.status, expectedOutput5.status);
+      assert.deepEqual(response.body.spots.map((s: { spot_id: string }) => s.spot_id), expectedOutput5.spotIds);
     });
   });
 });
