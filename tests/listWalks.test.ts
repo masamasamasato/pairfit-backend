@@ -111,5 +111,50 @@ describe("散歩記録一覧取得", () => {
       assert.equal(response.body.walks[0].spot_count, expectedOutput1.spotCount);
       assert.equal(response.body.walks[0].thumbnail_url, expectedOutput1.thumbnailUrl);
     });
+
+    const inputData6 = {
+      userId: "usr_me",
+      seed: createWalkSeed({
+        mapSpotsByScopeId: {
+          pair_01: [
+            {
+              spotId: "spot_video_first",
+              pairId: "pair_01",
+              createdByUserId: "usr_me",
+              name: "動画スポット",
+              lat: 35.68,
+              lng: 139.76,
+              memo: null,
+              walkId: "walk_new",
+              createdAt: "2026-12-28T07:10:00+09:00",
+              listPhotoS3Keys: ["spots/pair_01/spot_video_first/clip.mp4"],
+            },
+            {
+              spotId: "spot_photo_second",
+              pairId: "pair_01",
+              createdByUserId: "usr_me",
+              name: "写真スポット",
+              lat: 35.681,
+              lng: 139.761,
+              memo: null,
+              walkId: "walk_new",
+              createdAt: "2026-12-28T07:20:00+09:00",
+              listPhotoS3Keys: ["spots/pair_01/spot_photo_second/photo.jpg"],
+            },
+          ],
+        },
+      }),
+    };
+    const expectedOutput6 = {
+      status: 200,
+      spotCount: 2,
+      thumbnailUrl: "https://cdn.example.com/spots/pair_01/spot_photo_second/photo.jpg",
+    };
+    it("ケース6：複数スポットが紐づき先頭が動画のみのとき、spot_count=2 かつ後続スポットの写真がサムネイルになることを確認する", async () => {
+      const response = await requestListWalks(inputData6);
+      assert.equal(response.status, expectedOutput6.status);
+      assert.equal(response.body.walks[0].spot_count, expectedOutput6.spotCount);
+      assert.equal(response.body.walks[0].thumbnail_url, expectedOutput6.thumbnailUrl);
+    });
   });
 });
