@@ -22,6 +22,10 @@ describe("スポット更新", () => {
       assert.equal(response.body.name, expectedOutput1.name);
       assert.equal(response.body.memo, expectedOutput1.memo);
       assert.equal(response.body.media.length, expectedOutput1.mediaCount);
+      const saved = await response.repository.findSpotByScope({ scopeId: "pair_01", spotId: "spot_new" });
+      assert.equal(saved?.name, expectedOutput1.name);
+      assert.equal(saved?.memo, expectedOutput1.memo);
+      assert.equal(saved?.listPhotoS3Keys.length, expectedOutput1.mediaCount);
     });
 
     const inputData2 = { spotId: "spot_new", body: { photo_s3_keys: ["spots/pair_01/spot_new/photo_02.jpg"], memo: null } };
@@ -91,6 +95,22 @@ describe("スポット更新", () => {
       const response = await requestUpdateSpot(inputData7);
       assert.equal(response.status, expectedOutput7.status);
       assert.equal(response.body.code, expectedOutput7.code);
+    });
+
+    const inputData8 = { spotId: "spot_new", body: { name: "あ".repeat(39) } }; // 39文字
+    const expectedOutput8 = { status: 200, name: "あ".repeat(39) };
+    it("ケース8：名称が39文字のとき、200 を返し名称が更新されることを確認する", async () => {
+      const response = await requestUpdateSpot(inputData8);
+      assert.equal(response.status, expectedOutput8.status);
+      assert.equal(response.body.name, expectedOutput8.name);
+    });
+
+    const inputData9 = { spotId: "spot_new", body: { name: "あ".repeat(40) } }; // 40文字
+    const expectedOutput9 = { status: 200, name: "あ".repeat(40) };
+    it("ケース9：名称が40文字のとき、200 を返し名称が更新されることを確認する", async () => {
+      const response = await requestUpdateSpot(inputData9);
+      assert.equal(response.status, expectedOutput9.status);
+      assert.equal(response.body.name, expectedOutput9.name);
     });
   });
 });
