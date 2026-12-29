@@ -25,8 +25,8 @@ export async function runCreateSpotFlow(
     throw new ServiceError("INVALID_REQUEST");
   }
   const trimmedName = input.name.trim();
-  const nameLength = Array.from(trimmedName).length;
-  if (nameLength === 0 || nameLength > MAX_SPOT_NAME_LENGTH) {
+  // 上限は OpenAPI の maxLength と同じくトリム前の文字数で判定する
+  if (trimmedName.length === 0 || Array.from(input.name).length > MAX_SPOT_NAME_LENGTH) {
     throw new ServiceError("INVALID_REQUEST");
   }
   if (
@@ -48,7 +48,7 @@ export async function runCreateSpotFlow(
 
   let memo: string | null = null;
   if (input.memo !== undefined && input.memo !== null) {
-    if (typeof input.memo !== "string" || input.memo.length > MAX_SPOT_MEMO_LENGTH) {
+    if (typeof input.memo !== "string" || Array.from(input.memo).length > MAX_SPOT_MEMO_LENGTH) {
       throw new ServiceError("INVALID_REQUEST");
     }
     memo = input.memo;
