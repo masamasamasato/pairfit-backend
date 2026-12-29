@@ -76,5 +76,29 @@ describe("散歩記録登録", () => {
       assert.equal(response.status, expectedOutput4.status);
       assert.equal(response.body.code, expectedOutput4.code);
     });
+
+    const inputData5 = { body: { ...VALID_WALK_BODY, started_at: "2026-12-28" } }; // 時刻・タイムゾーンなし
+    const expectedOutput5 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース5：開始日時がタイムゾーン付き RFC 3339 形式でないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateWalk(inputData5);
+      assert.equal(response.status, expectedOutput5.status);
+      assert.equal(response.body.code, expectedOutput5.code);
+    });
+
+    const inputData6 = { body: { ...VALID_WALK_BODY, started_at: "2026-02-30T07:00:00+09:00" } }; // 存在しない暦日
+    const expectedOutput6 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース6：存在しない暦日（2026-02-30）を指定したとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateWalk(inputData6);
+      assert.equal(response.status, expectedOutput6.status);
+      assert.equal(response.body.code, expectedOutput6.code);
+    });
+
+    const inputData7 = { body: { ...VALID_WALK_BODY, route_geojson: { type: "LineString", coordinates: [[139.78, 35.69]] } } }; // 座標1点（境界未満）
+    const expectedOutput7 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース7：LineString の座標が1点だけのとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateWalk(inputData7);
+      assert.equal(response.status, expectedOutput7.status);
+      assert.equal(response.body.code, expectedOutput7.code);
+    });
   });
 });

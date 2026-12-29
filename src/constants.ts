@@ -195,3 +195,6 @@ export const SET_VIDEO_EXTENSIONS = new Set([".mp4", ".mov"] as const);
 export const DEFAULT_MEDIA_BASE_URL = "https://d1234pairfit.cloudfront.net";
 // 署名付きURLの有効期間（秒。15分。OpenAPI例の900秒に合わせた値）
 export const PRESIGNED_UPLOAD_EXPIRES_SEC = 900;
+
+// GeoJSON LineString に必要な最小座標点数（点）
+export const MIN_GEOJSON_LINE_POINTS = 2;
