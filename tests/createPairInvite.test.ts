@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createPairSeed, requestCreatePairInvite } from "./helpers/pair";
+import { createPairSeed, requestCreateInviteAndJoin, requestCreatePairInvite } from "./helpers/pair";
 
 describe("招待コード発行", () => {
   describe("認証", () => {
@@ -104,6 +104,7 @@ describe("招待コード発行", () => {
     const inputData2 = {
       userId: "usr_solo",
       listInviteCodes: ["PF-7K2M9Q"],
+      joinUserId: "usr_partner",
       seed: createPairSeed({
         listPairs: [{
           pairId: "pair_other",
@@ -115,11 +116,13 @@ describe("招待コード発行", () => {
         }],
       }),
     };
-    const expectedOutput2 = { status: 201, invite_code: "PF-7K2M9Q" };
-    it("ケース2：重複したコードが期限切れの招待のコードであるとき、そのコードで発行することを確認する", async () => {
-      const response = await requestCreatePairInvite(inputData2);
+    const expectedOutput2 = { status: 201, invite_code: "PF-7K2M9Q", joinStatus: 200, pair_id: "pair_new01" };
+    it("ケース2：重複したコードが期限切れの招待のコードであるとき、そのコードで発行し他のユーザーが参加できることを確認する", async () => {
+      const response = await requestCreateInviteAndJoin(inputData2);
       assert.equal(response.status, expectedOutput2.status);
       assert.equal(response.body.invite_code, expectedOutput2.invite_code);
+      assert.equal(response.joinStatus, expectedOutput2.joinStatus);
+      assert.equal(response.joinBody.pair_id, expectedOutput2.pair_id);
     });
 
     const inputData3 = {

@@ -82,3 +82,18 @@ export async function requestJoinPair(input: PairRequestInput = {}) {
   const response = await controller.joinPair(buildPairEvent(input) as Parameters<PairController["joinPair"]>[0]);
   return { status: response.statusCode, body: JSON.parse(response.body), repository };
 }
+
+export async function requestCreateInviteAndJoin(input: PairRequestInput & { joinUserId: string }) {
+  const { controller, repository } = createPairController(input);
+  const inviteResponse = await controller.createPairInvite(buildPairEvent(input) as Parameters<PairController["createPairInvite"]>[0]);
+  const inviteBody = JSON.parse(inviteResponse.body);
+  const joinEvent = buildPairEvent({ userId: input.joinUserId, body: { invite_code: inviteBody.invite_code } });
+  const joinResponse = await controller.joinPair(joinEvent as Parameters<PairController["joinPair"]>[0]);
+  return {
+    status: inviteResponse.statusCode,
+    body: inviteBody,
+    joinStatus: joinResponse.statusCode,
+    joinBody: JSON.parse(joinResponse.body),
+    repository,
+  };
+}

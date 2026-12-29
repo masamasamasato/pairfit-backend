@@ -34,8 +34,18 @@ export async function runCreatePairInviteFlow(
   // 3. 有効な招待と重複しないコードを生成して保存する
   for (let attempt = 0; attempt < MAX_INVITE_CODE_ATTEMPTS; attempt += 1) {
     const inviteCode = input.inviteCodeFactory();
-    const existingInvite = await repository.findPairByInviteCode({ inviteCode });
-    if (existingInvite && isInviteActive({ pair: existingInvite, nowMs })) continue;
+    let existingInvite = await repository.findPairByInviteCode({ inviteCode });
+    let isDuplicate = false;
+    while (existingInvite) {
+      if (isInviteActive({ pair: existingInvite, nowMs })) {
+        isDuplicate = true;
+        break;
+      }
+      // 期限切れの招待からコードを外し、新しい招待で参加できるようにする
+      await repository.savePair({ pair: { ...existingInvite, inviteCode: null, expiresAt: null } });
+      existingInvite = await repository.findPairByInviteCode({ inviteCode });
+    }
+    if (isDuplicate) continue;
 
     const pairId = input.pairIdFactory();
     const expiresAt = calcInviteExpiresAt({ nowMs });

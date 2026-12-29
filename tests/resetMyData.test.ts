@@ -157,4 +157,40 @@ describe("記録リセット", () => {
       assert.deepEqual(listPairStates.map((state) => state.mapDistanceKmByUserId), expectedOutput2.listPairTravelKm);
     });
   });
+
+  describe("共有コースの保持", () => {
+    const inputData1 = {
+      userId: "usr_me",
+      seed: createMeSeed({
+        mapTravelStatesByScopeId: {
+          pair_01: [{
+            scopeId: "pair_01",
+            courseId: "kanto",
+            status: "in_progress",
+            displayed: true,
+            startedAt: "2026-11-01T20:15:00+09:00",
+            mapDistanceKmByUserId: { usr_me: 4.0 },
+          }],
+        },
+      }),
+    };
+    const expectedOutput1 = {
+      status: 200,
+      travel_challenges_reset: true,
+      listTravelStates: [{
+        scopeId: "pair_01",
+        courseId: "kanto",
+        status: "in_progress",
+        displayed: true,
+        startedAt: "2026-11-01T20:15:00+09:00",
+        mapDistanceKmByUserId: {},
+      }],
+    };
+    it("ケース1：本人だけが進んでいる共有コースでリセットしたとき、本人の進捗が消え共有コースの選択状態が残ることを確認する", async () => {
+      const response = await requestResetMyData(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.travel_challenges_reset, expectedOutput1.travel_challenges_reset);
+      assert.deepEqual(await response.repository.listTravelStatesByScope({ scopeId: "pair_01" }), expectedOutput1.listTravelStates);
+    });
+  });
 });

@@ -131,22 +131,17 @@ export class InMemoryMeRepository implements MeRepository {
     for (const scopeId of setScopeIds) {
       const listStates = this.mapTravelStatesByScopeId.get(scopeId);
       if (!listStates) continue;
-      const listRemainingStates: TravelChallengeStateRecord[] = [];
-      for (const state of listStates) {
-        const mapDistanceByUser = new Map(Object.entries(state.mapDistanceKmByUserId));
-        if (mapDistanceByUser.delete(userId)) wasReset = true;
-        const hasOtherProgress = mapDistanceByUser.size > 0;
-        if (!hasOtherProgress) {
-          wasReset = true;
-          continue;
-        }
-        listRemainingStates.push({ ...state, mapDistanceKmByUserId: Object.fromEntries(mapDistanceByUser) });
-      }
-      if (listRemainingStates.length === 0) {
+      if (scopeId !== pairId) {
         this.mapTravelStatesByScopeId.delete(scopeId);
+        if (listStates.length > 0) wasReset = true;
         continue;
       }
-      this.mapTravelStatesByScopeId.set(scopeId, listRemainingStates);
+      // 共有コースは、パートナーの進捗とコース選択を残す
+      this.mapTravelStatesByScopeId.set(scopeId, listStates.map((state) => {
+        const mapDistanceByUser = new Map(Object.entries(state.mapDistanceKmByUserId));
+        if (mapDistanceByUser.delete(userId)) wasReset = true;
+        return { ...state, mapDistanceKmByUserId: Object.fromEntries(mapDistanceByUser) };
+      }));
     }
     return wasReset;
   }
