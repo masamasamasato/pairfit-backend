@@ -4,6 +4,7 @@ import type { components } from "../generated/api-types";
 import type { GetHomeSummaryInput, GetHomeSummaryOutput, HomeMember, WithoutPrivateBodyData } from "../services/home/models";
 import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, UpdateMeInput, UpdateMeOutput } from "../services/me/models";
 import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
+import type { ListWeightsInput, ListWeightsOutput } from "../services/weight/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -313,4 +314,33 @@ export function toJoinPairServiceInput(event: JoinPairControllerInput): JoinPair
 
 export function toJoinPairControllerOutput(pair: JoinPairOutput): JoinPairControllerOutput {
   return toGetPairControllerOutput(pair);
+}
+
+// 体重記録一覧取得
+export type ListWeightsControllerInput = ApiControllerInput;
+export type ListWeightsControllerOutput = JsonResponse;
+
+export function toListWeightsServiceInput(event: ListWeightsControllerInput): ListWeightsInput {
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    period: event.queryStringParameters?.period,
+  };
+}
+
+export function toListWeightsControllerOutput(history: ListWeightsOutput): ListWeightsControllerOutput {
+  const response: components["schemas"]["WeightHistory"] = {
+    period: history.period,
+    latest_weight_kg: history.latestWeightKg,
+    change_kg: history.changeKg,
+    target_weight_kg: history.targetWeightKg,
+    records: history.listRecords.map((record) => {
+      const item: components["schemas"]["WeightLog"] = {
+        recorded_date: record.recordedDate,
+        weight_kg: record.weightKg,
+      };
+      if (record.updatedAt !== undefined) item.updated_at = record.updatedAt;
+      return item;
+    }),
+  };
+  return toJsonResponse(HTTP_STATUS_OK, response);
 }

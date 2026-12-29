@@ -87,4 +87,13 @@ export const listRoutes = [
     handler: { file: "src/handlers/joinPair.ts", exportName: "handler" },
     authRequired: true,
   },
+  {
+    method: "GET",
+    path: "/v1/weights",
+    operationId: "listWeights",
+    summary: "体重記録一覧取得",
+    controller: "WeightController.listWeights",
+    handler: { file: "src/handlers/listWeights.ts", exportName: "handler" },
+    authRequired: true,
+  },
 ] as const satisfies readonly ApiRoute[];
