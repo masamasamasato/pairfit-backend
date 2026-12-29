@@ -11,6 +11,14 @@ describe("スポット一覧取得", () => {
       assert.equal(response.status, expectedOutput1.status);
       assert.equal(response.body.code, expectedOutput1.code);
     });
+    const inputData2 = { userId: "" }; // 空文字の認証情報
+    const expectedOutput2 = { status: 401, code: "UNAUTHORIZED" };
+    it("ケース2：認証情報のユーザーIDが空文字のとき、401 UNAUTHORIZED を返すことを確認する", async () => {
+      const response = await requestListSpots(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.code, expectedOutput2.code);
+    });
+
   });
 
   describe("ペア範囲・未連携ユーザー間の分離と並び順", () => {
@@ -121,6 +129,14 @@ describe("スポット一覧取得", () => {
         response.body.spots.map((item: { spot_id: string }) => item.spot_id),
         expectedOutput6.listSpotIds,
       );
+    });
+
+    const inputData7 = { userId: "usr_me", seed: createSpotSeed({ mapSpotsByScopeId: {} }) }; // 登録済みでペアのスポットが0件
+    const expectedOutput7 = { status: 200, count: 0 };
+    it("ケース7：登録済みのユーザーのペア範囲にスポットが0件のとき、空配列を返すことを確認する", async () => {
+      const response = await requestListSpots(inputData7);
+      assert.equal(response.status, expectedOutput7.status);
+      assert.equal(response.body.spots.length, expectedOutput7.count);
     });
   });
 });

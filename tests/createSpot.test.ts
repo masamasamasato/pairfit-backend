@@ -382,5 +382,35 @@ describe("スポット登録", () => {
       assert.equal(response.status, expectedOutput3.status);
       assert.equal(response.body.code, expectedOutput3.code);
     });
+
+    const inputData4 = { body: { ...VALID_SPOT_BODY, walk_id: "" } };
+    const expectedOutput4 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース4：walk_id が空文字のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateSpot(inputData4);
+      assert.equal(response.status, expectedOutput4.status);
+      assert.equal(response.body.code, expectedOutput4.code);
+    });
+  });
+
+  describe("写真キーの単独ドット", () => {
+    const inputData1 = { body: { ...VALID_SPOT_BODY, photo_s3_keys: ["spots/pair_01/./photo.jpg"] } };
+    const expectedOutput1 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース1：写真キーに単独の . 区間を含むとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateSpot(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.code, expectedOutput1.code);
+    });
+  });
+
+  describe("散歩IDの正規化", () => {
+    const inputData1 = { body: { ...VALID_SPOT_BODY, walk_id: "  walk_1  " } }; // 前後に空白
+    const expectedOutput1 = { status: 201, walkId: "walk_1" };
+    it("ケース1：walk_id の前後に空白があるとき、空白を除いた値を返し保存することを確認する", async () => {
+      const response = await requestCreateSpot(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.walk_id, expectedOutput1.walkId);
+      const saved = await (await response.repository.listSpotsByScope({ scopeId: "pair_01" })).find((spot) => spot.spotId === "spot_created_01");
+      assert.equal(saved?.walkId, expectedOutput1.walkId);
+    });
   });
 });
