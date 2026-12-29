@@ -99,6 +99,9 @@ export type DeleteAllWalkSessionsOutput = number;
 export interface ResetTravelChallengesInput { userId: string; pairId: string | null }
 export type ResetTravelChallengesOutput = boolean;
 
+export interface ListUserWalkSessionsInput { userId: string }
+export type ListUserWalkSessionsOutput = WalkSessionRecord[];
+
 // ペア管理（PairRepository）の入出力
 export interface FindPairByInviteCodeInput { inviteCode: string }
 export type FindPairByInviteCodeOutput = PairRecord | null;

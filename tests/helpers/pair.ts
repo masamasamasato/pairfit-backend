@@ -34,6 +34,7 @@ export interface PairRequestInput {
   rawBody?: string;
   seed?: InMemoryPairSeed;
   now?: Date;
+  listInviteCodes?: string[];
 }
 
 function buildPairEvent(input: PairRequestInput) {
@@ -47,7 +48,14 @@ function buildPairEvent(input: PairRequestInput) {
 
 function createPairController(input: PairRequestInput) {
   const repository = new InMemoryPairRepository(input.seed ?? createPairSeed());
-  const service = new PairService(repository, () => input.now ?? FIXED_PAIR_NOW, () => "PF-7K2M9Q", () => "pair_new01");
+  let inviteIndex = 0;
+  const createInviteCode = () => {
+    if (!input.listInviteCodes) return "PF-7K2M9Q";
+    const inviteCode = input.listInviteCodes[inviteIndex] ?? input.listInviteCodes[input.listInviteCodes.length - 1]!;
+    inviteIndex += 1;
+    return inviteCode;
+  };
+  const service = new PairService(repository, () => input.now ?? FIXED_PAIR_NOW, createInviteCode, () => "pair_new01");
   return { controller: new PairController(service), repository };
 }
 

@@ -3,6 +3,7 @@ import { ServiceError } from "../../../errors/errorDefinitions";
 import type { PairRepository } from "../../../repositories/pairRepository";
 import { calculateBodyStage } from "../../home/logic/bodyStageLogic";
 import { latestWeight } from "../../home/logic/periodDiffLogic";
+import { isProfileRegistered } from "../../me/logic/meLogic";
 import { isInviteActive, isValidInviteCode } from "../logic/pairLogic";
 import { toJoinPairFlowOutput, toPartnerProfileOutput, type JoinPairFlowInput, type JoinPairFlowOutput } from "../models";
 
@@ -21,7 +22,11 @@ export async function runJoinPairFlow(
   const inviteCode = (input.inviteCode as string).trim();
   const nowMs = input.now.getTime();
 
-  // 2. 本人がすでに別の相手と連携済みでないかを検証する
+  // 2. 本人のプロフィールが登録済みで、別の相手と連携済みでないかを検証する
+  const me = await repository.findUser({ userId });
+  if (!me || !isProfileRegistered({ user: me })) {
+    throw new ServiceError("PROFILE_NOT_FOUND");
+  }
   const myPair = await repository.findPairByUser({ userId });
   if (myPair && myPair.userBId !== null) {
     throw new ServiceError("ALREADY_PAIRED");

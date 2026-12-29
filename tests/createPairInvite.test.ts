@@ -74,4 +74,95 @@ describe("招待コード発行", () => {
       assert.equal(response.body.pair_id, expectedOutput4.pair_id);
     });
   });
+
+  describe("招待コードの重複", () => {
+    const inputData1 = {
+      userId: "usr_solo",
+      listInviteCodes: ["PF-7K2M9Q", "PF-ABCDEF"],
+      seed: createPairSeed({
+        listPairs: [{
+          pairId: "pair_other",
+          userAId: "usr_me",
+          userBId: null,
+          inviteCode: "PF-7K2M9Q",
+          expiresAt: "2026-12-28T09:00:01Z",
+          createdAt: "2026-12-21T09:00:00Z",
+        }],
+      }),
+    };
+    const expectedOutput1 = { status: 201, invite_code: "PF-ABCDEF", existingPairId: "pair_other" };
+    it("ケース1：生成したコードが有効な招待と重複したとき、別のコードを作り直して発行することを確認する", async () => {
+      const response = await requestCreatePairInvite(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.invite_code, expectedOutput1.invite_code);
+      const savedPair = await response.repository.findPairByUser({ userId: "usr_solo" });
+      assert.equal(savedPair?.inviteCode, expectedOutput1.invite_code);
+      const existingPair = await response.repository.findPairByInviteCode({ inviteCode: "PF-7K2M9Q" });
+      assert.equal(existingPair?.pairId, expectedOutput1.existingPairId);
+    });
+
+    const inputData2 = {
+      userId: "usr_solo",
+      listInviteCodes: ["PF-7K2M9Q"],
+      seed: createPairSeed({
+        listPairs: [{
+          pairId: "pair_other",
+          userAId: "usr_me",
+          userBId: null,
+          inviteCode: "PF-7K2M9Q",
+          expiresAt: "2026-12-28T09:00:00Z",
+          createdAt: "2026-12-21T09:00:00Z",
+        }],
+      }),
+    };
+    const expectedOutput2 = { status: 201, invite_code: "PF-7K2M9Q" };
+    it("ケース2：重複したコードが期限切れの招待のコードであるとき、そのコードで発行することを確認する", async () => {
+      const response = await requestCreatePairInvite(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.invite_code, expectedOutput2.invite_code);
+    });
+
+    const inputData3 = {
+      userId: "usr_solo",
+      listInviteCodes: ["PF-7K2M9Q", "PF-7K2M9Q", "PF-7K2M9Q", "PF-7K2M9Q", "PF-ABCDEF"],
+      seed: createPairSeed({
+        listPairs: [{
+          pairId: "pair_other",
+          userAId: "usr_me",
+          userBId: null,
+          inviteCode: "PF-7K2M9Q",
+          expiresAt: "2026-12-28T09:00:01Z",
+          createdAt: "2026-12-21T09:00:00Z",
+        }],
+      }),
+    };
+    const expectedOutput3 = { status: 201, invite_code: "PF-ABCDEF" };
+    it("ケース3：5回目の生成で重複しないコードができたとき、そのコードを発行することを確認する", async () => {
+      const response = await requestCreatePairInvite(inputData3);
+      assert.equal(response.status, expectedOutput3.status);
+      assert.equal(response.body.invite_code, expectedOutput3.invite_code);
+    });
+
+    const inputData4 = {
+      userId: "usr_solo",
+      listInviteCodes: ["PF-7K2M9Q", "PF-7K2M9Q", "PF-7K2M9Q", "PF-7K2M9Q", "PF-7K2M9Q", "PF-ABCDEF"],
+      seed: createPairSeed({
+        listPairs: [{
+          pairId: "pair_other",
+          userAId: "usr_me",
+          userBId: null,
+          inviteCode: "PF-7K2M9Q",
+          expiresAt: "2026-12-28T09:00:01Z",
+          createdAt: "2026-12-21T09:00:00Z",
+        }],
+      }),
+    };
+    const expectedOutput4 = { status: 409, code: "CONFLICT", pair: null };
+    it("ケース4：5回生成しても有効な招待と重複したとき、409 CONFLICT を返し招待を保存しないことを確認する", async () => {
+      const response = await requestCreatePairInvite(inputData4);
+      assert.equal(response.status, expectedOutput4.status);
+      assert.equal(response.body.code, expectedOutput4.code);
+      assert.equal(await response.repository.findPairByUser({ userId: "usr_solo" }), expectedOutput4.pair);
+    });
+  });
 });

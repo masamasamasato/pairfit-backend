@@ -15,7 +15,7 @@ export async function runResetMyDataFlow(
   // 2. 本人のペアIDを確認する（プロフィールとペア連携は残す）
   const user = await repository.findUser({ userId });
 
-  // 3. 自分の体重記録・散歩記録を削除し、旅チャレンジ進捗を0に戻す
+  // 3. 自分の体重記録・散歩記録・旅チャレンジの進捗を削除する
   const [deletedWeightLogs, deletedWalkSessions, travelChallengesReset] = await Promise.all([
     repository.deleteAllWeightLogs({ userId }),
     repository.deleteAllWalkSessions({ userId }),

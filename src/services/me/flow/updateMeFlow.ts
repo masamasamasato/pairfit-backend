@@ -33,27 +33,22 @@ export async function runUpdateMeFlow(
   }
   const userId = input.userId;
 
-  // 2. 既存のプロフィールを取得する（初回登録なら空のレコードを作る）
-  const existingUser = await repository.findUser({ userId });
-  const nextUser: UserRecord = existingUser
-    ? { ...existingUser }
-    : { userId, heightCm: null, targetWeightKg: null, pairId: null };
-
-  // 3. 送られた項目だけを検証して反映する
+  const profilePatch: Partial<UserRecord> = {};
   if (input.hasName && input.name !== undefined) {
     if (typeof input.name !== "string") throw new ServiceError("INVALID_REQUEST");
     const trimmedName = input.name.trim();
-    if (trimmedName.length === 0 || trimmedName.length > MAX_NAME_LENGTH) {
+    const nameLength = Array.from(trimmedName).length;
+    if (nameLength === 0 || nameLength > MAX_NAME_LENGTH) {
       throw new ServiceError("INVALID_REQUEST");
     }
-    nextUser.name = trimmedName;
+    profilePatch.name = trimmedName;
   }
 
   if (input.hasGender && input.gender !== undefined) {
     if (typeof input.gender !== "string" || !SET_GENDERS.has(input.gender as Gender)) {
       throw new ServiceError("INVALID_REQUEST");
     }
-    nextUser.gender = input.gender as Gender;
+    profilePatch.gender = input.gender as Gender;
   }
 
   if (input.hasHeightCm && input.heightCm !== undefined) {
@@ -65,33 +60,35 @@ export async function runUpdateMeFlow(
     ) {
       throw new ServiceError("INVALID_REQUEST");
     }
-    nextUser.heightCm = input.heightCm;
+    profilePatch.heightCm = input.heightCm;
   }
 
   if (input.hasColorCode && input.colorCode !== undefined) {
     if (typeof input.colorCode !== "string" || !SET_COLOR_CODES.has(input.colorCode as ColorCode)) {
       throw new ServiceError("INVALID_REQUEST");
     }
-    nextUser.colorCode = input.colorCode as ColorCode;
-  } else if (!nextUser.colorCode && nextUser.gender) {
-    nextUser.colorCode = resolveDefaultColorCode({ gender: nextUser.gender });
+    profilePatch.colorCode = input.colorCode as ColorCode;
   }
 
   if (input.hasArea && input.area !== undefined) {
     if (input.area === null) {
-      nextUser.area = null;
-    } else if (typeof input.area === "string" && input.area.trim().length > 0 && input.area.trim().length <= MAX_AREA_LENGTH) {
-      nextUser.area = input.area.trim();
+      profilePatch.area = null;
     } else {
-      throw new ServiceError("INVALID_REQUEST");
+      if (typeof input.area !== "string") throw new ServiceError("INVALID_REQUEST");
+      const trimmedArea = input.area.trim();
+      const areaLength = Array.from(trimmedArea).length;
+      if (areaLength === 0 || areaLength > MAX_AREA_LENGTH) {
+        throw new ServiceError("INVALID_REQUEST");
+      }
+      profilePatch.area = trimmedArea;
     }
   }
 
   if (input.hasTargetWeightKg && input.targetWeightKg !== undefined) {
     if (input.targetWeightKg === null) {
-      nextUser.targetWeightKg = null;
+      profilePatch.targetWeightKg = null;
     } else if (typeof input.targetWeightKg === "number" && isValidWeightStep({ weightKg: input.targetWeightKg })) {
-      nextUser.targetWeightKg = input.targetWeightKg;
+      profilePatch.targetWeightKg = input.targetWeightKg;
     } else {
       throw new ServiceError("INVALID_REQUEST");
     }
@@ -105,7 +102,17 @@ export async function runUpdateMeFlow(
     initialWeightKg = input.currentWeightKg;
   }
 
-  // 4. プロフィールと（指定があれば）当日の体重記録を保存する
+  // 2. 既存のプロフィール（初回登録なら空のレコード）に検証済みの項目を反映する
+  const existingUser = await repository.findUser({ userId });
+  const nextUser: UserRecord = {
+    ...(existingUser ?? { userId, heightCm: null, targetWeightKg: null, pairId: null }),
+    ...profilePatch,
+  };
+  if (!nextUser.colorCode && nextUser.gender) {
+    nextUser.colorCode = resolveDefaultColorCode({ gender: nextUser.gender });
+  }
+
+  // 3. プロフィールと（指定があれば）当日の体重記録を保存する
   const savedUser = await repository.saveUser({ user: nextUser });
   if (initialWeightKg !== null) {
     await repository.saveWeightLog({
@@ -118,7 +125,7 @@ export async function runUpdateMeFlow(
     });
   }
 
-  // 5. 更新後のプロフィール・BMI・体型ステージ・ペア状態を返す
+  // 4. 更新後のプロフィール・BMI・体型ステージ・ペア状態を返す
   const [pair, listWeightLogs] = await Promise.all([
     repository.findPairByUser({ userId }),
     repository.listWeightLogs({ userId }),

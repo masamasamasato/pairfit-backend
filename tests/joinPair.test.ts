@@ -105,4 +105,54 @@ describe("招待コードによるペア連携", () => {
       assert.equal("current_weight_kg" in response.body.partner, false);
     });
   });
+
+  describe("プロフィールの登録状態", () => {
+    const inputData1 = {
+      userId: "usr_solo",
+      body: { invite_code: "PF-OK1234" },
+      seed: createPairSeed({
+        listUsers: createPairSeed().listUsers!.filter((user) => user.userId !== "usr_solo"),
+        listPairs: [{
+          pairId: "pair_ok",
+          userAId: "usr_partner",
+          userBId: null,
+          inviteCode: "PF-OK1234",
+          expiresAt: "2027-01-04T09:00:00Z",
+          createdAt: "2026-12-28T09:00:00Z",
+        }],
+      }),
+    };
+    const expectedOutput1 = { status: 404, code: "PROFILE_NOT_FOUND", userBId: null };
+    it("ケース1：プロフィールがないユーザーが参加しようとしたとき、404 PROFILE_NOT_FOUND を返し招待が未使用のまま残ることを確認する", async () => {
+      const response = await requestJoinPair(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.code, expectedOutput1.code);
+      const invitePair = await response.repository.findPairByInviteCode({ inviteCode: "PF-OK1234" });
+      assert.equal(invitePair?.userBId, expectedOutput1.userBId);
+    });
+
+    const inputData2 = {
+      userId: "usr_solo",
+      body: { invite_code: "PF-OK1234" },
+      seed: createPairSeed({
+        listUsers: createPairSeed().listUsers!.map((user) => user.userId === "usr_solo" ? { ...user, heightCm: null } : user),
+        listPairs: [{
+          pairId: "pair_ok",
+          userAId: "usr_partner",
+          userBId: null,
+          inviteCode: "PF-OK1234",
+          expiresAt: "2027-01-04T09:00:00Z",
+          createdAt: "2026-12-28T09:00:00Z",
+        }],
+      }),
+    };
+    const expectedOutput2 = { status: 404, code: "PROFILE_NOT_FOUND", userBId: null };
+    it("ケース2：必須項目が未登録のユーザーが参加しようとしたとき、404 PROFILE_NOT_FOUND を返し招待が未使用のまま残ることを確認する", async () => {
+      const response = await requestJoinPair(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.code, expectedOutput2.code);
+      const invitePair = await response.repository.findPairByInviteCode({ inviteCode: "PF-OK1234" });
+      assert.equal(invitePair?.userBId, expectedOutput2.userBId);
+    });
+  });
 });

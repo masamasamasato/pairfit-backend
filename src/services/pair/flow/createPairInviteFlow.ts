@@ -1,3 +1,4 @@
+import { MAX_INVITE_CODE_ATTEMPTS } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
 import type { PairRepository } from "../../../repositories/pairRepository";
 import { calcInviteExpiresAt, isInviteActive } from "../logic/pairLogic";
@@ -30,21 +31,27 @@ export async function runCreatePairInviteFlow(
     await repository.deletePair({ pairId: existingPair.pairId });
   }
 
-  // 3. 新しい招待コードと有効期限を発行して保存する
-  const pairId = input.pairIdFactory();
-  const inviteCode = input.inviteCodeFactory();
-  const expiresAt = calcInviteExpiresAt({ nowMs });
-  await repository.savePair({
-    pair: {
-      pairId,
-      userAId: userId,
-      userBId: null,
-      inviteCode,
-      expiresAt,
-      createdAt: input.now.toISOString(),
-    },
-  });
+  // 3. 有効な招待と重複しないコードを生成して保存する
+  for (let attempt = 0; attempt < MAX_INVITE_CODE_ATTEMPTS; attempt += 1) {
+    const inviteCode = input.inviteCodeFactory();
+    const existingInvite = await repository.findPairByInviteCode({ inviteCode });
+    if (existingInvite && isInviteActive({ pair: existingInvite, nowMs })) continue;
 
-  // 4. 発行した招待コードを返す
-  return toCreatePairInviteFlowOutput({ inviteCode, pairId, expiresAt });
+    const pairId = input.pairIdFactory();
+    const expiresAt = calcInviteExpiresAt({ nowMs });
+    await repository.savePair({
+      pair: {
+        pairId,
+        userAId: userId,
+        userBId: null,
+        inviteCode,
+        expiresAt,
+        createdAt: input.now.toISOString(),
+      },
+    });
+
+    // 4. 発行した招待コードを返す
+    return toCreatePairInviteFlowOutput({ inviteCode, pairId, expiresAt });
+  }
+  throw new ServiceError("CONFLICT");
 }
