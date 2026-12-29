@@ -74,5 +74,23 @@ describe("スポット更新", () => {
       const response = await requestUpdateSpot(inputData5);
       assert.equal(response.status, expectedOutput5.status);
     });
+
+    const inputData6 = { spotId: "spot_new", body: { photo_s3_keys: [] } }; // メディアの全削除
+    const expectedOutput6 = { status: 200, listMedia: [], name: "川沿いのベンチ", memo: "夕焼け" };
+    it("ケース6：photo_s3_keys に空配列を送ったとき、メディアが全削除され名称とメモは変わらないことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData6);
+      assert.equal(response.status, expectedOutput6.status);
+      assert.deepEqual(response.body.media, expectedOutput6.listMedia);
+      assert.equal(response.body.name, expectedOutput6.name);
+      assert.equal(response.body.memo, expectedOutput6.memo);
+    });
+
+    const inputData7 = { spotId: "spot_new", body: { name: "あ".repeat(40) + " " } }; // 40文字＋空白で41文字
+    const expectedOutput7 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース7：40文字の名称に空白を足して41文字になったとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData7);
+      assert.equal(response.status, expectedOutput7.status);
+      assert.equal(response.body.code, expectedOutput7.code);
+    });
   });
 });
