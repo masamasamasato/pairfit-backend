@@ -1,6 +1,6 @@
 import type { WalkSessionRecord } from "../../repositories/models";
 
-export interface WalkSummaryOutput {
+export interface ListWalksSummaryOutput {
   walkId: string;
   title: string | null;
   startedAt: string;
@@ -16,20 +16,20 @@ export interface ListWalksInput {
 }
 
 export interface ListWalksOutput {
-  listWalks: WalkSummaryOutput[];
+  listWalks: ListWalksSummaryOutput[];
 }
 
 export type ListWalksFlowInput = ListWalksInput;
 export type ListWalksFlowOutput = ListWalksOutput;
 
-export interface ToWalkSummaryOutputInput {
+export interface ToListWalksSummaryOutputInput {
   walk: WalkSessionRecord;
   spotCount: number;
   thumbnailUrl: string | null;
 }
 
-export function toWalkSummaryOutput({ walk, spotCount, thumbnailUrl }: ToWalkSummaryOutputInput): WalkSummaryOutput {
-  const output: WalkSummaryOutput = {
+export function toListWalksSummaryOutput({ walk, spotCount, thumbnailUrl }: ToListWalksSummaryOutputInput): ListWalksSummaryOutput {
+  const output: ListWalksSummaryOutput = {
     walkId: walk.walkId ?? walk.startedAt,
     title: walk.title ?? null,
     startedAt: walk.startedAt,
@@ -42,6 +42,6 @@ export function toWalkSummaryOutput({ walk, spotCount, thumbnailUrl }: ToWalkSum
   return output;
 }
 
-export function toListWalksFlowOutput(listWalks: WalkSummaryOutput[]): ListWalksFlowOutput {
+export function toListWalksFlowOutput(listWalks: ListWalksSummaryOutput[]): ListWalksFlowOutput {
   return { listWalks };
 }
