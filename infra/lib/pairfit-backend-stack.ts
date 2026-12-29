@@ -11,6 +11,7 @@ import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { Construct } from "constructs";
+import { routes } from "../../src/routes";
 
 const ROOT = path.join(__dirname, "..", "..");
 
@@ -111,34 +112,42 @@ export class PairfitBackendStack extends cdk.Stack {
     });
 
     // バックエンド処理: AWS Lambda（Node.js 22 / TypeScript を esbuild でバンドル）
-    const homeSummary = new NodejsFunction(this, "HomeSummaryFunction", {
-      entry: path.join(ROOT, "src", "handlers", "homeSummary.ts"),
-      handler: "handler",
-      runtime: lambda.Runtime.NODEJS_22_X,
-      architecture: lambda.Architecture.ARM_64,
-      timeout: cdk.Duration.seconds(10),
-      memorySize: 256,
-      environment: {
-        USERS_TABLE: users.tableName,
-        PAIRS_TABLE: pairs.tableName,
-        WEIGHT_LOGS_TABLE: weightLogs.tableName,
-        WALK_SESSIONS_TABLE: walkSessions.tableName,
-        SPOTS_TABLE: spots.tableName,
-        TRAVEL_CHALLENGES_TABLE: travelChallenges.tableName,
-        MEDIA_BUCKET: mediaBucket.bucketName,
-      },
-      bundling: {
-        format: OutputFormat.CJS,
-        target: "node22",
-        minify: false,
-        sourceMap: false,
-        forceDockerBundling: false,
-      },
+    // ルーティングファイルに定義した API ごとに Lambda を作る
+    const functions = routes.map((route) => {
+      // ID は Handler のファイル名から作る（例：homeSummary.ts → HomeSummaryFunction）
+      const fileName = path.basename(route.handler.file, ".ts");
+      const resourceName = fileName.charAt(0).toUpperCase() + fileName.slice(1);
+      const fn = new NodejsFunction(this, `${resourceName}Function`, {
+        entry: path.join(ROOT, route.handler.file),
+        handler: route.handler.exportName,
+        runtime: lambda.Runtime.NODEJS_22_X,
+        architecture: lambda.Architecture.ARM_64,
+        timeout: cdk.Duration.seconds(10),
+        memorySize: 256,
+        environment: {
+          USERS_TABLE: users.tableName,
+          PAIRS_TABLE: pairs.tableName,
+          WEIGHT_LOGS_TABLE: weightLogs.tableName,
+          WALK_SESSIONS_TABLE: walkSessions.tableName,
+          SPOTS_TABLE: spots.tableName,
+          TRAVEL_CHALLENGES_TABLE: travelChallenges.tableName,
+          MEDIA_BUCKET: mediaBucket.bucketName,
+        },
+        bundling: {
+          format: OutputFormat.CJS,
+          target: "node22",
+          minify: false,
+          sourceMap: false,
+          forceDockerBundling: false,
+        },
+      });
+      for (const table of tables) {
+        table.grantReadWriteData(fn);
+      }
+      mediaBucket.grantReadWrite(fn);
+
+      return { route, resourceName, fn };
     });
-    for (const table of tables) {
-      table.grantReadWriteData(homeSummary);
-    }
-    mediaBucket.grantReadWrite(homeSummary);
 
     // API 窓口: Amazon API Gateway（HTTP API）＋ Cognito JWT オーソライザー
     const httpApi = new apigwv2.HttpApi(this, "HttpApi", {
@@ -160,12 +169,14 @@ export class PairfitBackendStack extends cdk.Stack {
       userPoolClients: [userPoolClient],
     });
 
-    httpApi.addRoutes({
-      path: "/v1/home/summary",
-      methods: [apigwv2.HttpMethod.GET],
-      integration: new HttpLambdaIntegration("HomeSummaryIntegration", homeSummary),
-      authorizer,
-    });
+    for (const { route, resourceName, fn } of functions) {
+      httpApi.addRoutes({
+        path: route.path,
+        methods: [apigwv2.HttpMethod[route.method]],
+        integration: new HttpLambdaIntegration(`${resourceName}Integration`, fn),
+        authorizer: route.authRequired ? authorizer : new apigwv2.HttpNoneAuthorizer(),
+      });
+    }
 
     new cdk.CfnOutput(this, "ApiBaseUrl", {
       description: "HTTP API のベース URL",

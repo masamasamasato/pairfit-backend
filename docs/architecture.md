@@ -125,7 +125,20 @@ HTTP リクエストから Service の入力を作る変換は、Controller 層�
 2. 必要なデータ取得を `src/repositories/` のインターフェースに追加し、実装を用意する
 3. 計算が必要なら `src/services/<domain>/logic/` に純粋関数を追加し、単体テストを書く
 4. `src/services/<domain>/flow/` に処理の流れを書き、Service から呼ぶ。モック Repository で Flow のテストを書く
-5. `operationId` と同じ名前のメソッドを持つ Controller と、その Handler を追加し、`infra/lib/pairfit-backend-stack.ts` にルートを追加する。`npm run typecheck && npm test` を通す
+5. `operationId` と同じ名前のメソッドを持つ Controller と、その Handler を追加する
+6. `src/routes.ts` にその API を1件追加する。CDK はこの一覧から API ごとに Lambda とルートを作る
+7. `npm run typecheck && npm test` を通す
+
+<details>
+<summary>ルーティングの詳細</summary>
+
+- `src/routes.ts` には実装済みの API だけを登録する。HTTP メソッド、パス、`operationId`、日本語の `summary`、認証要否は `openapi/openapi.yaml` に合わせる
+- `controller` は `クラス名.メソッド名` で書き、メソッド名は `operationId` と一致させる（例：`HomeSummaryController.getHomeSummary`）
+- `handler.file` はリポジトリのルートからの相対パス、`handler.exportName` は Lambda が呼び出すエクスポート名とする
+- CDK の Lambda と統合の ID は Handler のファイル名から作る（例：`src/handlers/homeSummary.ts` → `HomeSummaryFunction`、`HomeSummaryIntegration`）。API ごとに Handler ファイルを分ける。ファイル名を変えると論理 ID も変わるため、デプロイ後にファイル名を変更しない
+- `tests/routes.test.ts` で、各ルートが OpenAPI と一致すること、指定した Handler と Controller メソッドが実在することを検証する
+
+</details>
 
 ## 現在の実装
 
