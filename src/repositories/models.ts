@@ -118,3 +118,23 @@ export interface DeleteWeightLogInput {
   recordedDate: string;
 }
 export type DeleteWeightLogOutput = boolean;
+
+/** Spots テーブルの1件 */
+export interface SpotRecord {
+  spotId: string;
+  pairId: string;
+  createdByUserId: string;
+  name: string;
+  lat: number;
+  lng: number;
+  memo: string | null;
+  walkId: string | null;
+  createdAt: string;
+  listPhotoS3Keys: string[];
+}
+
+export interface ListSpotsByScopeInput { scopeId: string }
+export type ListSpotsByScopeOutput = SpotRecord[];
+
+export interface BuildMediaUrlInput { s3Key: string }
+export type BuildMediaUrlOutput = string;

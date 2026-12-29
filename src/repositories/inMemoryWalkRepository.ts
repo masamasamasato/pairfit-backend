@@ -1,0 +1,91 @@
+// DynamoDB 導入前のインメモリ実装。起動確認や単体テストに使う。
+import { SAMPLE_ME, SAMPLE_PAIR_ID } from "../constants";
+import type { WalkRepository } from "./walkRepository";
+import type {
+  FindUserInput,
+  FindUserOutput,
+  ListSpotsByScopeInput,
+  ListSpotsByScopeOutput,
+  ListWalkSessionsInput,
+  ListWalkSessionsOutput,
+  SpotRecord,
+  UserRecord,
+  WalkSessionRecord,
+} from "./models";
+
+export interface InMemoryWalkSeed {
+  listUsers?: UserRecord[];
+  mapWalkSessionsByUserId?: Record<string, WalkSessionRecord[]>;
+  mapSpotsByScopeId?: Record<string, SpotRecord[]>;
+}
+
+export class InMemoryWalkRepository implements WalkRepository {
+  private readonly mapUserById = new Map<string, UserRecord>();
+  private readonly mapWalkSessionsByUserId = new Map<string, WalkSessionRecord[]>();
+  private readonly mapSpotsByScopeId = new Map<string, SpotRecord[]>();
+
+  constructor(seed: InMemoryWalkSeed = createDefaultWalkSeed()) {
+    for (const user of seed.listUsers ?? []) {
+      this.mapUserById.set(user.userId, { ...user });
+    }
+    for (const [userId, listWalks] of Object.entries(seed.mapWalkSessionsByUserId ?? {})) {
+      this.mapWalkSessionsByUserId.set(userId, listWalks.map((walk) => ({ ...walk })));
+    }
+    for (const [scopeId, listSpots] of Object.entries(seed.mapSpotsByScopeId ?? {})) {
+      this.mapSpotsByScopeId.set(scopeId, listSpots.map((spot) => ({ ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] })));
+    }
+  }
+
+  async findUser({ userId }: FindUserInput): Promise<FindUserOutput> {
+    const user = this.mapUserById.get(userId);
+    return user ? { ...user } : null;
+  }
+
+  async listWalkSessions({ userId }: ListWalkSessionsInput): Promise<ListWalkSessionsOutput> {
+    const listWalks = this.mapWalkSessionsByUserId.get(userId) ?? [];
+    return listWalks.map((walk) => ({ ...walk }));
+  }
+
+  async listSpotsByScope({ scopeId }: ListSpotsByScopeInput): Promise<ListSpotsByScopeOutput> {
+    const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
+    return listSpots.map((spot) => ({ ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] }));
+  }
+}
+
+function createDefaultWalkSeed(): InMemoryWalkSeed {
+  return {
+    listUsers: [{ ...SAMPLE_ME }],
+    mapWalkSessionsByUserId: {
+      [SAMPLE_ME.userId]: [
+        {
+          walkId: "walk_sample_01",
+          title: "皇居外苑〜丸の内",
+          startedAt: "2026-12-27T06:40:00+09:00",
+          endedAt: "2026-12-27T07:22:00+09:00",
+          distanceM: 3450,
+          durationSec: 2520,
+          routeGeojson: {
+            type: "LineString",
+            coordinates: [[139.7528, 35.6852], [139.7671, 35.6812]],
+          },
+        },
+      ],
+    },
+    mapSpotsByScopeId: {
+      [SAMPLE_PAIR_ID]: [
+        {
+          spotId: "spot_sample_01",
+          pairId: SAMPLE_PAIR_ID,
+          createdByUserId: SAMPLE_ME.userId,
+          name: "川沿いのベンチ",
+          lat: 35.6798,
+          lng: 139.7655,
+          memo: "夕焼けがきれい",
+          walkId: "walk_sample_01",
+          createdAt: "2026-12-27T06:58:00+09:00",
+          listPhotoS3Keys: [`spots/${SAMPLE_PAIR_ID}/spot_sample_01/photo_01.jpg`],
+        },
+      ],
+    },
+  };
+}

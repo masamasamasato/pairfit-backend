@@ -5,6 +5,7 @@ import type { GetHomeSummaryInput, GetHomeSummaryOutput, HomeMember, WithoutPriv
 import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, UpdateMeInput, UpdateMeOutput } from "../services/me/models";
 import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
 import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
+import type { ListWalksInput, ListWalksOutput } from "../services/walk/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -387,4 +388,29 @@ export function toDeleteWeightServiceInput(event: DeleteWeightControllerInput): 
 
 export function toDeleteWeightControllerOutput(): DeleteWeightControllerOutput {
   return toNoContentResponse();
+}
+
+// 散歩記録一覧取得
+export type ListWalksControllerInput = ApiControllerInput;
+export type ListWalksControllerOutput = JsonResponse;
+
+export function toListWalksServiceInput(event: ListWalksControllerInput): ListWalksInput {
+  return { userId: event.requestContext?.authorizer?.jwt?.claims?.sub };
+}
+
+export function toListWalksControllerOutput(result: ListWalksOutput): ListWalksControllerOutput {
+  const listWalks: components["schemas"]["WalkSummary"][] = result.listWalks.map((walk) => {
+    const item: components["schemas"]["WalkSummary"] = {
+      walk_id: walk.walkId,
+      title: walk.title,
+      started_at: walk.startedAt,
+      distance_m: walk.distanceM,
+      duration_sec: walk.durationSec,
+      spot_count: walk.spotCount,
+      thumbnail_url: walk.thumbnailUrl,
+    };
+    if (walk.endedAt !== undefined) item.ended_at = walk.endedAt;
+    return item;
+  });
+  return toJsonResponse(HTTP_STATUS_OK, { walks: listWalks });
 }
