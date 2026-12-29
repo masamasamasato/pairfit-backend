@@ -2,7 +2,7 @@ import { MAX_WALK_TITLE_LENGTH } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
 import type { MediaStorageRepository } from "../../../repositories/mediaStorageRepository";
 import type { WalkRepository } from "../../../repositories/walkRepository";
-import { calcAveragePaceSecPerKm, isValidGeoJsonLineString, isValidRfc3339DateTime, resolveMediaType } from "../logic/walkLogic";
+import { calcAveragePaceSecPerKm, isValidGeoJsonLineString, isValidRfc3339DateTime } from "../logic/walkLogic";
 import { toCreateWalkFlowOutput, type CreateWalkFlowInput, type CreateWalkFlowOutput } from "../models";
 
 export async function runCreateWalkFlow(
@@ -93,28 +93,10 @@ export async function runCreateWalkFlow(
 
   return toCreateWalkFlowOutput({
     walkId,
-    title: savedWalk.title ?? null,
-    startedAt: savedWalk.startedAt,
-    endedAt: savedWalk.endedAt,
-    distanceM: savedWalk.distanceM,
-    durationSec: savedWalk.durationSec ?? 0,
+    walk: savedWalk,
     averagePaceSecPerKm,
-    spotCount: listLinkedSpots.length,
     routeGeojson,
-    listSpots: listLinkedSpots.map((spot) => ({
-      spotId: spot.spotId,
-      name: spot.name,
-      lat: spot.lat,
-      lng: spot.lng,
-      memo: spot.memo,
-      createdByUserId: spot.createdByUserId,
-      walkId: spot.walkId,
-      createdAt: spot.createdAt,
-      listMedia: spot.listPhotoS3Keys.map((s3Key) => ({
-        s3Key,
-        mediaType: resolveMediaType({ s3Key }),
-        url: mediaStorage.buildViewUrl({ s3Key }),
-      })),
-    })),
+    listLinkedSpots,
+    mediaStorage,
   });
 }
