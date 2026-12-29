@@ -141,4 +141,13 @@ export const listRoutes = [
     handler: { file: "src/handlers/getWalk.ts", exportName: "handler" },
     authRequired: true,
   },
+  {
+    method: "DELETE",
+    path: "/v1/walks/{walk_id}",
+    operationId: "deleteWalk",
+    summary: "散歩記録削除",
+    controller: "WalkController.deleteWalk",
+    handler: { file: "src/handlers/deleteWalk.ts", exportName: "handler" },
+    authRequired: true,
+  },
 ] as const satisfies readonly ApiRoute[];

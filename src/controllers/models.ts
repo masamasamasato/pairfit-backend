@@ -5,7 +5,7 @@ import type { GetHomeSummaryInput, GetHomeSummaryOutput, HomeMember, WithoutPriv
 import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, UpdateMeInput, UpdateMeOutput } from "../services/me/models";
 import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
 import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
-import type { CreateWalkInput, CreateWalkOutput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
+import type { CreateWalkInput, CreateWalkOutput, DeleteWalkInput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -487,4 +487,19 @@ export function toGetWalkServiceInput(event: GetWalkControllerInput): GetWalkInp
 
 export function toGetWalkControllerOutput(detail: GetWalkOutput): GetWalkControllerOutput {
   return toJsonResponse(HTTP_STATUS_OK, toWalkDetailResponse(detail));
+}
+
+// 散歩記録削除
+export type DeleteWalkControllerInput = ApiControllerInput;
+export type DeleteWalkControllerOutput = APIGatewayProxyStructuredResultV2;
+
+export function toDeleteWalkServiceInput(event: DeleteWalkControllerInput): DeleteWalkInput {
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    walkId: event.pathParameters?.walk_id,
+  };
+}
+
+export function toDeleteWalkControllerOutput(): DeleteWalkControllerOutput {
+  return toNoContentResponse();
 }

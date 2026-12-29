@@ -172,3 +172,11 @@ export interface ListSpotsByWalkInput {
   walkId: string;
 }
 export type ListSpotsByWalkOutput = SpotRecord[];
+
+// 散歩記録削除（WalkRepository）の入出力
+export interface DeleteWalkSessionInput {
+  userId: string;
+  scopeId: string;
+  walkId: string;
+}
+export type DeleteWalkSessionOutput = WalkSessionRecord | null;

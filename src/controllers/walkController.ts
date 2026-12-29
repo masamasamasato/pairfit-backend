@@ -2,6 +2,8 @@ import type { WalkService } from "../services/walk/walkService";
 import {
   toCreateWalkControllerOutput,
   toCreateWalkServiceInput,
+  toDeleteWalkControllerOutput,
+  toDeleteWalkServiceInput,
   toErrorResponse,
   toGetWalkControllerOutput,
   toGetWalkServiceInput,
@@ -10,6 +12,8 @@ import {
   type ListWalksControllerInput,
   type CreateWalkControllerInput,
   type CreateWalkControllerOutput,
+  type DeleteWalkControllerInput,
+  type DeleteWalkControllerOutput,
   type GetWalkControllerInput,
   type GetWalkControllerOutput,
   type ListWalksControllerOutput,
@@ -40,6 +44,15 @@ export class WalkController {
     try {
       const detail = await this.service.getWalk(toGetWalkServiceInput(event));
       return toGetWalkControllerOutput(detail);
+    } catch (error) {
+      return toErrorResponse({ error });
+    }
+  }
+
+  async deleteWalk(event: DeleteWalkControllerInput): Promise<DeleteWalkControllerOutput> {
+    try {
+      await this.service.deleteWalk(toDeleteWalkServiceInput(event));
+      return toDeleteWalkControllerOutput();
     } catch (error) {
       return toErrorResponse({ error });
     }

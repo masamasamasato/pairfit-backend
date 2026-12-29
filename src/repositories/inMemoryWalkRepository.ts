@@ -3,6 +3,8 @@ import { SAMPLE_ME, SAMPLE_PAIR_ID } from "../constants";
 import type { WalkRepository } from "./walkRepository";
 import type {
   AddWalkDistanceToTravelInput,
+  DeleteWalkSessionInput,
+  DeleteWalkSessionOutput,
   AddWalkDistanceToTravelOutput,
   FindUserInput,
   LinkSpotsToWalkInput,
@@ -100,6 +102,38 @@ export class InMemoryWalkRepository implements WalkRepository {
   async addWalkDistanceToTravel({ userId, deltaDistanceM }: AddWalkDistanceToTravelInput): Promise<AddWalkDistanceToTravelOutput> {
     const current = this.mapTravelDeltaMByUserId.get(userId) ?? 0;
     this.mapTravelDeltaMByUserId.set(userId, Math.max(0, current + deltaDistanceM));
+  }
+
+  async deleteWalkSession({ userId, scopeId, walkId }: DeleteWalkSessionInput): Promise<DeleteWalkSessionOutput> {
+    const listWalks = this.mapWalkSessionsByUserId.get(userId) ?? [];
+    const index = listWalks.findIndex((walk) => (walk.walkId ?? walk.startedAt) === walkId);
+    if (index < 0) return null;
+    const [removed] = listWalks.splice(index, 1);
+    this.mapWalkSessionsByUserId.set(userId, listWalks);
+    if (removed) {
+      const current = this.mapTravelDeltaMByUserId.get(userId) ?? 0;
+      this.mapTravelDeltaMByUserId.set(userId, Math.max(0, current - removed.distanceM));
+    }
+    if (!removed) return null;
+    // 削除した散歩に紐づくスポットは残し、紐づけだけを外す（walkId がある記録はペア解除後も見つかるよう全スコープを対象にする）
+    // walkId のない旧形式の記録は開始日時をIDにしてスポットと紐づくため、他の記録と一致しうる。
+    // そのため旧形式では、本人のスコープ（本人IDと現在のペアID）にあるスポットだけ紐づけを外す
+    const isLegacyWalk = removed.walkId == null;
+    // ペアの相手が同じ開始日時の旧形式の記録を持つ場合、共有ペアのスポットがどちらの散歩のものか決められないため、共有ペアのスコープは更新しない
+    const hasPartnerLegacyWalk = isLegacyWalk && [...this.mapUserById.values()].some((other) =>
+      other.userId !== userId
+      && other.pairId != null
+      && other.pairId === scopeId
+      && (this.mapWalkSessionsByUserId.get(other.userId) ?? []).some((walk) => walk.walkId == null && walk.startedAt === walkId),
+    );
+    for (const [storedScopeId, listSpots] of this.mapSpotsByScopeId) {
+      if (isLegacyWalk && storedScopeId !== scopeId && storedScopeId !== userId) continue;
+      if (hasPartnerLegacyWalk && storedScopeId === scopeId && scopeId !== userId) continue;
+      for (const spot of listSpots) {
+        if (spot.walkId === walkId) spot.walkId = null;
+      }
+    }
+    return { ...removed };
   }
 }
 

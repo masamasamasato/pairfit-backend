@@ -98,3 +98,22 @@ export async function requestGetWalk(input: WalkRequestInput = {}) {
   const response = await controller.getWalk(event);
   return { status: response.statusCode, body: JSON.parse(response.body), repository };
 }
+
+export async function requestDeleteWalk(input: WalkRequestInput = {}) {
+  const repository = new InMemoryWalkRepository(input.seed ?? createWalkSeed());
+  repository.mapTravelDeltaMByUserId.set("usr_me", 5000);
+  const mediaStorage = new InMemoryMediaStorageRepository("https://cdn.example.com");
+  const controller = new WalkController(new WalkService(repository, mediaStorage));
+  const event = {
+    requestContext: "userId" in input
+      ? (input.userId === undefined ? {} : { authorizer: { jwt: { claims: { sub: input.userId } } } })
+      : { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
+    pathParameters: input.walkId !== undefined ? { walk_id: input.walkId } : undefined,
+  } as Parameters<WalkController["deleteWalk"]>[0];
+  const response = await controller.deleteWalk(event);
+  return {
+    status: response.statusCode,
+    body: response.body ? JSON.parse(response.body) : undefined,
+    repository,
+  };
+}

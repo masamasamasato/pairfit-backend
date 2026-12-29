@@ -195,3 +195,11 @@ export function toGetWalkFlowOutput({
     })),
   };
 }
+
+export interface DeleteWalkInput {
+  userId: unknown;
+  walkId: unknown;
+}
+export type DeleteWalkFlowInput = DeleteWalkInput;
+export type DeleteWalkOutput = void;
+export type DeleteWalkFlowOutput = void;
