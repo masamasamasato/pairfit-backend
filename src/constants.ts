@@ -198,3 +198,13 @@ export const PRESIGNED_UPLOAD_EXPIRES_SEC = 900;
 
 // GeoJSON LineString に必要な最小座標点数（点）
 export const MIN_GEOJSON_LINE_POINTS = 2;
+
+// スポット
+// スポットIDの先頭文字列
+export const SPOT_ID_PREFIX = "spot_";
+// スポット名の最大文字数（文字）
+export const MAX_SPOT_NAME_LENGTH = 40;
+// スポットメモの最大文字数（文字。仕様書・OpenAPIに上限記載なしのため暫定設定）
+export const MAX_SPOT_MEMO_LENGTH = 500;
+// スポットメディアのS3キー先頭文字列
+export const SPOT_S3_KEY_PREFIX = "spots/";
