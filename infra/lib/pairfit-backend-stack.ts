@@ -102,7 +102,7 @@ const MAP_PERMISSIONS_BY_OPERATION: Record<ApiRoute["operationId"], RoutePermiss
   },
   deleteWalk: {
     listReadTables: ["users"],
-    listReadWriteTables: ["walkSessions", "travelChallenges"],
+    listReadWriteTables: ["walkSessions", "spots", "travelChallenges"],
   },
   listSpots: {
     listReadTables: ["users", "spots"],
