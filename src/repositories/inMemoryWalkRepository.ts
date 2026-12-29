@@ -71,7 +71,8 @@ export class InMemoryWalkRepository implements WalkRepository {
     const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
     const listLinked: SpotRecord[] = [];
     for (const spot of listSpots) {
-      if (setTargetIds.has(spot.spotId)) {
+      // すでに別の散歩に紐づくスポットは移動しない
+      if (setTargetIds.has(spot.spotId) && (spot.walkId == null)) {
         spot.walkId = walkId;
         listLinked.push({ ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] });
       }
