@@ -56,7 +56,7 @@ HTTP リクエストから Service の入力を作る変換は、Controller 層�
 - `ERRORS` のキーがレスポンスの `code` になる。Service 層は `throw new ServiceError("PROFILE_NOT_FOUND");` のように投げる
 - Controller は入力をそのまま渡し、検証は Flow の最初のステップで行う
 - Controller は `toErrorResponse` で HTTP レスポンスにする。`ServiceError` 以外の例外（DB 障害を含む）は 500 を返し、詳細はログにだけ出す
-- エラーを追加するときは、先に pairfit-swagger の OpenAPI に追加し、`bash scripts/sync-openapi.sh` で同期する。その後、`ERRORS` に同じコード・`status`・`message` を追加し、`tests/errorDefinitions.test.ts` の期待値も更新する
+- エラーを追加するときは、先に pairfit-swagger の OpenAPI に追加し、`bash scripts/sync-openapi.sh` で同期する。その後、`ERRORS` に同じコード・`status`・`message` を追加し、`tests/common.test.ts` の期待値も更新する
 
 </details>
 
@@ -75,6 +75,25 @@ HTTP リクエストから Service の入力を作る変換は、Controller 層�
 - `src/routes.ts` には実装済みの API だけを登録し、メソッド、パス、`operationId`、日本語の `summary`、認証要否を OpenAPI に合わせる
 - `controller` は `クラス名.メソッド名`、`handler.file` はリポジトリのルートからの相対パス、`handler.exportName` は Lambda が呼び出すエクスポート名とする
 - CDK の ID は Handler のファイル名から作る（例：`homeSummary.ts` → `HomeSummaryFunction`、`HomeSummaryIntegration`）。API ごとに Handler ファイルを分け、デプロイ後はファイル名を変更しない
-- `tests/routes.test.ts` で、各ルートが OpenAPI と一致すること、指定した Handler と Controller メソッドが実在することを検証する
+- `tests/common.test.ts` で、各ルートが OpenAPI と一致すること、指定した Handler と Controller メソッドが実在することを検証する
+
+</details>
+
+## テスト
+
+テストは API ごとに `tests/<operationId>.test.ts` に置き、中を仕様ごとの `describe` に分ける。
+境界値などのケースごとに、主に Controller へリクエストを渡してレスポンスを検証する。
+複数の API に共通する仕様のテストは `tests/common.test.ts` にまとめる。
+
+<details>
+<summary>テストの書き方</summary>
+
+- 例：`tests/getHomeSummary.test.ts` の「ホーム集計取得」の中に「体型ステージ」「期間指定」を置く
+- API に属さない共通仕様（エラー定義、ルーティングと OpenAPI の一致）は `tests/common.test.ts` に置く
+- テスト名は「期間を省略したとき week を返す」のように、条件と結果が読める日本語にする
+- 同じ種類のケースは表にまとめ、1 行につき 1 件の `it` を作る
+- 体型ステージのような純粋な計算は Logic を直接呼んでよい。共通のリクエスト手順は `tests/helpers/` に置く
+- 仕様書と実装が異なるケースは、現行の動作でテストを書いて `// 仕様確認中` とコメントし、報告する
+- 新しい API を追加したら、その API のテストファイルを追加する
 
 </details>

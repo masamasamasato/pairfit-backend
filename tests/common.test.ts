@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { resolve, basename } from "node:path";
+import { describe, it } from "node:test";
+import { ERRORS, ServiceError, type ErrorCode } from "../src/errors/errorDefinitions";
+import { request } from "./helpers/home";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import { routes, type ApiRoute } from "../src/routes";
+
+describe("共通仕様", () => {
+  const expected: Record<ErrorCode, { status: number; message: string }> = {
+    INVALID_REQUEST: { status: 400, message: "入力内容を確認してください。" },
+    INVALID_PERIOD: { status: 400, message: "period は week、month、start のいずれかを指定してください。" },
+    UNAUTHORIZED: { status: 401, message: "認証情報がありません。再度ログインしてください。" },
+    PROFILE_NOT_FOUND: { status: 404, message: "プロフィールがまだ登録されていません。" },
+    NOT_FOUND: { status: 404, message: "対象のデータが見つかりません。" },
+    CONFLICT: { status: 409, message: "すでに登録されているデータと競合しています。" },
+    INTERNAL_SERVER_ERROR: { status: 500, message: "サーバーでエラーが発生しました。時間をおいて再度お試しください。" },
+    PAIR_NOT_FOUND: { status: 404, message: "ペア連携がありません。" },
+    ALREADY_PAIRED: { status: 400, message: "すでにパートナーと連携しています。" },
+    INVALID_INVITE_CODE: { status: 400, message: "招待コードが正しくないか、有効期限が切れています。" },
+    INVITE_CODE_NOT_FOUND: { status: 404, message: "招待コードが見つかりません。" },
+    INVALID_WEIGHT: { status: 400, message: "体重は 0.1kg 単位で入力してください。" },
+    WEIGHT_LOG_NOT_FOUND: { status: 404, message: "指定した日の体重記録が見つかりません。" },
+    WALK_NOT_FOUND: { status: 404, message: "散歩記録が見つかりません。" },
+    SPOT_NOT_FOUND: { status: 404, message: "スポットが見つかりません。" },
+    UNSUPPORTED_CONTENT_TYPE: { status: 400, message: "対応していないファイル形式です。" },
+    COURSE_NOT_FOUND: { status: 404, message: "指定したコースが見つかりません。" },
+  };
+
+  describe("エラーレスポンス", () => {
+    for (const code of Object.keys(expected) as ErrorCode[]) {
+      const { status, message } = expected[code];
+      it(`${code} が発生したとき、${status} と「${message}」を返す`, async () => {
+        const res = await request((d) => { d.failure = { error: new ServiceError(code) }; });
+        assert.equal(res.status, status);
+        assert.equal(res.contentType, "application/json");
+        assert.deepEqual(res.body, { code, message });
+      });
+    }
+
+    it("エラーの種類を一覧にしたとき、定義済みの 17 種類だけになる", () => {
+      assert.deepEqual(Object.keys(ERRORS).sort(), Object.keys(expected).sort());
+      assert.equal(Object.keys(expected).length, 17);
+    });
+
+    const unexpected: [string, unknown][] = [
+      ["データベースの障害", new Error("内部のデータベース接続エラー")],
+      ["文字列の例外", "内部のデータベース接続エラー"],
+      ["null の例外", null],
+      ["エラーコードを持つだけのオブジェクト", { code: "PROFILE_NOT_FOUND", message: "内部のデータベース接続エラー" }],
+      ["定義済みエラーと同じ名前の通常の例外", Object.assign(new Error("内部のデータベース接続エラー"), { name: "ServiceError", code: "PROFILE_NOT_FOUND" })],
+    ];
+    for (const [name, error] of unexpected) {
+      // 仕様確認中：OpenAPI のホーム集計に 500 の定義がない
+      it(`${name}が発生したとき、500 を返し内部の詳細はログにだけ出す`, async (t) => {
+        const log = t.mock.method(console, "error", () => {});
+        const res = await request((d) => { d.failure = { error }; });
+        assert.equal(res.status, 500);
+        assert.equal(res.contentType, "application/json");
+        assert.deepEqual(res.body, {
+          code: "INTERNAL_SERVER_ERROR",
+          message: "サーバーでエラーが発生しました。時間をおいて再度お試しください。",
+        });
+        assert.equal(log.mock.callCount(), 1);
+        assert.equal(log.mock.calls[0]?.arguments[1], error);
+      });
+    }
+
+    describe("OpenAPI との一致", () => {
+      const yaml = readFileSync(resolve(__dirname, "../openapi/openapi.yaml"), "utf8");
+      const examples = [...yaml.matchAll(/^\s*code:\s*["']?([A-Z][A-Z0-9_]*)["']?\s*\r?\n\s*message:\s*(.+?)\s*$/gm)];
+
+      it("OpenAPI のエラー例を読み込んだとき、13 件すべてを取得できる", () => {
+        assert.equal(examples.length, 13);
+      });
+      for (const example of examples) {
+        const code = example[1] as ErrorCode;
+        const message = example[2]!.replace(/^["']|["']$/g, "");
+        it(`OpenAPI に ${code} のエラー例があるとき、実際のレスポンスも同じメッセージになる`, async () => {
+          const defined = Object.hasOwn(ERRORS, code);
+          assert.ok(defined, `エラー定義にない code: ${code}`);
+          const res = await request((d) => { d.failure = { error: new ServiceError(code) }; });
+          assert.deepEqual(res.body, { code, message });
+        });
+      }
+    });
+  });
+
+  const root = resolve(__dirname, "..");
+  const require = createRequire(__filename);
+  type Security = Record<string, string[]>[];
+  interface OpenApiDocument {
+    security?: Security;
+    paths: Record<string, Record<string, {
+      operationId?: string;
+      summary?: string;
+      security?: Security;
+    }>>;
+  }
+  // aws-cdk-lib に同梱された YAML パーサーで OpenAPI を読み込む
+  const cdkRequire = createRequire(require.resolve("aws-cdk-lib"));
+  const yaml = cdkRequire("yaml") as { parse(text: string): OpenApiDocument };
+  const openapi = yaml.parse(readFileSync(resolve(root, "openapi/openapi.yaml"), "utf8"));
+  const allRoutes: readonly ApiRoute[] = routes;
+
+  async function controllerExists(controller: string): Promise<boolean> {
+    const [className, method] = controller.split(".");
+    const dir = resolve(root, "src/controllers");
+    for (const file of readdirSync(dir).filter((f) => f.endsWith("Controller.ts"))) {
+      const module = await import(pathToFileURL(resolve(dir, file)).href) as Record<string, { prototype?: Record<string, unknown> }>;
+      if (className && method && typeof module[className]?.prototype?.[method] === "function") return true;
+    }
+    return false;
+  }
+
+  describe("ルーティングと OpenAPI の一致", () => {
+    it("API の一覧を公開するとき、ホーム集計取得が含まれ、URL・API 名・Lambda の入口が重複しない", () => {
+      const urls = allRoutes.map((route) => `${route.method} ${route.path}`);
+      const ids = allRoutes.map((route) => route.operationId);
+      // CDK のリソース ID は Handler のファイル名から作る
+      const files = allRoutes.map((route) => basename(route.handler.file, ".ts"));
+      assert.ok(urls.includes("GET /v1/home/summary"));
+      assert.equal(new Set(urls).size, urls.length);
+      assert.equal(new Set(ids).size, ids.length);
+      assert.equal(new Set(files).size, files.length);
+    });
+
+    for (const route of allRoutes) {
+      it(`${route.method} ${route.path} を公開したとき、API 名・日本語名・認証要否が OpenAPI と一致する`, () => {
+        const operation = openapi.paths[route.path]?.[route.method.toLowerCase()];
+        assert.ok(operation, `OpenAPI に API がない: ${route.method} ${route.path}`);
+        assert.equal(route.operationId, operation.operationId);
+        assert.equal(route.summary, operation.summary);
+        const security = operation.security ?? openapi.security ?? [];
+        assert.equal(route.authRequired, security.length > 0 && security.every((item) => Object.keys(item).length > 0));
+      });
+
+      it(`${route.method} ${route.path} の入口を呼び出したとき、対応する Controller があり認証の有無に応じて応答する`, async () => {
+        const handlerFile = resolve(root, route.handler.file);
+        assert.ok(existsSync(handlerFile), `Handler のファイルがない: ${route.handler.file}`);
+        const handlerModule = await import(pathToFileURL(handlerFile).href) as Record<string, (event: unknown) => Promise<{ statusCode: number }>>;
+        const handler = handlerModule[route.handler.exportName];
+        assert.equal(typeof handler, "function");
+        assert.equal(route.controller.split(".")[1], route.operationId);
+        assert.ok(await controllerExists(route.controller), `Controller のメソッドがない: ${route.controller}`);
+        const ok = await handler!({ requestContext: { authorizer: { jwt: { claims: { sub: "usr_me" } } } } });
+        assert.equal(ok.statusCode, 200);
+        const denied = await handler!({ requestContext: {} });
+        assert.equal(denied.statusCode, route.authRequired ? 401 : 200);
+      });
+    }
+  });
+});
