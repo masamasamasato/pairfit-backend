@@ -32,7 +32,7 @@ describe("共通仕様", () => {
   describe("エラーレスポンス", () => {
     for (const code of Object.keys(expected) as ErrorCode[]) {
       const { status, message } = expected[code];
-      it(`${code} が発生したとき、${status} と「${message}」を返す`, async () => {
+      it(`${code} が発生したとき、${status} と「${message}」を返すことを確認する`, async () => {
         const res = await request((d) => { d.failure = { error: new ServiceError(code) }; });
         assert.equal(res.status, status);
         assert.equal(res.contentType, "application/json");
@@ -40,7 +40,7 @@ describe("共通仕様", () => {
       });
     }
 
-    it("エラーの種類を一覧にしたとき、定義済みの 17 種類だけになる", () => {
+    it("エラーの種類を一覧にしたとき、定義済みの 17 種類だけであることを確認する", () => {
       assert.deepEqual(Object.keys(ERRORS).sort(), Object.keys(expected).sort());
       assert.equal(Object.keys(expected).length, 17);
     });
@@ -54,7 +54,7 @@ describe("共通仕様", () => {
     ];
     for (const [name, error] of unexpected) {
       // 仕様確認中：OpenAPI のホーム集計に 500 の定義がない
-      it(`${name}が発生したとき、500 を返し内部の詳細はログにだけ出す`, async (t) => {
+      it(`${name}が発生したとき、500 を返し内部の詳細はログにだけ出すことを確認する`, async (t) => {
         const log = t.mock.method(console, "error", () => {});
         const res = await request((d) => { d.failure = { error }; });
         assert.equal(res.status, 500);
@@ -72,13 +72,13 @@ describe("共通仕様", () => {
       const yaml = readFileSync(resolve(__dirname, "../openapi/openapi.yaml"), "utf8");
       const examples = [...yaml.matchAll(/^\s*code:\s*["']?([A-Z][A-Z0-9_]*)["']?\s*\r?\n\s*message:\s*(.+?)\s*$/gm)];
 
-      it("OpenAPI のエラー例を読み込んだとき、13 件すべてを取得できる", () => {
+      it("OpenAPI のエラー例を読み込んだとき、13 件すべてを取得できることを確認する", () => {
         assert.equal(examples.length, 13);
       });
       for (const example of examples) {
         const code = example[1] as ErrorCode;
         const message = example[2]!.replace(/^["']|["']$/g, "");
-        it(`OpenAPI に ${code} のエラー例があるとき、実際のレスポンスも同じメッセージになる`, async () => {
+        it(`OpenAPI に ${code} のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する`, async () => {
           const defined = Object.hasOwn(ERRORS, code);
           assert.ok(defined, `エラー定義にない code: ${code}`);
           const res = await request((d) => { d.failure = { error: new ServiceError(code) }; });
@@ -116,7 +116,7 @@ describe("共通仕様", () => {
   }
 
   describe("ルーティングと OpenAPI の一致", () => {
-    it("API の一覧を公開するとき、ホーム集計取得が含まれ、URL・API 名・Lambda の入口が重複しない", () => {
+    it("API の一覧を公開するとき、ホーム集計取得が含まれ、URL・API 名・Lambda の入口が重複しないことを確認する", () => {
       const urls = allRoutes.map((route) => `${route.method} ${route.path}`);
       const ids = allRoutes.map((route) => route.operationId);
       // CDK のリソース ID は Handler のファイル名から作る
@@ -128,7 +128,7 @@ describe("共通仕様", () => {
     });
 
     for (const route of allRoutes) {
-      it(`${route.method} ${route.path} を公開したとき、API 名・日本語名・認証要否が OpenAPI と一致する`, () => {
+      it(`${route.method} ${route.path} を公開したとき、API 名・日本語名・認証要否が OpenAPI と一致することを確認する`, () => {
         const operation = openapi.paths[route.path]?.[route.method.toLowerCase()];
         assert.ok(operation, `OpenAPI に API がない: ${route.method} ${route.path}`);
         assert.equal(route.operationId, operation.operationId);
@@ -137,7 +137,7 @@ describe("共通仕様", () => {
         assert.equal(route.authRequired, security.length > 0 && security.every((item) => Object.keys(item).length > 0));
       });
 
-      it(`${route.method} ${route.path} の入口を呼び出したとき、対応する Controller があり認証の有無に応じて応答する`, async () => {
+      it(`${route.method} ${route.path} の入口を呼び出したとき、対応する Controller があり認証の有無に応じて応答することを確認する`, async () => {
         const handlerFile = resolve(root, route.handler.file);
         assert.ok(existsSync(handlerFile), `Handler のファイルがない: ${route.handler.file}`);
         const handlerModule = await import(pathToFileURL(handlerFile).href) as Record<string, (event: unknown) => Promise<{ statusCode: number }>>;

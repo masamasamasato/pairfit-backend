@@ -33,7 +33,7 @@ describe("ホーム集計取得", () => {
       }],
     ];
     for (const [name, event] of unauthorized) {
-      it(`${name}とき、401 を返し利用者のデータを取得しない`, async () => {
+      it(`${name}とき、401 を返し利用者のデータを取得しないことを確認する`, async () => {
         const res = await request(undefined, { event });
         assert.equal(res.status, 401);
         assert.equal(res.contentType, "application/json");
@@ -46,7 +46,7 @@ describe("ホーム集計取得", () => {
     }
 
     for (const [user, partner] of [["usr_me", "usr_partner"], ["usr_partner", "usr_me"]] as const) {
-      it(`${user} の利用者としてログインしたとき、本人とパートナーのデータを返す`, async () => {
+      it(`${user} の利用者としてログインしたとき、本人とパートナーのデータを返すことを確認する`, async () => {
         const res = await request((d) => {
           const other = initialData().me;
           other.user = { ...other.user, userId: "usr_other", pairId: "pair_02" };
@@ -61,7 +61,7 @@ describe("ホーム集計取得", () => {
       });
     }
 
-    it("クエリで別のユーザー ID を指定したとき、JWT のユーザーのデータを返す", async () => {
+    it("クエリで別のユーザー ID を指定したとき、JWT のユーザーのデータを返すことを確認する", async () => {
       const res = await request(undefined, {
         event: {
           requestContext: { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
@@ -74,7 +74,7 @@ describe("ホーム集計取得", () => {
 
     // 仕様確認中：OpenAPI のホーム集計に 404 の定義がない
     for (const mode of ["プロフィールを削除されたユーザー", "未登録のユーザー"] as const) {
-      it(`${mode}がログインしたとき、404 の PROFILE_NOT_FOUND を返す`, async () => {
+      it(`${mode}がログインしたとき、404 PROFILE_NOT_FOUND を返すことを確認する`, async () => {
         const res = await request((d) => { d.registered = mode !== "プロフィールを削除されたユーザー"; }, {
           user: mode === "未登録のユーザー" ? "usr_unknown" : "usr_me",
         });
@@ -86,7 +86,7 @@ describe("ホーム集計取得", () => {
       });
     }
 
-    it("Lambda の入口で認証情報がないとき、401 を返す", async () => {
+    it("Lambda の入口で認証情報がないとき、401 を返すことを確認する", async () => {
       const res = await handler({ requestContext: {} } as unknown as GetHomeSummaryControllerInput);
       assert.equal(res.statusCode, 401);
       assert.deepEqual(JSON.parse(res.body), {
@@ -96,7 +96,7 @@ describe("ホーム集計取得", () => {
     });
 
     // 仕様確認中：開発用のメモリ保存では、認証済みなら未登録のユーザーにもサンプルデータを返す
-    it("開発用データの Lambda で任意のユーザー ID がログインしたとき、サンプルのホームを返す", async () => {
+    it("開発用データの Lambda で任意のユーザー ID がログインしたとき、サンプルのホームを返すことを確認する", async () => {
       const res = await handler({
         requestContext: { authorizer: { jwt: { claims: { sub: "usr_unknown" } } } },
       } as unknown as GetHomeSummaryControllerInput);
@@ -106,7 +106,7 @@ describe("ホーム集計取得", () => {
   });
 
   describe("期間指定", () => {
-    it("期間を省略したとき week を返す", async () => {
+    it("期間を省略したとき、week を返すことを確認する", async () => {
       const body = await home();
       assert.equal(body.period, "week");
       assert.equal(body.period_start_date, "2026-12-28");
@@ -128,7 +128,7 @@ describe("ホーム集計取得", () => {
       ["start", "2026-12-30", "2026-12-30"],
     ];
     for (const [period, today, start] of ranges) {
-      it(`今日が ${today} で記録がなく ${period} を指定したとき、${start} から今日までの期間になる`, async () => {
+      it(`今日が ${today} で記録がなく ${period} を指定したとき、${start} から今日までの期間であることを確認する`, async () => {
         const body = await home(undefined, { period, today });
         assert.equal(body.period, period);
         assert.equal(body.period_start_date, start);
@@ -150,7 +150,7 @@ describe("ホーム集計取得", () => {
       ["今日より後の記録しかない", "2026-12-31", null, "2026-12-30"],
     ];
     for (const [name, me, partner, expected] of starts) {
-      it(`${name}とき、start は ${expected} から今日までの期間になる`, async () => {
+      it(`${name}とき、start は ${expected} から今日までの期間であることを確認する`, async () => {
         const body = await home((d) => {
           if (me) d.me.weights = [weight(me, 24)];
           if (partner) d.partner.weights = [weight(partner, 22)];
@@ -172,7 +172,7 @@ describe("ホーム集計取得", () => {
       ["配列", ["week"]],
     ];
     for (const [name, period] of invalid) {
-      it(`期間が${name}のとき 400 の INVALID_PERIOD を返す`, async () => {
+      it(`期間が${name}のとき、400 INVALID_PERIOD を返すことを確認する`, async () => {
         const res = await request(undefined, { period });
         assert.equal(res.status, 400);
         assert.equal(res.contentType, "application/json");
@@ -191,7 +191,7 @@ describe("ホーム集計取得", () => {
       ["month", "2026-12-31T15:00:00.000Z", "2027-01-01", "2027-01-01"],
     ];
     for (const [period, now, start, end] of times) {
-      it(`UTC で ${now} に ${period} を指定したとき、日本時間で ${start} から ${end} までの期間になる`, async () => {
+      it(`UTC で ${now} に ${period} を指定したとき、日本時間で ${start} から ${end} までの期間であることを確認する`, async () => {
         const body = await home(undefined, { period, now });
         assert.equal(body.period_start_date, start);
         assert.equal(body.period_end_date, end);
@@ -211,7 +211,7 @@ describe("ホーム集計取得", () => {
     ];
     for (const [period, start, end] of periods) {
       for (const [name, kind, expected] of offsets) {
-        it(`${period} で散歩が${name}のとき、期間内の距離は ${expected}km になる`, async () => {
+        it(`${period} で散歩が${name}のとき、期間内の距離は ${expected}km であることを確認する`, async () => {
           const time = kind === -1 ? new Date(Date.parse(start) - 1).toISOString()
             : kind === 0 ? start
             : kind === 1 ? end
@@ -242,7 +242,7 @@ describe("ホーム集計取得", () => {
       );
     });
     for (const [bmi, expected] of cases) {
-      it(`BMI が ${bmi} のとき体型ステージは ${expected} になる`, () => {
+      it(`BMI ${bmi} のとき、体型ステージ ${expected} であることを確認する`, () => {
         assert.equal(calculateBodyStage({ currentWeightKg: bmi, heightCm: 100, targetWeightKg: null }), expected);
       });
     }
@@ -257,7 +257,7 @@ describe("ホーム集計取得", () => {
       ["体重が未記録で目標体重が 0kg", null, 170, 0],
     ];
     for (const [name, currentWeightKg, heightCm, targetWeightKg] of invalid) {
-      it(`${name} のとき体型ステージは 5 になる`, () => {
+      it(`${name} のとき、体型ステージ 5 であることを確認する`, () => {
         assert.equal(calculateBodyStage({ currentWeightKg, heightCm, targetWeightKg }), 5);
       });
     }
@@ -271,7 +271,7 @@ describe("ホーム集計取得", () => {
       ["体重記録も目標体重もないとき", [], null, 5],
     ];
     for (const [name, logs, target, expected] of records) {
-      it(`${name}、ホームには自分とパートナーそれぞれの体型ステージ ${expected} を返す`, async () => {
+      it(`${name}、ホームには自分とパートナーそれぞれの体型ステージ ${expected} を返すことを確認する`, async () => {
         const body = await home((d) => {
           for (const p of [d.me, d.partner]) {
             p.user.heightCm = 200;
@@ -305,7 +305,7 @@ describe("ホーム集計取得", () => {
       ["終了日の翌日にも記録がある", [["2026-12-27", 24], ["2026-12-30", 23.5], ["2026-12-31", 20]], -0.5],
     ];
     for (const [name, logs, expected] of cases) {
-      it(`${name}とき、ふたりそれぞれの体重変化は ${expected === null ? "null" : `${expected}kg`} になる`, async () => {
+      it(`${name}とき、ふたりそれぞれの体重変化は ${expected === null ? "null" : `${expected}kg`} であることを確認する`, async () => {
         const body = await home((d) => {
           d.me.weights = logs.map(([date, kg]) => weight(date, kg));
           d.partner.weights = logs.map(([date, kg]) => weight(date, kg + 10));
@@ -321,7 +321,7 @@ describe("ホーム集計取得", () => {
       ["start", -3],
     ];
     for (const [period, expected] of byPeriod) {
-      it(`${period} を指定したとき、体重変化は ${expected}kg になる`, async () => {
+      it(`${period} を指定したとき、体重変化は ${expected}kg であることを確認する`, async () => {
         const body = await home((d) => {
           d.me.weights = [
             weight("2026-11-01", 26),
@@ -347,7 +347,7 @@ describe("ホーム集計取得", () => {
       ["40m の散歩を 3 回した", [40, 40, 40], 0.1],
     ];
     for (const [name, distances, expected] of cases) {
-      it(`${name}とき、期間内の距離は ${expected}km になる`, async () => {
+      it(`${name}とき、期間内の距離は ${expected}km であることを確認する`, async () => {
         const body = await home((d) => {
           d.me.walks = distances.map((m) => walk("2026-12-29", m));
           d.partner.walks = distances.map((m) => walk("2026-12-29", m));
@@ -357,7 +357,7 @@ describe("ホーム集計取得", () => {
       });
     }
 
-    it("リクエストで手動の距離を送ったとき、その値は加算されず実測の散歩距離だけになる", async () => {
+    it("リクエストで手動の距離を送ったとき、その値は加算されず実測の散歩距離だけであることを確認する", async () => {
       const body = await home((d) => {
         d.me.walks = [walk("2026-12-29", 1200)];
       }, {
@@ -390,11 +390,11 @@ describe("ホーム集計取得", () => {
     const label = (v: number | null, unit: string) => v === null ? "記録なし" : `${v}${unit}`;
     const result = (leader: string | undefined, diff?: number, unit?: string) =>
       leader === undefined ? "リード差を返さない"
-        : leader === "tie" ? "同点になる"
-        : `${leader === "me" ? "自分" : "パートナー"}が ${diff}${unit} のリードになる`;
+        : leader === "tie" ? "同点である"
+        : `${leader === "me" ? "自分" : "パートナー"}が ${diff}${unit} のリードである`;
 
     for (const [me, partner, expected] of weights) {
-      it(`自分の体重変化が${label(me, "kg")}、パートナーが${label(partner, "kg")}のとき、${result(expected?.leader, expected?.diff_kg, "kg")}`, async () => {
+      it(`自分の体重変化が${label(me, "kg")}、パートナーが${label(partner, "kg")}のとき、${result(expected?.leader, expected?.diff_kg, "kg")}ことを確認する`, async () => {
         const body = await home((d) => {
           if (me !== null) d.me.weights = [weight("2026-12-27", 24), weight("2026-12-30", 24 + me)];
           if (partner !== null) d.partner.weights = [weight("2026-12-27", 30), weight("2026-12-30", 30 + partner)];
@@ -414,7 +414,7 @@ describe("ホーム集計取得", () => {
       [1040, 960, { leader: "tie", diff_km: 0 }],
     ];
     for (const [me, partner, expected] of distances) {
-      it(`自分の散歩距離が${label(me, "m")}、パートナーが${label(partner, "m")}のとき、${result(expected.leader, expected.diff_km, "km")}`, async () => {
+      it(`自分の散歩距離が${label(me, "m")}、パートナーが${label(partner, "m")}のとき、${result(expected.leader, expected.diff_km, "km")}ことを確認する`, async () => {
         const body = await home((d) => {
           if (me !== null) d.me.walks = [walk("2026-12-30", me)];
           if (partner !== null) d.partner.walks = [walk("2026-12-30", partner)];
@@ -436,7 +436,7 @@ describe("ホーム集計取得", () => {
       ["終了日より後にだけ記録がある", [["2026-12-31", 24]], [null, null, null]],
     ];
     for (const [name, logs, expected] of cases) {
-      it(`${name}とき、体重グラフは開始時点からの差分になる`, async () => {
+      it(`${name}とき、体重グラフは開始時点からの差分であることを確認する`, async () => {
         const body = await home((d) => {
           d.me.weights = logs.map(([date, kg]) => weight(date, kg));
           d.partner.weights = [weight("2026-12-28", 30), weight("2026-12-30", 29.5)];
@@ -457,7 +457,7 @@ describe("ホーム集計取得", () => {
       ["期間の前後にだけ散歩した", [["2026-12-27", 1000], ["2026-12-31", 1000]], [0, 0, 0]],
     ];
     for (const [name, walks, expected] of distances) {
-      it(`${name}とき、距離グラフは期間開始からの累計距離になる`, async () => {
+      it(`${name}とき、距離グラフは期間開始からの累計距離であることを確認する`, async () => {
         const body = await home((d) => {
           d.me.walks = walks.map(([date, m]) => walk(date, m));
           d.partner.walks = [walk("2026-12-29", 2000)];
@@ -486,7 +486,7 @@ describe("ホーム集計取得", () => {
       [520100, 520.1, null],
     ];
     for (const [meters, km, next] of cases) {
-      it(`自分の累計距離が ${km}km のとき、次のチェックポイントは${next ? `${next.name}（残り ${next.remaining_km}km）` : "なし"}になる`, async () => {
+      it(`自分の累計距離が ${km}km のとき、次のチェックポイントは${next ? `${next.name}（残り ${next.remaining_km}km）` : "なし"}であることを確認する`, async () => {
         const body = await home((d) => { d.me.walks = [walk("2026-12-01", meters)]; });
         assert.equal(body.travel_challenge?.me_total_distance_km, km);
         assert.deepEqual(body.travel_challenge?.next_checkpoint, next);
@@ -494,7 +494,7 @@ describe("ホーム集計取得", () => {
     }
 
     for (const period of ["week", "month", "start"]) {
-      it(`${period} を指定したとき、旅チャレンジは期間を問わず全散歩の累計距離になる`, async () => {
+      it(`${period} を指定したとき、旅チャレンジは期間を問わず全散歩の累計距離であることを確認する`, async () => {
         const body = await home((d) => {
           d.me.weights = [weight("2026-12-29", 24)];
           d.me.walks = [walk("2026-10-01", 10000), walk("2026-12-01", 20000), walk("2026-12-30", 5000)];
@@ -521,7 +521,7 @@ describe("ホーム集計取得", () => {
       [3000, 3100, 3, 3.1, 0.1],
     ];
     for (const [me, partner, meKm, partnerKm, diff] of differences) {
-      it(`自分の記録が ${me === null ? "なし" : meKm + "km"}、パートナーの記録が ${partner === null ? "なし" : partnerKm + "km"}のとき、旅チャレンジの距離差は ${diff}km になる`, async () => {
+      it(`自分の記録が ${me === null ? "なし" : meKm + "km"}、パートナーの記録が ${partner === null ? "なし" : partnerKm + "km"}のとき、旅チャレンジの距離差は ${diff}km であることを確認する`, async () => {
         const body = await home((d) => {
           if (me !== null) d.me.walks = [walk("2026-12-30", me)];
           if (partner !== null) d.partner.walks = [walk("2026-12-30", partner)];
@@ -538,7 +538,7 @@ describe("ホーム集計取得", () => {
       ["world", "世界一周"],
     ] as const;
     for (const [id, name] of courses) {
-      it(`${name}を表示中にしたとき、ホームにはそのコースを返す`, async () => {
+      it(`${name}を表示中にしたとき、ホームにはそのコースを返すことを確認する`, async () => {
         const body = await home((d) => {
           assert.ok(d.challenge);
           d.challenge.courseId = id;
@@ -551,7 +551,7 @@ describe("ホーム集計取得", () => {
     }
 
     for (const [name, missing] of [["旅チャレンジがない", true], ["コースが非表示の", false]] as const) {
-      it(`${name}とき、ホームの旅チャレンジは null になる`, async () => {
+      it(`${name}とき、ホームの旅チャレンジは null であることを確認する`, async () => {
         const body = await home((d) => {
           assert.ok(d.challenge);
           if (missing) d.challenge = null;
@@ -561,7 +561,7 @@ describe("ホーム集計取得", () => {
       });
     }
 
-    it("チェックポイントが逆順で登録されているとき、最も近い未到達のチェックポイントを返す", async () => {
+    it("チェックポイントが逆順で登録されているとき、最も近い未到達のチェックポイントを返すことを確認する", async () => {
       const body = await home((d) => {
         assert.ok(d.challenge);
         d.challenge.checkpoints.reverse();
@@ -570,7 +570,7 @@ describe("ホーム集計取得", () => {
       assert.deepEqual(body.travel_challenge?.next_checkpoint, { name: "千葉", remaining_km: 80 });
     });
 
-    it("チェックポイントが 0 件のとき、累計距離を返し次のチェックポイントは null になる", async () => {
+    it("チェックポイントが 0 件のとき、累計距離を返し次のチェックポイントは null であることを確認する", async () => {
       const body = await home((d) => {
         assert.ok(d.challenge);
         d.challenge.checkpoints = [];
@@ -583,7 +583,7 @@ describe("ホーム集計取得", () => {
 
   describe("パートナー未連携時のホーム", () => {
     for (const period of ["week", "month", "start"]) {
-      it(`パートナーが未連携で ${period} を指定したとき、自分の記録だけを返しパートナー分は null になる`, async () => {
+      it(`パートナーが未連携で ${period} を指定したとき、自分の記録だけを返しパートナー分は null であることを確認する`, async () => {
         const res = await request((d) => {
           d.paired = false;
           d.me.user.pairId = null;
@@ -606,7 +606,7 @@ describe("ホーム集計取得", () => {
         assert.deepEqual([...new Set(res.reads)], ["usr_me"]);
       });
 
-      it(`パートナーが未連携で記録も 0 件のとき、${period} は自分の体重変化 null・距離 0km を返す`, async () => {
+      it(`パートナーが未連携で記録も 0 件のとき、${period} は自分の体重変化 null・距離 0km を返すことを確認する`, async () => {
         const body = await home((d) => {
           d.paired = false;
           d.me.user.pairId = null;
@@ -618,7 +618,7 @@ describe("ホーム集計取得", () => {
       });
     }
 
-    it("パートナーと連携済みでパートナーの記録が 0 件のとき、パートナーは null ではなく距離 0km で返る", async () => {
+    it("パートナーと連携済みでパートナーの記録が 0 件のとき、パートナーは null ではなく距離 0km で返ることを確認する", async () => {
       const body = await home();
       assert.ok(body.partner);
       assert.equal(body.partner.weight_change_kg, null);
@@ -639,7 +639,7 @@ describe("ホーム集計取得", () => {
       ["other", "#6B5A8E"],
     ];
     for (const [gender, color] of profiles) {
-      it(`性別が ${gender} でイメージカラーが ${color} のとき、ふたりのホームに選んだ色をそのまま返す`, async () => {
+      it(`性別が ${gender} でイメージカラーが ${color} のとき、ふたりのホームに選んだ色をそのまま返すことを確認する`, async () => {
         const body = await home((d) => {
           for (const p of [d.me, d.partner]) {
             p.user.gender = gender;
@@ -656,7 +656,7 @@ describe("ホーム集計取得", () => {
       });
     }
 
-    it("名前・性別・イメージカラーが未登録のとき、これらの項目を省いて返す", async () => {
+    it("名前・性別・イメージカラーが未登録のとき、これらの項目を省いて返すことを確認する", async () => {
       const body = await home((d) => {
         for (const p of [d.me, d.partner]) {
           delete p.user.name;
@@ -700,7 +700,7 @@ describe("ホーム集計取得", () => {
     for (const period of ["week", "month", "start"]) {
       for (const paired of [true, false]) {
         for (const recorded of [true, false]) {
-          it(`${period} でパートナーが${paired ? "連携済み" : "未連携"}、体重記録が${recorded ? "あり" : "なし"}のとき、体重・目標体重・身長・BMI を返さない`, async () => {
+          it(`${period} でパートナーが${paired ? "連携済み" : "未連携"}、体重記録が${recorded ? "あり" : "なし"}のとき、体重・目標体重・身長・BMI を返さないことを確認する`, async () => {
             const body = await home((d) => {
               d.paired = paired;
               if (!paired) d.me.user.pairId = null;
@@ -722,7 +722,7 @@ describe("ホーム集計取得", () => {
       }
     }
 
-    it("ホームのレスポンスに生体重や BMI を追加したとき、型エラーになる", () => {
+    it("ホームのレスポンスに生体重や BMI を追加したとき、型エラーになることを確認する", () => {
       type Member = HomeSummaryResponse["me"];
       const member: Member = { user_id: "usr_me", body_stage: 5, weight_change_kg: null, distance_km: 0 };
       // @ts-expect-error 生体重は返せない
