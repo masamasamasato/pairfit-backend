@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { requestSaveWeight } from "./helpers/weight";
+import { createWeightSeed, requestSaveWeight } from "./helpers/weight";
 
 describe("体重記録保存", () => {
   describe("認証", () => {
@@ -84,6 +84,43 @@ describe("体重記録保存", () => {
       const response = await requestSaveWeight(inputData6);
       assert.equal(response.status, expectedOutput6.status);
       assert.equal(response.body.code, expectedOutput6.code);
+    });
+
+    const inputData7 = {
+      userId: "usr_other",
+      body: { recorded_date: "2026-12-28", weight_kg: 70.5, user_id: "usr_me" }, // 本文の偽装 user_id は無視し JWT sub へ保存
+      seed: createWeightSeed({
+        mapWeightLogsByUserId: {
+          usr_me: [{ recordedDate: "2026-12-28", weightKg: 64.0 }],
+          usr_other: [],
+        },
+      }),
+    };
+    const expectedOutput7 = { status: 201, weightKg: 70.5, meWeightKg: 64.0 };
+    it("ケース7：別ユーザーの JWT で本文に他人の user_id を混ぜても、本人の記録だけ保存され他人の記録が上書きされないことを確認する", async () => {
+      const response = await requestSaveWeight(inputData7);
+      assert.equal(response.status, expectedOutput7.status);
+      assert.equal(response.body.weight_kg, expectedOutput7.weightKg);
+      const listMe = await response.repository.listWeightLogs({ userId: "usr_me" });
+      const listOther = await response.repository.listWeightLogs({ userId: "usr_other" });
+      assert.equal(listMe[0]?.weightKg, expectedOutput7.meWeightKg);
+      assert.equal(listOther[0]?.weightKg, expectedOutput7.weightKg);
+    });
+
+    const inputData8 = { rawBody: "not-json" };
+    const expectedOutput8 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース8：不正な JSON 本文のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestSaveWeight(inputData8);
+      assert.equal(response.status, expectedOutput8.status);
+      assert.equal(response.body.code, expectedOutput8.code);
+    });
+
+    const inputData9 = { body: { recorded_date: "2026-12-28", weight_kg: "64.2" } };
+    const expectedOutput9 = { status: 400, code: "INVALID_WEIGHT" };
+    it("ケース9：weight_kg が数値でないとき、400 INVALID_WEIGHT を返すことを確認する", async () => {
+      const response = await requestSaveWeight(inputData9);
+      assert.equal(response.status, expectedOutput9.status);
+      assert.equal(response.body.code, expectedOutput9.code);
     });
   });
 });
