@@ -7,6 +7,7 @@ import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, De
 import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
 import type { CreateWalkInput, CreateWalkOutput, DeleteWalkInput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
 import type { CreateSpotInput, CreateSpotOutput, DeleteSpotInput, ListSpotsInput, ListSpotsOutput, SpotOutput, UpdateSpotInput, UpdateSpotOutput } from "../services/spot/models";
+import type { CreatePresignedUploadInput, CreatePresignedUploadOutput } from "../services/media/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -606,4 +607,40 @@ export function toDeleteSpotServiceInput(event: DeleteSpotControllerInput): Dele
 
 export function toDeleteSpotControllerOutput(): DeleteSpotControllerOutput {
   return toNoContentResponse();
+}
+
+// メディアアップロード用URL発行
+export type CreatePresignedUploadControllerInput = ApiControllerInput;
+export type CreatePresignedUploadControllerOutput = JsonResponse;
+
+export function toCreatePresignedUploadServiceInput(
+  event: CreatePresignedUploadControllerInput,
+): CreatePresignedUploadInput {
+  const parsedBody = parseJsonBody(event.body);
+  if (!parsedBody) {
+    return {
+      userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+      isValidBody: false,
+    };
+  }
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    isValidBody: true,
+    mediaType: parsedBody.media_type,
+    contentType: parsedBody.content_type,
+    spotId: parsedBody.spot_id,
+  };
+}
+
+export function toCreatePresignedUploadControllerOutput(
+  upload: CreatePresignedUploadOutput,
+): CreatePresignedUploadControllerOutput {
+  const response: components["schemas"]["PresignedUpload"] = {
+    upload_url: upload.uploadUrl,
+    method: upload.method,
+    headers: upload.headers,
+    s3_key: upload.s3Key,
+    expires_in_sec: upload.expiresInSec,
+  };
+  return toCreatedJsonResponse(response);
 }

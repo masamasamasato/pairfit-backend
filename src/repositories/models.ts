@@ -194,3 +194,11 @@ export interface DeleteSpotByScopeInput {
   spotId: string;
 }
 export type DeleteSpotByScopeOutput = boolean;
+
+// 署名付きアップロードURL（MediaStorageRepository）の入出力
+export interface CreatePresignedUploadUrlInput {
+  s3Key: string;
+  contentType: string;
+  expiresInSec: number;
+}
+export type CreatePresignedUploadUrlOutput = string;

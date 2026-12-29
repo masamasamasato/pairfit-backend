@@ -205,3 +205,27 @@ export const MAX_SPOT_NAME_LENGTH = 40;
 export const MAX_SPOT_MEMO_LENGTH = 500;
 // スポットメディアのS3キー先頭文字列
 export const SPOT_S3_KEY_PREFIX = "spots/";
+
+// メディアアップロード用署名付きURL
+// 写真で許可する Content-Type 一覧
+export const SET_PHOTO_CONTENT_TYPES = new Set(["image/jpeg", "image/png", "image/heic"] as const);
+// 動画で許可する Content-Type 一覧
+export const SET_VIDEO_CONTENT_TYPES = new Set(["video/mp4", "video/quicktime"] as const);
+// Content-Type ごとのファイル拡張子
+export const MAP_EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/heic": ".heic",
+  "video/mp4": ".mp4",
+  "video/quicktime": ".mov",
+};
+// インメモリ実装で返す S3 署名付きPUT URL の仮ベースURL
+export const DEFAULT_UPLOAD_BASE_URL = "https://pairfit-media.s3.ap-northeast-1.amazonaws.com";
+// 新規スポット時に S3 キーへ入れる仮セグメント名
+export const UNASSIGNED_SPOT_SEGMENT = "temp";
+// spot_id に許可する安全な文字パターン（パストラバーサル防止）
+export const SAFE_SPOT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+// アップロードに使う HTTP メソッド
+export const PRESIGNED_UPLOAD_METHOD = "PUT";
+// アップロード時に必須の Content-Type ヘッダ名
+export const PRESIGNED_CONTENT_TYPE_HEADER = "Content-Type";
