@@ -42,28 +42,28 @@ export async function getHomeSummaryFlow(
   const partner = await repository.findPartner({ userId });
 
   // 4. 自分とパートナーの体重記録・散歩記録を取得する
-  const meWeights = await repository.listWeightLogs({ userId: me.userId });
-  const meWalks = await repository.listWalkSessions({ userId: me.userId });
-  const partnerWeights = partner ? await repository.listWeightLogs({ userId: partner.userId }) : null;
-  const partnerWalks = partner ? await repository.listWalkSessions({ userId: partner.userId }) : null;
+  const listMeWeightLogs = await repository.listWeightLogs({ userId: me.userId });
+  const listMeWalkSessions = await repository.listWalkSessions({ userId: me.userId });
+  const listPartnerWeightLogs = partner ? await repository.listWeightLogs({ userId: partner.userId }) : null;
+  const listPartnerWalkSessions = partner ? await repository.listWalkSessions({ userId: partner.userId }) : null;
 
   // 5. 期間（先週比・先月比・スタート比）の開始日と終了日を決める
   const range = resolvePeriodRange({
     period,
     today,
-    firstRecordDates: [meWeights[0]?.recordedDate ?? null, partnerWeights?.[0]?.recordedDate ?? null],
+    listFirstRecordDates: [listMeWeightLogs[0]?.recordedDate ?? null, listPartnerWeightLogs?.[0]?.recordedDate ?? null],
   });
 
   // 6. 自分の体型ステージ（1〜10）、体重変化、散歩距離を求める
   const myData: HomeMember = toHomeMember({
     user: me,
     bodyStage: calculateBodyStage({
-      currentWeightKg: latestWeight({ logs: meWeights }),
+      currentWeightKg: latestWeight({ listWeightLogs: listMeWeightLogs }),
       heightCm: me.heightCm,
       targetWeightKg: me.targetWeightKg,
     }),
-    weightChangeKg: weightChangeInPeriod({ logs: meWeights, range }),
-    distanceKm: distanceInPeriodKm({ walks: meWalks, range }),
+    weightChangeKg: weightChangeInPeriod({ listWeightLogs: listMeWeightLogs, range }),
+    distanceKm: distanceInPeriodKm({ listWalkSessions: listMeWalkSessions, range }),
   });
 
   // 7. パートナーがいれば、同じ情報を求める
@@ -71,12 +71,12 @@ export async function getHomeSummaryFlow(
     ? toHomeMember({
         user: partner,
         bodyStage: calculateBodyStage({
-          currentWeightKg: latestWeight({ logs: partnerWeights ?? [] }),
+          currentWeightKg: latestWeight({ listWeightLogs: listPartnerWeightLogs ?? [] }),
           heightCm: partner.heightCm,
           targetWeightKg: partner.targetWeightKg,
         }),
-        weightChangeKg: weightChangeInPeriod({ logs: partnerWeights ?? [], range }),
-        distanceKm: distanceInPeriodKm({ walks: partnerWalks ?? [], range }),
+        weightChangeKg: weightChangeInPeriod({ listWeightLogs: listPartnerWeightLogs ?? [], range }),
+        distanceKm: distanceInPeriodKm({ listWalkSessions: listPartnerWalkSessions ?? [], range }),
       })
     : null;
 
@@ -85,14 +85,14 @@ export async function getHomeSummaryFlow(
   const distance = distanceLead({ meKm: myData.distanceKm, partnerKm: partnerData?.distanceKm ?? null });
 
   // 9. グラフ用の系列（体重変化の差分、距離の累計）を作る
-  const weightSeries = buildWeightSeries({ meLogs: meWeights, partnerLogs: partnerWeights, range });
-  const distanceSeries = buildDistanceSeries({ meWalks, partnerWalks, range });
+  const listWeightSeries = buildWeightSeries({ listMeWeightLogs, listPartnerWeightLogs, range });
+  const listDistanceSeries = buildDistanceSeries({ listMeWalkSessions, listPartnerWalkSessions, range });
 
   // 10. ホームのミニマップに表示中の旅チャレンジ概要を作る
   const challenge = me.pairId != null
     ? await repository.findDisplayedTravelChallenge({ pairId: me.pairId })
     : null;
-  const travelChallenge = buildHomeTravelChallenge({ challenge, meWalks, partnerWalks });
+  const travelChallenge = buildHomeTravelChallenge({ challenge, listMeWalkSessions, listPartnerWalkSessions });
 
   // 11. ホーム用のデータを返す。生体重・BMI は含めない
   return toGetHomeSummaryFlowOutput({
@@ -102,8 +102,8 @@ export async function getHomeSummaryFlow(
     partner: partnerData,
     weight,
     distance,
-    weightSeries,
-    distanceSeries,
+    listWeightSeries,
+    listDistanceSeries,
     travelChallenge,
   });
 }

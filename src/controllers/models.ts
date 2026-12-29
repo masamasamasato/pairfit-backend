@@ -1,5 +1,5 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
-import { ERRORS, ServiceError, type ErrorCode } from "../errors/errorDefinitions";
+import { MAP_ERROR_BY_CODE, ServiceError, type ErrorCode } from "../errors/errorDefinitions";
 import type { components } from "../generated/api-types";
 import type { GetHomeSummaryInput, GetHomeSummaryOutput, HomeMember, WithoutPrivateBodyData } from "../services/home/models";
 
@@ -35,7 +35,6 @@ export function toGetHomeSummaryServiceInput(event: GetHomeSummaryControllerInpu
 }
 
 export function toGetHomeSummaryControllerOutput(summary: GetHomeSummaryOutput): GetHomeSummaryControllerOutput {
-  const challenge = summary.travelChallenge;
   const response: HomeSummaryResponse = {
     period: summary.period,
     period_start_date: summary.periodStartDate,
@@ -43,33 +42,17 @@ export function toGetHomeSummaryControllerOutput(summary: GetHomeSummaryOutput):
     me: toHomeMemberResponse(summary.me),
     partner: summary.partner ? toHomeMemberResponse(summary.partner) : null,
     lead: {},
-    weight_series: summary.weightSeries.map((p) => ({
+    weight_series: summary.listWeightSeries.map((p) => ({
       date: p.date,
       me_change_kg: p.meChangeKg,
       partner_change_kg: p.partnerChangeKg,
     })),
-    distance_series: summary.distanceSeries.map((p) => ({
+    distance_series: summary.listDistanceSeries.map((p) => ({
       date: p.date,
       me_distance_km: p.meDistanceKm,
       partner_distance_km: p.partnerDistanceKm,
     })),
-    travel_challenge: challenge
-      ? {
-          course_id: challenge.courseId,
-          course_name: challenge.courseName,
-          displayed: challenge.displayed,
-          total_distance_km: challenge.totalDistanceKm,
-          me_total_distance_km: challenge.meTotalDistanceKm,
-          partner_total_distance_km: challenge.partnerTotalDistanceKm,
-          distance_diff_km: challenge.distanceDiffKm,
-          next_checkpoint: challenge.nextCheckpoint
-            ? {
-                name: challenge.nextCheckpoint.name,
-                remaining_km: challenge.nextCheckpoint.remainingKm,
-              }
-            : null,
-        }
-      : null,
+    travel_challenge: toTravelChallengeResponse(summary.travelChallenge),
   };
   if (summary.lead.weight) {
     response.lead.weight = { leader: summary.lead.weight.leader, diff_kg: summary.lead.weight.diffKg };
@@ -82,6 +65,27 @@ export function toGetHomeSummaryControllerOutput(summary: GetHomeSummaryOutput):
     headers: { "content-type": "application/json" },
     body: JSON.stringify(response),
   };
+}
+
+function toTravelChallengeResponse(challenge: GetHomeSummaryOutput["travelChallenge"]): HomeSummaryResponse["travel_challenge"] {
+  if (!challenge) return null;
+  const travelChallenge: NonNullable<HomeSummaryResponse["travel_challenge"]> = {
+    course_id: challenge.courseId,
+    course_name: challenge.courseName,
+    displayed: challenge.displayed,
+    total_distance_km: challenge.totalDistanceKm,
+    me_total_distance_km: challenge.meTotalDistanceKm,
+    partner_total_distance_km: challenge.partnerTotalDistanceKm,
+    distance_diff_km: challenge.distanceDiffKm,
+    next_checkpoint: null,
+  };
+  if (challenge.nextCheckpoint) {
+    travelChallenge.next_checkpoint = {
+      name: challenge.nextCheckpoint.name,
+      remaining_km: challenge.nextCheckpoint.remainingKm,
+    };
+  }
+  return travelChallenge;
 }
 
 function toHomeMemberResponse(m: HomeMember): HomeMemberResponse {
@@ -109,7 +113,7 @@ export function toErrorResponse({ error }: ToErrorResponseInput): ToErrorRespons
   } else {
     console.error("想定外のエラーが発生しました。", error);
   }
-  const { status, message } = ERRORS[code];
+  const { status, message } = MAP_ERROR_BY_CODE[code];
   return {
     statusCode: status,
     headers: { "content-type": "application/json" },

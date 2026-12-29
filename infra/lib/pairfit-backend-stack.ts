@@ -11,7 +11,7 @@ import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { Construct } from "constructs";
-import { routes } from "../../src/routes";
+import { listRoutes } from "../../src/routes";
 
 const ROOT = path.join(__dirname, "..", "..");
 
@@ -81,7 +81,7 @@ export class PairfitBackendStack extends cdk.Stack {
       partitionKey: str("pair_id"),
       sortKey: str("course_id"),
     });
-    const tables = [users, pairs, weightLogs, walkSessions, spots, travelChallenges];
+    const listTables = [users, pairs, weightLogs, walkSessions, spots, travelChallenges];
 
     // ストレージ: スポット写真・動画の原本を置くプライベート S3 バケット
     const mediaBucket = new s3.Bucket(this, "MediaBucket", {
@@ -132,7 +132,7 @@ export class PairfitBackendStack extends cdk.Stack {
     });
 
     // API ごとに Lambda とルートを作る
-    for (const route of routes) {
+    for (const route of listRoutes) {
       // ID は Handler のファイル名から作る（例：homeSummary.ts → HomeSummaryFunction）
       const fileName = path.basename(route.handler.file, ".ts");
       const resourceName = fileName.charAt(0).toUpperCase() + fileName.slice(1);
@@ -160,7 +160,7 @@ export class PairfitBackendStack extends cdk.Stack {
           forceDockerBundling: false,
         },
       });
-      for (const table of tables) {
+      for (const table of listTables) {
         table.grantReadWriteData(fn);
       }
       mediaBucket.grantReadWrite(fn);

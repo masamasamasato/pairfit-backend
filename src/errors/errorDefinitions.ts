@@ -1,5 +1,5 @@
 // API が返すエラーの一覧。Service 層は throw new ServiceError("PROFILE_NOT_FOUND") のように投げる。
-export const ERRORS = {
+export const MAP_ERROR_BY_CODE = {
   // 共通エラー
   INVALID_REQUEST: { status: 400, message: "入力内容を確認してください。" },
   INVALID_PERIOD: { status: 400, message: "period は week、month、start のいずれかを指定してください。" },
@@ -22,11 +22,11 @@ export const ERRORS = {
   COURSE_NOT_FOUND: { status: 404, message: "指定したコースが見つかりません。" },
 } as const;
 
-export type ErrorCode = keyof typeof ERRORS;
+export type ErrorCode = keyof typeof MAP_ERROR_BY_CODE;
 
 export class ServiceError extends Error {
   constructor(public readonly code: ErrorCode) {
-    super(ERRORS[code].message);
+    super(MAP_ERROR_BY_CODE[code].message);
     this.name = "ServiceError";
   }
 }

@@ -33,8 +33,8 @@ export interface GetHomeSummaryOutput extends WithoutPrivateBodyData {
     weight?: NonNullable<WeightLeadOutput>;
     distance?: NonNullable<DistanceLeadOutput>;
   };
-  weightSeries: WeightSeriesPoint[];
-  distanceSeries: DistanceSeriesPoint[];
+  listWeightSeries: WeightSeriesPoint[];
+  listDistanceSeries: DistanceSeriesPoint[];
   travelChallenge: HomeTravelChallenge | null;
 }
 
@@ -81,8 +81,8 @@ export function toGetHomeSummaryFlowOutput({ range, weight, distance, ...data }:
     me: data.me,
     partner: data.partner,
     lead,
-    weightSeries: data.weightSeries,
-    distanceSeries: data.distanceSeries,
+    listWeightSeries: data.listWeightSeries,
+    listDistanceSeries: data.listDistanceSeries,
     travelChallenge: data.travelChallenge,
   };
 }

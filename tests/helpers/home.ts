@@ -11,13 +11,13 @@ import { HomeSummaryService } from "../../src/services/home/homeSummaryService";
 
 interface Person {
   user: UserRecord;
-  weights: WeightLogRecord[];
-  walks: WalkSessionRecord[];
+  listWeightLogs: WeightLogRecord[];
+  listWalkSessions: WalkSessionRecord[];
 }
 export interface HomeData {
   me: Person;
   partner: Person;
-  others: Person[];
+  listOtherPeople: Person[];
   registered: boolean;
   paired: boolean;
   challenge: TravelChallengeRecord | null;
@@ -43,15 +43,15 @@ export function initialData(): HomeData {
   return {
     me: {
       user: { userId: "usr_me", name: "あなた", gender: "male", colorCode: "#3A668C", heightCm: 100, targetWeightKg: null, pairId: "pair_01" },
-      weights: [],
-      walks: [],
+      listWeightLogs: [],
+      listWalkSessions: [],
     },
     partner: {
       user: { userId: "usr_partner", name: "パートナー", gender: "female", colorCode: "#C25934", heightCm: 100, targetWeightKg: null, pairId: "pair_01" },
-      weights: [],
-      walks: [],
+      listWeightLogs: [],
+      listWalkSessions: [],
     },
-    others: [],
+    listOtherPeople: [],
     registered: true,
     paired: true,
     challenge: {
@@ -71,29 +71,29 @@ export function initialData(): HomeData {
 export async function request(setup: (d: HomeData) => void = () => {}, options: RequestOptions = {}) {
   const d = initialData();
   setup(d);
-  const people = [d.me, d.partner, ...d.others];
-  const reads: string[] = [];
+  const listPeople = [d.me, d.partner, ...d.listOtherPeople];
+  const listReadUserIds: string[] = [];
   const person = (userId: string): Person => {
-    reads.push(userId);
-    const found = people.find((p) => p.user.userId === userId);
+    listReadUserIds.push(userId);
+    const found = listPeople.find((p) => p.user.userId === userId);
     assert.ok(found, `存在しない利用者の記録を取得した: ${userId}`);
     return found;
   };
   const repository: HomeRepository = {
     async findUser({ userId }) {
-      reads.push(userId);
+      listReadUserIds.push(userId);
       if (d.failure) throw d.failure.error;
-      return d.registered ? people.find((p) => p.user.userId === userId)?.user ?? null : null;
+      return d.registered ? listPeople.find((p) => p.user.userId === userId)?.user ?? null : null;
     },
     async findPartner({ userId }) {
       if (!d.paired) return null;
-      const user = people.find((p) => p.user.userId === userId)?.user;
-      return user?.pairId == null ? null : people.find((p) => p.user.userId !== userId && p.user.pairId === user.pairId)?.user ?? null;
+      const user = listPeople.find((p) => p.user.userId === userId)?.user;
+      return user?.pairId == null ? null : listPeople.find((p) => p.user.userId !== userId && p.user.pairId === user.pairId)?.user ?? null;
     },
-    async listWeightLogs({ userId }) { return person(userId).weights; },
-    async listWalkSessions({ userId }) { return person(userId).walks; },
+    async listWeightLogs({ userId }) { return person(userId).listWeightLogs; },
+    async listWalkSessions({ userId }) { return person(userId).listWalkSessions; },
     async findDisplayedTravelChallenge({ pairId }) {
-      reads.push(pairId);
+      listReadUserIds.push(pairId);
       return d.challenge;
     },
   };
@@ -110,7 +110,7 @@ export async function request(setup: (d: HomeData) => void = () => {}, options: 
       status: res.statusCode,
       contentType: res.headers["content-type"],
       body: JSON.parse(res.body) as Home,
-      reads,
+      listReadUserIds,
     };
   } finally {
     if (options.now) mock.timers.reset();

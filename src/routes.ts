@@ -14,7 +14,7 @@ export interface ApiRoute {
   readonly authRequired: boolean;
 }
 
-export const routes = [
+export const listRoutes = [
   {
     method: "GET",
     path: "/v1/home/summary",

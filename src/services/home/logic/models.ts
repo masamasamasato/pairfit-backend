@@ -61,17 +61,17 @@ export type TodayInJstOutput = string;
 export interface ResolvePeriodRangeInput {
   period: Period;
   today: string;
-  firstRecordDates: (string | null)[];
+  listFirstRecordDates: (string | null)[];
 }
 export type ResolvePeriodRangeOutput = DateRange;
 
-export interface LatestWeightInput { logs: WeightLogRecord[] }
+export interface LatestWeightInput { listWeightLogs: WeightLogRecord[] }
 export type LatestWeightOutput = number | null;
 
-export interface WeightChangeInPeriodInput { logs: WeightLogRecord[]; range: DateRange }
+export interface WeightChangeInPeriodInput { listWeightLogs: WeightLogRecord[]; range: DateRange }
 export type WeightChangeInPeriodOutput = number | null;
 
-export interface DistanceInPeriodKmInput { walks: WalkSessionRecord[]; range: DateRange }
+export interface DistanceInPeriodKmInput { listWalkSessions: WalkSessionRecord[]; range: DateRange }
 export type DistanceInPeriodKmOutput = number;
 
 export interface WeightLeadInput { meChange: number | null; partnerChange: number | null }
@@ -81,15 +81,15 @@ export interface DistanceLeadInput { meKm: number; partnerKm: number | null }
 export type DistanceLeadOutput = ({ leader: Leader; diffKm: number } & WithoutPrivateBodyData) | null;
 
 export interface BuildWeightSeriesInput {
-  meLogs: WeightLogRecord[];
-  partnerLogs: WeightLogRecord[] | null;
+  listMeWeightLogs: WeightLogRecord[];
+  listPartnerWeightLogs: WeightLogRecord[] | null;
   range: DateRange;
 }
 export type BuildWeightSeriesOutput = WeightSeriesPoint[];
 
 export interface BuildDistanceSeriesInput {
-  meWalks: WalkSessionRecord[];
-  partnerWalks: WalkSessionRecord[] | null;
+  listMeWalkSessions: WalkSessionRecord[];
+  listPartnerWalkSessions: WalkSessionRecord[] | null;
   range: DateRange;
 }
 export type BuildDistanceSeriesOutput = DistanceSeriesPoint[];
@@ -97,7 +97,7 @@ export type BuildDistanceSeriesOutput = DistanceSeriesPoint[];
 // 旅チャレンジ
 export interface BuildHomeTravelChallengeInput {
   challenge: TravelChallengeRecord | null;
-  meWalks: WalkSessionRecord[];
-  partnerWalks: WalkSessionRecord[] | null;
+  listMeWalkSessions: WalkSessionRecord[];
+  listPartnerWalkSessions: WalkSessionRecord[] | null;
 }
 export type BuildHomeTravelChallengeOutput = HomeTravelChallenge | null;

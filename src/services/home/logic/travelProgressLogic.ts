@@ -2,11 +2,11 @@ import { round1 } from "./periodDiffLogic";
 import type { BuildHomeTravelChallengeInput, BuildHomeTravelChallengeOutput } from "./models";
 
 /** ホームのミニマップに出す旅チャレンジ概要。実測の散歩距離だけで進捗を求める */
-export function buildHomeTravelChallenge({ challenge, meWalks, partnerWalks }: BuildHomeTravelChallengeInput): BuildHomeTravelChallengeOutput {
+export function buildHomeTravelChallenge({ challenge, listMeWalkSessions, listPartnerWalkSessions }: BuildHomeTravelChallengeInput): BuildHomeTravelChallengeOutput {
   if (!challenge?.displayed) return null;
-  const meTotal = round1(meWalks.reduce((sum, w) => sum + w.distanceM, 0) / 1000);
-  const partnerTotal = partnerWalks
-    ? round1(partnerWalks.reduce((sum, w) => sum + w.distanceM, 0) / 1000)
+  const meTotal = round1(listMeWalkSessions.reduce((sum, w) => sum + w.distanceM, 0) / 1000);
+  const partnerTotal = listPartnerWalkSessions
+    ? round1(listPartnerWalkSessions.reduce((sum, w) => sum + w.distanceM, 0) / 1000)
     : null;
   const next = [...challenge.checkpoints]
     .sort((a, b) => a.distanceKm - b.distanceKm)

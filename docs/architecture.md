@@ -53,10 +53,10 @@ HTTP リクエストから Service の入力を作る変換は、Controller 層�
 <details>
 <summary>エラー設計と追加手順</summary>
 
-- `ERRORS` のキーがレスポンスの `code` になる。Service 層は `throw new ServiceError("PROFILE_NOT_FOUND");` のように投げる
+- `MAP_ERROR_BY_CODE` のキーがレスポンスの `code` になる。Service 層は `throw new ServiceError("PROFILE_NOT_FOUND");` のように投げる
 - Controller は入力をそのまま渡し、検証は Flow の最初のステップで行う
 - Controller は `toErrorResponse` で HTTP レスポンスにする。`ServiceError` 以外の例外（DB 障害を含む）は 500 を返し、詳細はログにだけ出す
-- エラーを追加するときは、先に pairfit-swagger の OpenAPI に追加し、`bash scripts/sync-openapi.sh` で同期する。その後、`ERRORS` に同じコード・`status`・`message` を追加し、`tests/common.test.ts` の期待値も更新する
+- エラーを追加するときは、先に pairfit-swagger の OpenAPI に追加し、`bash scripts/sync-openapi.sh` で同期する。その後、`MAP_ERROR_BY_CODE` に同じコード・`status`・`message` を追加し、`tests/common.test.ts` の期待値も更新する
 
 </details>
 
@@ -76,6 +76,24 @@ HTTP リクエストから Service の入力を作る変換は、Controller 層�
 - `controller` は `クラス名.メソッド名`、`handler.file` はリポジトリのルートからの相対パス、`handler.exportName` は Lambda が呼び出すエクスポート名とする
 - CDK の ID は Handler のファイル名から作る（例：`homeSummary.ts` → `HomeSummaryFunction`、`HomeSummaryIntegration`）。API ごとに Handler ファイルを分け、デプロイ後はファイル名を変更しない
 - `tests/common.test.ts` で、各ルートが OpenAPI と一致すること、指定した Handler と Controller メソッドが実在することを検証する
+
+</details>
+
+## コーディング規約
+
+- 分岐の結果が決まった時点で return し、if や三項演算子の入れ子をなくす
+- 配列の変数・プロパティ・引数は `list`、Map や連想配列は `map` で始め、Map の名前にキーを含める
+- Logic と Flow で配列から繰り返し検索するときは、先に `Map` を作り、キーで取り出す
+
+<details>
+<summary>コーディング規約の例と例外</summary>
+
+- 早期リターンの例：`if (!challenge) return null;` で終えてから、残りの処理を書く
+- 命名の例：`listWeightLogs`、`listWalkSessions`、`mapWeightByDate`、`mapDistanceByUserId`
+- 大文字の定数にも同じ接頭辞を付ける（例：`LIST_BMI_LOWER_BOUNDS`、`MAP_ERROR_BY_CODE`）。Set は `set` で始める
+- 単体のオブジェクトと数値には接頭辞を付けない。変換関数の `toXxx` など、関数名は既存のルールに従う
+- OpenAPI の項目名、生成した型、DB の項目、CDK などの外部ライブラリが定めるプロパティ名は変えない
+- 検索が1回だけで済む場合は、配列のまま `find` や `filter` を使う
 
 </details>
 

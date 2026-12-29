@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import { describe, it } from "node:test";
-import { ERRORS, ServiceError, type ErrorCode } from "../src/errors/errorDefinitions";
+import { MAP_ERROR_BY_CODE, ServiceError, type ErrorCode } from "../src/errors/errorDefinitions";
 import { request } from "./helpers/home";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
-import { routes, type ApiRoute } from "../src/routes";
+import { listRoutes, type ApiRoute } from "../src/routes";
 
 describe("共通仕様", () => {
-  const expected: Record<ErrorCode, { status: number; message: string }> = {
+  const mapExpectedErrorByCode: Record<ErrorCode, { status: number; message: string }> = {
     INVALID_REQUEST: { status: 400, message: "入力内容を確認してください。" },
     INVALID_PERIOD: { status: 400, message: "period は week、month、start のいずれかを指定してください。" },
     UNAUTHORIZED: { status: 401, message: "認証情報がありません。再度ログインしてください。" },
@@ -30,8 +30,8 @@ describe("共通仕様", () => {
   };
 
   describe("エラーレスポンス", () => {
-    for (const code of Object.keys(expected) as ErrorCode[]) {
-      const { status, message } = expected[code];
+    for (const code of Object.keys(mapExpectedErrorByCode) as ErrorCode[]) {
+      const { status, message } = mapExpectedErrorByCode[code];
       it(`${code} が発生したとき、${status} と「${message}」を返すことを確認する`, async () => {
         const res = await request((d) => { d.failure = { error: new ServiceError(code) }; });
         assert.equal(res.status, status);
@@ -41,18 +41,18 @@ describe("共通仕様", () => {
     }
 
     it("エラーの種類を一覧にしたとき、定義済みの 17 種類だけであることを確認する", () => {
-      assert.deepEqual(Object.keys(ERRORS).sort(), Object.keys(expected).sort());
-      assert.equal(Object.keys(expected).length, 17);
+      assert.deepEqual(Object.keys(MAP_ERROR_BY_CODE).sort(), Object.keys(mapExpectedErrorByCode).sort());
+      assert.equal(Object.keys(mapExpectedErrorByCode).length, 17);
     });
 
-    const unexpected: [string, unknown][] = [
+    const listUnexpectedErrors: [string, unknown][] = [
       ["データベースの障害", new Error("内部のデータベース接続エラー")],
       ["文字列の例外", "内部のデータベース接続エラー"],
       ["null の例外", null],
       ["エラーコードを持つだけのオブジェクト", { code: "PROFILE_NOT_FOUND", message: "内部のデータベース接続エラー" }],
       ["定義済みエラーと同じ名前の通常の例外", Object.assign(new Error("内部のデータベース接続エラー"), { name: "ServiceError", code: "PROFILE_NOT_FOUND" })],
     ];
-    for (const [name, error] of unexpected) {
+    for (const [name, error] of listUnexpectedErrors) {
       // 仕様確認中：OpenAPI のホーム集計に 500 の定義がない
       it(`${name}が発生したとき、500 を返し内部の詳細はログにだけ出すことを確認する`, async (t) => {
         const log = t.mock.method(console, "error", () => {});
@@ -70,16 +70,16 @@ describe("共通仕様", () => {
 
     describe("OpenAPI との一致", () => {
       const yaml = readFileSync(resolve(__dirname, "../openapi/openapi.yaml"), "utf8");
-      const examples = [...yaml.matchAll(/^\s*code:\s*["']?([A-Z][A-Z0-9_]*)["']?\s*\r?\n\s*message:\s*(.+?)\s*$/gm)];
+      const listErrorExamples = [...yaml.matchAll(/^\s*code:\s*["']?([A-Z][A-Z0-9_]*)["']?\s*\r?\n\s*message:\s*(.+?)\s*$/gm)];
 
       it("OpenAPI のエラー例を読み込んだとき、13 件すべてを取得できることを確認する", () => {
-        assert.equal(examples.length, 13);
+        assert.equal(listErrorExamples.length, 13);
       });
-      for (const example of examples) {
+      for (const example of listErrorExamples) {
         const code = example[1] as ErrorCode;
         const message = example[2]!.replace(/^["']|["']$/g, "");
         it(`OpenAPI に ${code} のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する`, async () => {
-          const defined = Object.hasOwn(ERRORS, code);
+          const defined = Object.hasOwn(MAP_ERROR_BY_CODE, code);
           assert.ok(defined, `エラー定義にない code: ${code}`);
           const res = await request((d) => { d.failure = { error: new ServiceError(code) }; });
           assert.deepEqual(res.body, { code, message });
@@ -103,7 +103,7 @@ describe("共通仕様", () => {
   const cdkRequire = createRequire(require.resolve("aws-cdk-lib"));
   const yaml = cdkRequire("yaml") as { parse(text: string): OpenApiDocument };
   const openapi = yaml.parse(readFileSync(resolve(root, "openapi/openapi.yaml"), "utf8"));
-  const allRoutes: readonly ApiRoute[] = routes;
+  const listAllRoutes: readonly ApiRoute[] = listRoutes;
 
   async function controllerExists(controller: string): Promise<boolean> {
     const [className, method] = controller.split(".");
@@ -117,17 +117,17 @@ describe("共通仕様", () => {
 
   describe("ルーティングと OpenAPI の一致", () => {
     it("API の一覧を公開するとき、ホーム集計取得が含まれ、URL・API 名・Lambda の入口が重複しないことを確認する", () => {
-      const urls = allRoutes.map((route) => `${route.method} ${route.path}`);
-      const ids = allRoutes.map((route) => route.operationId);
+      const listUrls = listAllRoutes.map((route) => `${route.method} ${route.path}`);
+      const listOperationIds = listAllRoutes.map((route) => route.operationId);
       // CDK のリソース ID は Handler のファイル名から作る
-      const files = allRoutes.map((route) => basename(route.handler.file, ".ts"));
-      assert.ok(urls.includes("GET /v1/home/summary"));
-      assert.equal(new Set(urls).size, urls.length);
-      assert.equal(new Set(ids).size, ids.length);
-      assert.equal(new Set(files).size, files.length);
+      const listFiles = listAllRoutes.map((route) => basename(route.handler.file, ".ts"));
+      assert.ok(listUrls.includes("GET /v1/home/summary"));
+      assert.equal(new Set(listUrls).size, listUrls.length);
+      assert.equal(new Set(listOperationIds).size, listOperationIds.length);
+      assert.equal(new Set(listFiles).size, listFiles.length);
     });
 
-    for (const route of allRoutes) {
+    for (const route of listAllRoutes) {
       it(`${route.method} ${route.path} を公開したとき、API 名・日本語名・認証要否が OpenAPI と一致することを確認する`, () => {
         const operation = openapi.paths[route.path]?.[route.method.toLowerCase()];
         assert.ok(operation, `OpenAPI に API がない: ${route.method} ${route.path}`);
