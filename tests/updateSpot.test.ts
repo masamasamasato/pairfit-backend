@@ -59,5 +59,20 @@ describe("スポット更新", () => {
       assert.equal(response.status, expectedOutput3.status);
       assert.equal(response.body.code, expectedOutput3.code);
     });
+
+    const inputData4 = { spotId: "spot_new", body: { photo_s3_keys: ["spots/pair_01/%2e%2e/pair_02/spot_other/photo.jpg"] } }; // エンコード遡行
+    const expectedOutput4 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース4：S3 キーに %2e%2e を含むとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData4);
+      assert.equal(response.status, expectedOutput4.status);
+      assert.equal(response.body.code, expectedOutput4.code);
+    });
+
+    const inputData5 = { spotId: "spot_new", body: { name: "🌸".repeat(21) } }; // 絵文字21文字（コードポイント40以内）
+    const expectedOutput5 = { status: 200 };
+    it("ケース5：絵文字21文字のスポット名で更新したとき、200 で成功することを確認する", async () => {
+      const response = await requestUpdateSpot(inputData5);
+      assert.equal(response.status, expectedOutput5.status);
+    });
   });
 });
