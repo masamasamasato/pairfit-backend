@@ -1,21 +1,21 @@
 import type { HomeSummaryService } from "../services/home/homeSummaryService";
 import {
   toErrorResponse,
-  toGetHomeSummaryControllerOutput,
-  toGetHomeSummaryServiceInput,
-  type GetHomeSummaryControllerInput,
-  type GetHomeSummaryControllerOutput,
+  toHomeControllerOutput,
+  toHomeServiceInput,
+  type HomeControllerInput,
+  type HomeControllerOutput,
 } from "./models";
 
 export class HomeSummaryController {
   constructor(private readonly service: HomeSummaryService) {}
 
   async getHomeSummary(
-    input: GetHomeSummaryControllerInput,
-  ): Promise<GetHomeSummaryControllerOutput> {
+    homeEvent: HomeControllerInput,
+  ): Promise<HomeControllerOutput> {
     try {
-      const summary = await this.service.getHomeSummary(toGetHomeSummaryServiceInput(input));
-      return toGetHomeSummaryControllerOutput(summary);
+      const summary = await this.service.getHomeSummary(toHomeServiceInput(homeEvent));
+      return toHomeControllerOutput(summary);
     } catch (error) {
       return toErrorResponse({ error });
     }

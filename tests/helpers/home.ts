@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mock } from "node:test";
 import { HomeSummaryController } from "../../src/controllers/homeSummaryController";
-import type { GetHomeSummaryControllerInput } from "../../src/controllers/models";
+import type { HomeControllerInput } from "../../src/controllers/models";
 import type { components } from "../../src/generated/api-types";
 import type { HomeRepository } from "../../src/repositories/homeRepository";
 import type {
@@ -14,7 +14,7 @@ interface Person {
   listWeightLogs: WeightLogRecord[];
   listWalkSessions: WalkSessionRecord[];
 }
-export interface HomeData {
+export interface HomeFixture {
   me: Person;
   partner: Person;
   listOtherPeople: Person[];
@@ -30,7 +30,7 @@ interface RequestOptions {
   today?: string;
   now?: string;
 }
-export type Home = components["schemas"]["HomeSummary"] & { code?: string; message?: string };
+export type HomeResponse = components["schemas"]["HomeSummary"] & { code?: string; message?: string };
 
 export const weight = (recordedDate: string, weightKg: number): WeightLogRecord => ({ recordedDate, weightKg });
 export const walk = (time: string, distanceM: number): WalkSessionRecord => ({
@@ -39,7 +39,7 @@ export const walk = (time: string, distanceM: number): WalkSessionRecord => ({
 });
 
 // 既定の今日は 2026-12-30（水曜日）。週の開始日は 2026-12-28
-export function initialData(): HomeData {
+export function createFixture(): HomeFixture {
   return {
     me: {
       user: { userId: "usr_me", name: "あなた", gender: "male", colorCode: "#3A668C", heightCm: 100, targetWeightKg: null, pairId: "pair_01" },
@@ -68,33 +68,33 @@ export function initialData(): HomeData {
   };
 }
 
-export async function request(setup: (d: HomeData) => void = () => {}, options: RequestOptions = {}) {
-  const d = initialData();
-  setup(d);
-  const listPeople = [d.me, d.partner, ...d.listOtherPeople];
+export async function request(prepareFixture: (fixture: HomeFixture) => void = () => {}, options: RequestOptions = {}) {
+  const fixture = createFixture();
+  prepareFixture(fixture);
+  const listPeople = [fixture.me, fixture.partner, ...fixture.listOtherPeople];
   const listReadUserIds: string[] = [];
   const person = (userId: string): Person => {
     listReadUserIds.push(userId);
-    const found = listPeople.find((p) => p.user.userId === userId);
-    assert.ok(found, `存在しない利用者の記録を取得した: ${userId}`);
-    return found;
+    const matchedPerson = listPeople.find((listedPerson) => listedPerson.user.userId === userId);
+    assert.ok(matchedPerson, `存在しない利用者の記録を取得した: ${userId}`);
+    return matchedPerson;
   };
   const repository: HomeRepository = {
     async findUser({ userId }) {
       listReadUserIds.push(userId);
-      if (d.failure) throw d.failure.error;
-      return d.registered ? listPeople.find((p) => p.user.userId === userId)?.user ?? null : null;
+      if (fixture.failure) throw fixture.failure.error;
+      return fixture.registered ? listPeople.find((listedPerson) => listedPerson.user.userId === userId)?.user ?? null : null;
     },
     async findPartner({ userId }) {
-      if (!d.paired) return null;
-      const user = listPeople.find((p) => p.user.userId === userId)?.user;
-      return user?.pairId == null ? null : listPeople.find((p) => p.user.userId !== userId && p.user.pairId === user.pairId)?.user ?? null;
+      if (!fixture.paired) return null;
+      const user = listPeople.find((listedPerson) => listedPerson.user.userId === userId)?.user;
+      return user?.pairId == null ? null : listPeople.find((listedPerson) => listedPerson.user.userId !== userId && listedPerson.user.pairId === user.pairId)?.user ?? null;
     },
     async listWeightLogs({ userId }) { return person(userId).listWeightLogs; },
     async listWalkSessions({ userId }) { return person(userId).listWalkSessions; },
-    async findDisplayedTravelChallenge({ pairId }) {
+    async findDisplayedChallenge({ pairId }) {
       listReadUserIds.push(pairId);
-      return d.challenge;
+      return fixture.challenge;
     },
   };
   const user = "user" in options ? options.user : "usr_me";
@@ -105,11 +105,11 @@ export async function request(setup: (d: HomeData) => void = () => {}, options: 
   const service = new HomeSummaryService(repository, options.now ? undefined : () => options.today ?? "2026-12-30");
   if (options.now) mock.timers.enable({ apis: ["Date"], now: new Date(options.now) });
   try {
-    const res = await new HomeSummaryController(service).getHomeSummary(event as GetHomeSummaryControllerInput);
+    const response = await new HomeSummaryController(service).getHomeSummary(event as HomeControllerInput);
     return {
-      status: res.statusCode,
-      contentType: res.headers["content-type"],
-      body: JSON.parse(res.body) as Home,
+      status: response.statusCode,
+      contentType: response.headers["content-type"],
+      body: JSON.parse(response.body) as HomeResponse,
       listReadUserIds,
     };
   } finally {
@@ -117,9 +117,9 @@ export async function request(setup: (d: HomeData) => void = () => {}, options: 
   }
 }
 
-export async function home(setup?: (d: HomeData) => void, options?: RequestOptions): Promise<Home> {
-  const res = await request(setup, options);
-  assert.equal(res.status, 200, JSON.stringify(res.body));
-  assert.equal(res.contentType, "application/json");
-  return res.body;
+export async function home(prepareFixture?: (fixture: HomeFixture) => void, options?: RequestOptions): Promise<HomeResponse> {
+  const response = await request(prepareFixture, options);
+  assert.equal(response.status, 200, JSON.stringify(response.body));
+  assert.equal(response.contentType, "application/json");
+  return response.body;
 }

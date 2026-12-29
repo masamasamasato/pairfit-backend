@@ -11,9 +11,30 @@ import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { Construct } from "constructs";
+import {
+  DISTRIBUTION_COMMENT,
+  HANDLER_EXTENSION,
+  HTTP_API_NAME,
+  LAMBDA_BUNDLE_TARGET,
+  LAMBDA_MEMORY_MB,
+  LAMBDA_TIMEOUT_SEC,
+  LIST_API_HEADERS,
+  LIST_CORS_ORIGINS,
+  LIST_EXPOSED_HEADERS,
+  LIST_S3_HEADERS,
+  PAIRS_TABLE,
+  S3_CORS_MAX_AGE,
+  SPOTS_TABLE,
+  TRAVEL_TABLE,
+  USERS_TABLE,
+  USER_CLIENT_NAME,
+  USER_POOL_NAME,
+  WALKS_TABLE,
+  WEIGHT_TABLE,
+} from "./constants";
 import { listRoutes } from "../../src/routes";
 
-const ROOT = path.join(__dirname, "..", "..");
+const REPO_ROOT = path.join(__dirname, "..", "..");
 
 export class PairfitBackendStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -21,7 +42,7 @@ export class PairfitBackendStack extends cdk.Stack {
 
     // 認証: Amazon Cognito（Sign in with Apple 連携の土台。Apple のキー登録はデプロイ後に行う）
     const userPool = new cognito.UserPool(this, "UserPool", {
-      userPoolName: "pairfit-users",
+      userPoolName: USER_POOL_NAME,
       signInAliases: { email: true },
       selfSignUpEnabled: true,
       autoVerify: { email: true },
@@ -33,7 +54,7 @@ export class PairfitBackendStack extends cdk.Stack {
     });
 
     const userPoolClient = userPool.addClient("AppClient", {
-      userPoolClientName: "pairfit-ios",
+      userPoolClientName: USER_CLIENT_NAME,
       generateSecret: false,
       authFlows: { userSrp: true },
       supportedIdentityProviders: [cognito.UserPoolClientIdentityProvider.COGNITO],
@@ -45,41 +66,41 @@ export class PairfitBackendStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.RETAIN,
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
     };
-    const str = (name: string): dynamodb.Attribute => ({ name, type: dynamodb.AttributeType.STRING });
+    const stringKey = (name: string): dynamodb.Attribute => ({ name, type: dynamodb.AttributeType.STRING });
 
     const users = new dynamodb.Table(this, "Users", {
       ...tableDefaults,
-      tableName: "Users",
-      partitionKey: str("user_id"),
+      tableName: USERS_TABLE,
+      partitionKey: stringKey("user_id"),
     });
     const pairs = new dynamodb.Table(this, "Pairs", {
       ...tableDefaults,
-      tableName: "Pairs",
-      partitionKey: str("pair_id"),
+      tableName: PAIRS_TABLE,
+      partitionKey: stringKey("pair_id"),
     });
     const weightLogs = new dynamodb.Table(this, "WeightLogs", {
       ...tableDefaults,
-      tableName: "WeightLogs",
-      partitionKey: str("user_id"),
-      sortKey: str("recorded_date"),
+      tableName: WEIGHT_TABLE,
+      partitionKey: stringKey("user_id"),
+      sortKey: stringKey("recorded_date"),
     });
     const walkSessions = new dynamodb.Table(this, "WalkSessions", {
       ...tableDefaults,
-      tableName: "WalkSessions",
-      partitionKey: str("user_id"),
-      sortKey: str("started_at"),
+      tableName: WALKS_TABLE,
+      partitionKey: stringKey("user_id"),
+      sortKey: stringKey("started_at"),
     });
     const spots = new dynamodb.Table(this, "Spots", {
       ...tableDefaults,
-      tableName: "Spots",
-      partitionKey: str("pair_id"),
-      sortKey: str("spot_id"),
+      tableName: SPOTS_TABLE,
+      partitionKey: stringKey("pair_id"),
+      sortKey: stringKey("spot_id"),
     });
     const travelChallenges = new dynamodb.Table(this, "TravelChallenges", {
       ...tableDefaults,
-      tableName: "TravelChallenges",
-      partitionKey: str("pair_id"),
-      sortKey: str("course_id"),
+      tableName: TRAVEL_TABLE,
+      partitionKey: stringKey("pair_id"),
+      sortKey: stringKey("course_id"),
     });
     const listTables = [users, pairs, weightLogs, walkSessions, spots, travelChallenges];
 
@@ -91,10 +112,10 @@ export class PairfitBackendStack extends cdk.Stack {
       cors: [
         {
           allowedMethods: [s3.HttpMethods.PUT, s3.HttpMethods.GET, s3.HttpMethods.HEAD],
-          allowedOrigins: ["*"],
-          allowedHeaders: ["*"],
-          exposedHeaders: ["ETag"],
-          maxAge: 3000,
+          allowedOrigins: LIST_CORS_ORIGINS,
+          allowedHeaders: LIST_S3_HEADERS,
+          exposedHeaders: LIST_EXPOSED_HEADERS,
+          maxAge: S3_CORS_MAX_AGE,
         },
       ],
       removalPolicy: cdk.RemovalPolicy.RETAIN,
@@ -102,7 +123,7 @@ export class PairfitBackendStack extends cdk.Stack {
 
     // 配信: Amazon CloudFront（S3 OAC 経由で原本を配信する土台）
     const distribution = new cloudfront.Distribution(this, "MediaDistribution", {
-      comment: "PairFit スポット写真・動画の配信",
+      comment: DISTRIBUTION_COMMENT,
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(mediaBucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
@@ -113,9 +134,9 @@ export class PairfitBackendStack extends cdk.Stack {
 
     // API 窓口: Amazon API Gateway（HTTP API）＋ Cognito JWT オーソライザー
     const httpApi = new apigwv2.HttpApi(this, "HttpApi", {
-      apiName: "pairfit-api",
+      apiName: HTTP_API_NAME,
       corsPreflight: {
-        allowHeaders: ["authorization", "content-type"],
+        allowHeaders: LIST_API_HEADERS,
         allowMethods: [
           apigwv2.CorsHttpMethod.GET,
           apigwv2.CorsHttpMethod.POST,
@@ -123,7 +144,7 @@ export class PairfitBackendStack extends cdk.Stack {
           apigwv2.CorsHttpMethod.PATCH,
           apigwv2.CorsHttpMethod.DELETE,
         ],
-        allowOrigins: ["*"],
+        allowOrigins: LIST_CORS_ORIGINS,
       },
     });
 
@@ -134,15 +155,15 @@ export class PairfitBackendStack extends cdk.Stack {
     // API ごとに Lambda とルートを作る
     for (const route of listRoutes) {
       // ID は Handler のファイル名から作る（例：homeSummary.ts → HomeSummaryFunction）
-      const fileName = path.basename(route.handler.file, ".ts");
+      const fileName = path.basename(route.handler.file, HANDLER_EXTENSION);
       const resourceName = fileName.charAt(0).toUpperCase() + fileName.slice(1);
-      const fn = new NodejsFunction(this, `${resourceName}Function`, {
-        entry: path.join(ROOT, route.handler.file),
+      const lambdaFn = new NodejsFunction(this, `${resourceName}Function`, {
+        entry: path.join(REPO_ROOT, route.handler.file),
         handler: route.handler.exportName,
         runtime: lambda.Runtime.NODEJS_22_X,
         architecture: lambda.Architecture.ARM_64,
-        timeout: cdk.Duration.seconds(10),
-        memorySize: 256,
+        timeout: cdk.Duration.seconds(LAMBDA_TIMEOUT_SEC),
+        memorySize: LAMBDA_MEMORY_MB,
         environment: {
           USERS_TABLE: users.tableName,
           PAIRS_TABLE: pairs.tableName,
@@ -154,21 +175,21 @@ export class PairfitBackendStack extends cdk.Stack {
         },
         bundling: {
           format: OutputFormat.CJS,
-          target: "node22",
+          target: LAMBDA_BUNDLE_TARGET,
           minify: false,
           sourceMap: false,
           forceDockerBundling: false,
         },
       });
       for (const table of listTables) {
-        table.grantReadWriteData(fn);
+        table.grantReadWriteData(lambdaFn);
       }
-      mediaBucket.grantReadWrite(fn);
+      mediaBucket.grantReadWrite(lambdaFn);
 
       httpApi.addRoutes({
         path: route.path,
         methods: [apigwv2.HttpMethod[route.method]],
-        integration: new HttpLambdaIntegration(`${resourceName}Integration`, fn),
+        integration: new HttpLambdaIntegration(`${resourceName}Integration`, lambdaFn),
         authorizer: route.authRequired ? authorizer : new apigwv2.HttpNoneAuthorizer(),
       });
     }

@@ -1,15 +1,21 @@
 import type { CalculateBodyStageInput, CalculateBodyStageOutput } from "./models";
+import {
+  BMI_HEIGHT_EXPONENT,
+  CM_PER_METER,
+  DEFAULT_BODY_STAGE,
+  LIST_BMI_LOWER_BOUNDS,
+  MIN_BODY_STAGE,
+} from "../../../constants";
 
 // 設計資料に計算式がないため、BMI を暫定的に 10 段階に分ける。
 // index + 1 がステージ。BMI 18.5 未満が 1、35 以上が 10
-const LIST_BMI_LOWER_BOUNDS = [0, 18.5, 20, 21.5, 23, 25, 27.5, 30, 32.5, 35];
 
 /** 体型ステージ（1〜10）。体重が未記録なら目標体重を使い、計算できなければ 5 を返す */
 export function calculateBodyStage({ currentWeightKg, heightCm, targetWeightKg }: CalculateBodyStageInput): CalculateBodyStageOutput {
   const weight = currentWeightKg ?? targetWeightKg;
   if (weight == null || heightCm == null || heightCm <= 0 || weight <= 0) {
-    return 5;
+    return DEFAULT_BODY_STAGE;
   }
-  const bmi = weight / (heightCm / 100) ** 2;
-  return Math.max(1, LIST_BMI_LOWER_BOUNDS.filter((bound) => bmi >= bound).length);
+  const bmi = weight / (heightCm / CM_PER_METER) ** BMI_HEIGHT_EXPONENT;
+  return Math.max(MIN_BODY_STAGE, LIST_BMI_LOWER_BOUNDS.filter((bound) => bmi >= bound).length);
 }

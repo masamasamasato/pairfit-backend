@@ -1,6 +1,7 @@
 import type {
   CourseId, TravelChallengeRecord, WalkSessionRecord, WeightLogRecord,
 } from "../../../repositories/models";
+import { type MAP_LEADER_BY_NAME, type MAP_PERIOD_BY_NAME } from "../../../constants";
 
 /** ホーム・パートナー向けのデータに生体重・BMI を入れないための制約 */
 export type WithoutPrivateBodyData = Partial<Record<
@@ -10,8 +11,8 @@ export type WithoutPrivateBodyData = Partial<Record<
   never
 >>;
 
-export type Period = "week" | "month" | "start";
-export type Leader = "me" | "partner" | "tie";
+export type Period = (typeof MAP_PERIOD_BY_NAME)[keyof typeof MAP_PERIOD_BY_NAME];
+export type Leader = (typeof MAP_LEADER_BY_NAME)[keyof typeof MAP_LEADER_BY_NAME];
 
 export interface DateRange {
   startDate: string; // YYYY-MM-DD
@@ -61,18 +62,18 @@ export type TodayInJstOutput = string;
 export interface ResolvePeriodRangeInput {
   period: Period;
   today: string;
-  listFirstRecordDates: (string | null)[];
+  listFirstDates: (string | null)[];
 }
 export type ResolvePeriodRangeOutput = DateRange;
 
 export interface LatestWeightInput { listWeightLogs: WeightLogRecord[] }
 export type LatestWeightOutput = number | null;
 
-export interface WeightChangeInPeriodInput { listWeightLogs: WeightLogRecord[]; range: DateRange }
-export type WeightChangeInPeriodOutput = number | null;
+export interface CalcWeightChangeInput { listWeightLogs: WeightLogRecord[]; range: DateRange }
+export type CalcWeightChangeOutput = number | null;
 
-export interface DistanceInPeriodKmInput { listWalkSessions: WalkSessionRecord[]; range: DateRange }
-export type DistanceInPeriodKmOutput = number;
+export interface CalcPeriodDistanceInput { listWalkSessions: WalkSessionRecord[]; range: DateRange }
+export type CalcPeriodDistanceOutput = number;
 
 export interface WeightLeadInput { meChange: number | null; partnerChange: number | null }
 export type WeightLeadOutput = ({ leader: Leader; diffKg: number } & WithoutPrivateBodyData) | null;
@@ -95,9 +96,9 @@ export interface BuildDistanceSeriesInput {
 export type BuildDistanceSeriesOutput = DistanceSeriesPoint[];
 
 // 旅チャレンジ
-export interface BuildHomeTravelChallengeInput {
+export interface BuildTravelProgressInput {
   challenge: TravelChallengeRecord | null;
   listMeWalkSessions: WalkSessionRecord[];
   listPartnerWalkSessions: WalkSessionRecord[] | null;
 }
-export type BuildHomeTravelChallengeOutput = HomeTravelChallenge | null;
+export type BuildTravelProgressOutput = HomeTravelChallenge | null;

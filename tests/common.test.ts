@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { listRoutes, type ApiRoute } from "../src/routes";
 
 describe("共通仕様", () => {
-  const mapExpectedErrorByCode: Record<ErrorCode, { status: number; message: string }> = {
+  const mapErrorsByCode: Record<ErrorCode, { status: number; message: string }> = {
     INVALID_REQUEST: { status: 400, message: "入力内容を確認してください。" },
     INVALID_PERIOD: { status: 400, message: "period は week、month、start のいずれかを指定してください。" },
     UNAUTHORIZED: { status: 401, message: "認証情報がありません。再度ログインしてください。" },
@@ -30,19 +30,19 @@ describe("共通仕様", () => {
   };
 
   describe("エラーレスポンス", () => {
-    for (const code of Object.keys(mapExpectedErrorByCode) as ErrorCode[]) {
-      const { status, message } = mapExpectedErrorByCode[code];
+    for (const code of Object.keys(mapErrorsByCode) as ErrorCode[]) {
+      const { status, message } = mapErrorsByCode[code];
       it(`${code} が発生したとき、${status} と「${message}」を返すことを確認する`, async () => {
-        const res = await request((d) => { d.failure = { error: new ServiceError(code) }; });
-        assert.equal(res.status, status);
-        assert.equal(res.contentType, "application/json");
-        assert.deepEqual(res.body, { code, message });
+        const response = await request((fixture) => { fixture.failure = { error: new ServiceError(code) }; });
+        assert.equal(response.status, status);
+        assert.equal(response.contentType, "application/json");
+        assert.deepEqual(response.body, { code, message });
       });
     }
 
     it("エラーの種類を一覧にしたとき、定義済みの 17 種類だけであることを確認する", () => {
-      assert.deepEqual(Object.keys(MAP_ERROR_BY_CODE).sort(), Object.keys(mapExpectedErrorByCode).sort());
-      assert.equal(Object.keys(mapExpectedErrorByCode).length, 17);
+      assert.deepEqual(Object.keys(MAP_ERROR_BY_CODE).sort(), Object.keys(mapErrorsByCode).sort());
+      assert.equal(Object.keys(mapErrorsByCode).length, 17);
     });
 
     const listUnexpectedErrors: [string, unknown][] = [
@@ -54,17 +54,17 @@ describe("共通仕様", () => {
     ];
     for (const [name, error] of listUnexpectedErrors) {
       // 仕様確認中：OpenAPI のホーム集計に 500 の定義がない
-      it(`${name}が発生したとき、500 を返し内部の詳細はログにだけ出すことを確認する`, async (t) => {
-        const log = t.mock.method(console, "error", () => {});
-        const res = await request((d) => { d.failure = { error }; });
-        assert.equal(res.status, 500);
-        assert.equal(res.contentType, "application/json");
-        assert.deepEqual(res.body, {
+      it(`${name}が発生したとき、500 を返し内部の詳細はログにだけ出すことを確認する`, async (testContext) => {
+        const errorLog = testContext.mock.method(console, "error", () => {});
+        const response = await request((fixture) => { fixture.failure = { error }; });
+        assert.equal(response.status, 500);
+        assert.equal(response.contentType, "application/json");
+        assert.deepEqual(response.body, {
           code: "INTERNAL_SERVER_ERROR",
           message: "サーバーでエラーが発生しました。時間をおいて再度お試しください。",
         });
-        assert.equal(log.mock.callCount(), 1);
-        assert.equal(log.mock.calls[0]?.arguments[1], error);
+        assert.equal(errorLog.mock.callCount(), 1);
+        assert.equal(errorLog.mock.calls[0]?.arguments[1], error);
       });
     }
 
@@ -79,16 +79,16 @@ describe("共通仕様", () => {
         const code = example[1] as ErrorCode;
         const message = example[2]!.replace(/^["']|["']$/g, "");
         it(`OpenAPI に ${code} のエラー例があるとき、実際のレスポンスも同じメッセージであることを確認する`, async () => {
-          const defined = Object.hasOwn(MAP_ERROR_BY_CODE, code);
-          assert.ok(defined, `エラー定義にない code: ${code}`);
-          const res = await request((d) => { d.failure = { error: new ServiceError(code) }; });
-          assert.deepEqual(res.body, { code, message });
+          const isDefined = Object.hasOwn(MAP_ERROR_BY_CODE, code);
+          assert.ok(isDefined, `エラー定義にない code: ${code}`);
+          const response = await request((fixture) => { fixture.failure = { error: new ServiceError(code) }; });
+          assert.deepEqual(response.body, { code, message });
         });
       }
     });
   });
 
-  const root = resolve(__dirname, "..");
+  const repoRoot = resolve(__dirname, "..");
   const require = createRequire(__filename);
   type Security = Record<string, string[]>[];
   interface OpenApiDocument {
@@ -101,16 +101,16 @@ describe("共通仕様", () => {
   }
   // aws-cdk-lib に同梱された YAML パーサーで OpenAPI を読み込む
   const cdkRequire = createRequire(require.resolve("aws-cdk-lib"));
-  const yaml = cdkRequire("yaml") as { parse(text: string): OpenApiDocument };
-  const openapi = yaml.parse(readFileSync(resolve(root, "openapi/openapi.yaml"), "utf8"));
+  const yaml = cdkRequire("yaml") as { parse(yamlText: string): OpenApiDocument };
+  const openapi = yaml.parse(readFileSync(resolve(repoRoot, "openapi/openapi.yaml"), "utf8"));
   const listAllRoutes: readonly ApiRoute[] = listRoutes;
 
   async function controllerExists(controller: string): Promise<boolean> {
     const [className, method] = controller.split(".");
-    const dir = resolve(root, "src/controllers");
-    for (const file of readdirSync(dir).filter((f) => f.endsWith("Controller.ts"))) {
-      const module = await import(pathToFileURL(resolve(dir, file)).href) as Record<string, { prototype?: Record<string, unknown> }>;
-      if (className && method && typeof module[className]?.prototype?.[method] === "function") return true;
+    const dir = resolve(repoRoot, "src/controllers");
+    for (const file of readdirSync(dir).filter((fileName) => fileName.endsWith("Controller.ts"))) {
+      const controllerModule = await import(pathToFileURL(resolve(dir, file)).href) as Record<string, { prototype?: Record<string, unknown> }>;
+      if (className && method && typeof controllerModule[className]?.prototype?.[method] === "function") return true;
     }
     return false;
   }
@@ -134,21 +134,21 @@ describe("共通仕様", () => {
         assert.equal(route.operationId, operation.operationId);
         assert.equal(route.summary, operation.summary);
         const security = operation.security ?? openapi.security ?? [];
-        assert.equal(route.authRequired, security.length > 0 && security.every((item) => Object.keys(item).length > 0));
+        assert.equal(route.authRequired, security.length > 0 && security.every((securityRule) => Object.keys(securityRule).length > 0));
       });
 
       it(`${route.method} ${route.path} の入口を呼び出したとき、対応する Controller があり認証の有無に応じて応答することを確認する`, async () => {
-        const handlerFile = resolve(root, route.handler.file);
+        const handlerFile = resolve(repoRoot, route.handler.file);
         assert.ok(existsSync(handlerFile), `Handler のファイルがない: ${route.handler.file}`);
         const handlerModule = await import(pathToFileURL(handlerFile).href) as Record<string, (event: unknown) => Promise<{ statusCode: number }>>;
         const handler = handlerModule[route.handler.exportName];
         assert.equal(typeof handler, "function");
         assert.equal(route.controller.split(".")[1], route.operationId);
         assert.ok(await controllerExists(route.controller), `Controller のメソッドがない: ${route.controller}`);
-        const ok = await handler!({ requestContext: { authorizer: { jwt: { claims: { sub: "usr_me" } } } } });
-        assert.equal(ok.statusCode, 200);
-        const denied = await handler!({ requestContext: {} });
-        assert.equal(denied.statusCode, route.authRequired ? 401 : 200);
+        const successResponse = await handler!({ requestContext: { authorizer: { jwt: { claims: { sub: "usr_me" } } } } });
+        assert.equal(successResponse.statusCode, 200);
+        const deniedResponse = await handler!({ requestContext: {} });
+        assert.equal(deniedResponse.statusCode, route.authRequired ? 401 : 200);
       });
     }
   });

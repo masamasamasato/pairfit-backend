@@ -2,7 +2,7 @@
 // DynamoDB 実装に差し替えても、Service（Flow）側のコードは変えずに済むようにする。
 // テストではモック実装を注入する。
 import type {
-  FindDisplayedTravelChallengeInput, FindDisplayedTravelChallengeOutput,
+  FindChallengeInput, FindChallengeOutput,
   FindPartnerInput, FindPartnerOutput,
   FindUserInput, FindUserOutput,
   ListWalkSessionsInput, ListWalkSessionsOutput,
@@ -17,7 +17,7 @@ export interface HomeRepository {
   listWeightLogs(input: ListWeightLogsInput): Promise<ListWeightLogsOutput>;
   listWalkSessions(input: ListWalkSessionsInput): Promise<ListWalkSessionsOutput>;
   /** ホームのミニマップに表示中の旅チャレンジ。なければ null */
-  findDisplayedTravelChallenge(
-    input: FindDisplayedTravelChallengeInput,
-  ): Promise<FindDisplayedTravelChallengeOutput>;
+  findDisplayedChallenge(
+    input: FindChallengeInput,
+  ): Promise<FindChallengeOutput>;
 }

@@ -38,10 +38,10 @@ export interface GetHomeSummaryOutput extends WithoutPrivateBodyData {
   travelChallenge: HomeTravelChallenge | null;
 }
 
-export interface GetHomeSummaryFlowInput extends GetHomeSummaryInput {
+export interface HomeFlowInput extends GetHomeSummaryInput {
   today: string;
 }
-export type GetHomeSummaryFlowOutput = GetHomeSummaryOutput;
+export type HomeFlowOutput = GetHomeSummaryOutput;
 
 export interface ToHomeMemberInput {
   user: UserRecord;
@@ -64,25 +64,25 @@ export function toHomeMember({ user, bodyStage, weightChangeKg, distanceKm }: To
   return member;
 }
 
-export interface ToGetHomeSummaryFlowOutputInput
-  extends Omit<GetHomeSummaryFlowOutput, "periodStartDate" | "periodEndDate" | "lead"> {
+export interface HomeFlowResultInput
+  extends Omit<HomeFlowOutput, "periodStartDate" | "periodEndDate" | "lead"> {
   range: DateRange;
-  weight: WeightLeadOutput;
-  distance: DistanceLeadOutput;
+  weightRank: WeightLeadOutput;
+  distanceRank: DistanceLeadOutput;
 }
-export function toGetHomeSummaryFlowOutput({ range, weight, distance, ...data }: ToGetHomeSummaryFlowOutputInput): GetHomeSummaryFlowOutput {
+export function toHomeFlowOutput({ range, weightRank, distanceRank, ...homeFields }: HomeFlowResultInput): HomeFlowOutput {
   const lead: GetHomeSummaryOutput["lead"] = {};
-  if (weight) lead.weight = weight;
-  if (distance) lead.distance = distance;
+  if (weightRank) lead.weight = weightRank;
+  if (distanceRank) lead.distance = distanceRank;
   return {
-    period: data.period,
+    period: homeFields.period,
     periodStartDate: range.startDate,
     periodEndDate: range.endDate,
-    me: data.me,
-    partner: data.partner,
+    me: homeFields.me,
+    partner: homeFields.partner,
     lead,
-    listWeightSeries: data.listWeightSeries,
-    listDistanceSeries: data.listDistanceSeries,
-    travelChallenge: data.travelChallenge,
+    listWeightSeries: homeFields.listWeightSeries,
+    listDistanceSeries: homeFields.listDistanceSeries,
+    travelChallenge: homeFields.travelChallenge,
   };
 }

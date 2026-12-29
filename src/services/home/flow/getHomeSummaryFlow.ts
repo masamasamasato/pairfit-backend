@@ -4,33 +4,34 @@ import { calculateBodyStage } from "../logic/bodyStageLogic";
 import {
   buildDistanceSeries,
   buildWeightSeries,
-  distanceInPeriodKm,
+  calcPeriodDistance,
   distanceLead,
   latestWeight,
   resolvePeriodRange,
-  weightChangeInPeriod,
+  calcWeightChange,
   weightLead,
 } from "../logic/periodDiffLogic";
-import { buildHomeTravelChallenge } from "../logic/travelProgressLogic";
+import { buildTravelProgress } from "../logic/travelProgressLogic";
 import {
-  toGetHomeSummaryFlowOutput,
+  toHomeFlowOutput,
   toHomeMember,
-  type GetHomeSummaryFlowInput,
-  type GetHomeSummaryFlowOutput,
+  type HomeFlowInput,
+  type HomeFlowOutput,
   type HomeMember,
 } from "../models";
+import { DEFAULT_PERIOD, MAP_PERIOD_BY_NAME } from "../../../constants";
 
-export async function getHomeSummaryFlow(
+export async function getHomeFlow(
   repository: HomeRepository,
-  input: GetHomeSummaryFlowInput,
-): Promise<GetHomeSummaryFlowOutput> {
+  homeInput: HomeFlowInput,
+): Promise<HomeFlowOutput> {
   // 1. 認証情報と期間を検証する。期間の省略時は week
-  const { userId, today } = input;
+  const { userId, today } = homeInput;
   if (typeof userId !== "string" || userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
-  const period = input.period ?? "week";
-  if (period !== "week" && period !== "month" && period !== "start") {
+  const period = homeInput.period ?? DEFAULT_PERIOD;
+  if (period !== MAP_PERIOD_BY_NAME.WEEK && period !== MAP_PERIOD_BY_NAME.MONTH && period !== MAP_PERIOD_BY_NAME.START) {
     throw new ServiceError("INVALID_PERIOD");
   }
 
@@ -51,23 +52,23 @@ export async function getHomeSummaryFlow(
   const range = resolvePeriodRange({
     period,
     today,
-    listFirstRecordDates: [listMeWeightLogs[0]?.recordedDate ?? null, listPartnerWeightLogs?.[0]?.recordedDate ?? null],
+    listFirstDates: [listMeWeightLogs[0]?.recordedDate ?? null, listPartnerWeightLogs?.[0]?.recordedDate ?? null],
   });
 
   // 6. 自分の体型ステージ（1〜10）、体重変化、散歩距離を求める
-  const myData: HomeMember = toHomeMember({
+  const meMember: HomeMember = toHomeMember({
     user: me,
     bodyStage: calculateBodyStage({
       currentWeightKg: latestWeight({ listWeightLogs: listMeWeightLogs }),
       heightCm: me.heightCm,
       targetWeightKg: me.targetWeightKg,
     }),
-    weightChangeKg: weightChangeInPeriod({ listWeightLogs: listMeWeightLogs, range }),
-    distanceKm: distanceInPeriodKm({ listWalkSessions: listMeWalkSessions, range }),
+    weightChangeKg: calcWeightChange({ listWeightLogs: listMeWeightLogs, range }),
+    distanceKm: calcPeriodDistance({ listWalkSessions: listMeWalkSessions, range }),
   });
 
   // 7. パートナーがいれば、同じ情報を求める
-  const partnerData: HomeMember | null = partner
+  const partnerMember: HomeMember | null = partner
     ? toHomeMember({
         user: partner,
         bodyStage: calculateBodyStage({
@@ -75,14 +76,14 @@ export async function getHomeSummaryFlow(
           heightCm: partner.heightCm,
           targetWeightKg: partner.targetWeightKg,
         }),
-        weightChangeKg: weightChangeInPeriod({ listWeightLogs: listPartnerWeightLogs ?? [], range }),
-        distanceKm: distanceInPeriodKm({ listWalkSessions: listPartnerWalkSessions ?? [], range }),
+        weightChangeKg: calcWeightChange({ listWeightLogs: listPartnerWeightLogs ?? [], range }),
+        distanceKm: calcPeriodDistance({ listWalkSessions: listPartnerWalkSessions ?? [], range }),
       })
     : null;
 
   // 8. 体重変化と距離のリード差を求める
-  const weight = weightLead({ meChange: myData.weightChangeKg, partnerChange: partnerData?.weightChangeKg ?? null });
-  const distance = distanceLead({ meKm: myData.distanceKm, partnerKm: partnerData?.distanceKm ?? null });
+  const weightRank = weightLead({ meChange: meMember.weightChangeKg, partnerChange: partnerMember?.weightChangeKg ?? null });
+  const distanceRank = distanceLead({ meKm: meMember.distanceKm, partnerKm: partnerMember?.distanceKm ?? null });
 
   // 9. グラフ用の系列（体重変化の差分、距離の累計）を作る
   const listWeightSeries = buildWeightSeries({ listMeWeightLogs, listPartnerWeightLogs, range });
@@ -90,18 +91,18 @@ export async function getHomeSummaryFlow(
 
   // 10. ホームのミニマップに表示中の旅チャレンジ概要を作る
   const challenge = me.pairId != null
-    ? await repository.findDisplayedTravelChallenge({ pairId: me.pairId })
+    ? await repository.findDisplayedChallenge({ pairId: me.pairId })
     : null;
-  const travelChallenge = buildHomeTravelChallenge({ challenge, listMeWalkSessions, listPartnerWalkSessions });
+  const travelChallenge = buildTravelProgress({ challenge, listMeWalkSessions, listPartnerWalkSessions });
 
   // 11. ホーム用のデータを返す。生体重・BMI は含めない
-  return toGetHomeSummaryFlowOutput({
+  return toHomeFlowOutput({
     period,
     range,
-    me: myData,
-    partner: partnerData,
-    weight,
-    distance,
+    me: meMember,
+    partner: partnerMember,
+    weightRank,
+    distanceRank,
     listWeightSeries,
     listDistanceSeries,
     travelChallenge,

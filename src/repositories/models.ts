@@ -53,5 +53,5 @@ export type ListWeightLogsOutput = WeightLogRecord[];
 export interface ListWalkSessionsInput { userId: string }
 export type ListWalkSessionsOutput = WalkSessionRecord[];
 
-export interface FindDisplayedTravelChallengeInput { pairId: string }
-export type FindDisplayedTravelChallengeOutput = TravelChallengeRecord | null;
+export interface FindChallengeInput { pairId: string }
+export type FindChallengeOutput = TravelChallengeRecord | null;

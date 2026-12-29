@@ -2,81 +2,66 @@
 // サンプルの内容は pairfit-swagger のモック example に合わせている。
 import type { HomeRepository } from "./homeRepository";
 import type {
-  FindDisplayedTravelChallengeInput, FindDisplayedTravelChallengeOutput,
+  FindChallengeInput, FindChallengeOutput,
   FindPartnerInput, FindPartnerOutput,
   FindUserInput, FindUserOutput,
   ListWalkSessionsInput, ListWalkSessionsOutput,
   ListWeightLogsInput, ListWeightLogsOutput,
-  UserRecord,
 } from "./models";
+import {
+  MILLISECONDS_PER_DAY,
+  ISO_DATE_LENGTH,
+  ROUNDING_FACTOR,
+  SAMPLE_ME,
+  SAMPLE_PARTNER,
+  SAMPLE_DAYS_AGO,
+  SAMPLE_RECORD_COUNT,
+  SAMPLE_ME_WEIGHT,
+  SAMPLE_PARTNER_WEIGHT,
+  ME_WALK_M,
+  PARTNER_WALK_M,
+  SAMPLE_WALK_CYCLE_DAYS,
+  SAMPLE_WALK_STEP_M,
+  SAMPLE_WALK_TIME,
+  SAMPLE_TRAVEL_CHALLENGE,
+} from "../constants";
 
-const ME: UserRecord = {
-  userId: "usr_me",
-  name: "あなた",
-  gender: "male",
-  colorCode: "#3A668C",
-  heightCm: 172,
-  targetWeightKg: 64,
-  pairId: "pair_01",
-};
-
-const PARTNER: UserRecord = {
-  userId: "usr_partner",
-  name: "パートナー",
-  gender: "female",
-  colorCode: "#C25934",
-  heightCm: 158,
-  targetWeightKg: 50,
-  pairId: "pair_01",
-};
-
-const daysAgo = (base: Date, days: number): string =>
-  new Date(base.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+const daysAgo = (today: Date, days: number): string =>
+  new Date(today.getTime() - days * MILLISECONDS_PER_DAY).toISOString().slice(0, ISO_DATE_LENGTH);
 
 export class InMemoryHomeRepository implements HomeRepository {
   constructor(private readonly now: () => Date = () => new Date()) {}
 
   async findUser({ userId }: FindUserInput): Promise<FindUserOutput> {
-    return { ...ME, userId };
+    return { ...SAMPLE_ME, userId };
   }
 
-  async findPartner(_input: FindPartnerInput): Promise<FindPartnerOutput> {
-    return { ...PARTNER };
+  async findPartner(_partnerInput: FindPartnerInput): Promise<FindPartnerOutput> {
+    return { ...SAMPLE_PARTNER };
   }
 
   async listWeightLogs({ userId }: ListWeightLogsInput): Promise<ListWeightLogsOutput> {
     const today = this.now();
-    const start = userId === PARTNER.userId ? 54.0 : 68.0;
-    const step = userId === PARTNER.userId ? 0.05 : 0.1;
-    return Array.from({ length: 31 }, (_, i) => ({
-      recordedDate: daysAgo(today, 30 - i),
-      weightKg: Math.round((start - step * i) * 10) / 10,
+    const { startKg, dailyDecreaseKg } = userId === SAMPLE_PARTNER.userId ? SAMPLE_PARTNER_WEIGHT : SAMPLE_ME_WEIGHT;
+    return Array.from({ length: SAMPLE_RECORD_COUNT }, (_, dayIndex) => ({
+      recordedDate: daysAgo(today, SAMPLE_DAYS_AGO - dayIndex),
+      weightKg: Math.round((startKg - dailyDecreaseKg * dayIndex) * ROUNDING_FACTOR) / ROUNDING_FACTOR,
     }));
   }
 
   async listWalkSessions({ userId }: ListWalkSessionsInput): Promise<ListWalkSessionsOutput> {
     const today = this.now();
-    const base = userId === PARTNER.userId ? 1400 : 1800;
-    return Array.from({ length: 31 }, (_, i) => ({
-      startedAt: `${daysAgo(today, 30 - i)}T09:00:00+09:00`,
-      distanceM: base + (i % 3) * 300,
+    const baseMeters = userId === SAMPLE_PARTNER.userId ? PARTNER_WALK_M : ME_WALK_M;
+    return Array.from({ length: SAMPLE_RECORD_COUNT }, (_, dayIndex) => ({
+      startedAt: `${daysAgo(today, SAMPLE_DAYS_AGO - dayIndex)}${SAMPLE_WALK_TIME}`,
+      distanceM: baseMeters + (dayIndex % SAMPLE_WALK_CYCLE_DAYS) * SAMPLE_WALK_STEP_M,
     }));
   }
 
-  async findDisplayedTravelChallenge(_input: FindDisplayedTravelChallengeInput): Promise<FindDisplayedTravelChallengeOutput> {
+  async findDisplayedChallenge(_challengeInput: FindChallengeInput): Promise<FindChallengeOutput> {
     return {
-      courseId: "kanto",
-      courseName: "関東一周",
-      displayed: true,
-      totalDistanceKm: 520,
-      checkpoints: [
-        { name: "横浜", distanceKm: 60 },
-        { name: "千葉", distanceKm: 140 },
-        { name: "水戸", distanceKm: 260 },
-        { name: "宇都宮", distanceKm: 360 },
-        { name: "前橋", distanceKm: 450 },
-        { name: "東京", distanceKm: 520 },
-      ],
+      ...SAMPLE_TRAVEL_CHALLENGE,
+      checkpoints: SAMPLE_TRAVEL_CHALLENGE.checkpoints.map((checkpoint) => ({ ...checkpoint })),
     };
   }
 }

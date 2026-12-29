@@ -2,10 +2,16 @@ import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "
 import { MAP_ERROR_BY_CODE, ServiceError, type ErrorCode } from "../errors/errorDefinitions";
 import type { components } from "../generated/api-types";
 import type { GetHomeSummaryInput, GetHomeSummaryOutput, HomeMember, WithoutPrivateBodyData } from "../services/home/models";
+import {
+  CONTENT_TYPE_HEADER,
+  HTTP_STATUS_OK,
+  JSON_CONTENT_TYPE,
+  UNEXPECTED_ERROR_LOG,
+} from "../constants";
 
 interface JsonResponse extends APIGatewayProxyStructuredResultV2 {
   statusCode: number;
-  headers: { "content-type": "application/json" };
+  headers: Record<typeof CONTENT_TYPE_HEADER, typeof JSON_CONTENT_TYPE>;
   body: string;
 }
 
@@ -19,22 +25,22 @@ type PublicResponse<T> = T extends object
 type HomeMemberResponse = PublicResponse<components["schemas"]["HomeMember"]>;
 export type HomeSummaryResponse = PublicResponse<components["schemas"]["HomeSummary"]>;
 
-export interface GetHomeSummaryControllerInput extends Omit<APIGatewayProxyEventV2, "requestContext"> {
+export interface HomeControllerInput extends Omit<APIGatewayProxyEventV2, "requestContext"> {
   requestContext: {
     authorizer?: { jwt?: { claims?: Record<string, unknown> } };
   };
 }
-export type GetHomeSummaryControllerOutput = JsonResponse;
+export type HomeControllerOutput = JsonResponse;
 
 /** HTTP イベントを Service の入力にする。値は検証せずに渡す */
-export function toGetHomeSummaryServiceInput(event: GetHomeSummaryControllerInput): GetHomeSummaryInput {
+export function toHomeServiceInput(event: HomeControllerInput): GetHomeSummaryInput {
   return {
     userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
     period: event.queryStringParameters?.period,
   };
 }
 
-export function toGetHomeSummaryControllerOutput(summary: GetHomeSummaryOutput): GetHomeSummaryControllerOutput {
+export function toHomeControllerOutput(summary: GetHomeSummaryOutput): HomeControllerOutput {
   const response: HomeSummaryResponse = {
     period: summary.period,
     period_start_date: summary.periodStartDate,
@@ -42,15 +48,15 @@ export function toGetHomeSummaryControllerOutput(summary: GetHomeSummaryOutput):
     me: toHomeMemberResponse(summary.me),
     partner: summary.partner ? toHomeMemberResponse(summary.partner) : null,
     lead: {},
-    weight_series: summary.listWeightSeries.map((p) => ({
-      date: p.date,
-      me_change_kg: p.meChangeKg,
-      partner_change_kg: p.partnerChangeKg,
+    weight_series: summary.listWeightSeries.map((point) => ({
+      date: point.date,
+      me_change_kg: point.meChangeKg,
+      partner_change_kg: point.partnerChangeKg,
     })),
-    distance_series: summary.listDistanceSeries.map((p) => ({
-      date: p.date,
-      me_distance_km: p.meDistanceKm,
-      partner_distance_km: p.partnerDistanceKm,
+    distance_series: summary.listDistanceSeries.map((point) => ({
+      date: point.date,
+      me_distance_km: point.meDistanceKm,
+      partner_distance_km: point.partnerDistanceKm,
     })),
     travel_challenge: toTravelChallengeResponse(summary.travelChallenge),
   };
@@ -61,8 +67,8 @@ export function toGetHomeSummaryControllerOutput(summary: GetHomeSummaryOutput):
     response.lead.distance = { leader: summary.lead.distance.leader, diff_km: summary.lead.distance.diffKm };
   }
   return {
-    statusCode: 200,
-    headers: { "content-type": "application/json" },
+    statusCode: HTTP_STATUS_OK,
+    headers: { [CONTENT_TYPE_HEADER]: JSON_CONTENT_TYPE },
     body: JSON.stringify(response),
   };
 }
@@ -88,16 +94,16 @@ function toTravelChallengeResponse(challenge: GetHomeSummaryOutput["travelChalle
   return travelChallenge;
 }
 
-function toHomeMemberResponse(m: HomeMember): HomeMemberResponse {
+function toHomeMemberResponse(homeMember: HomeMember): HomeMemberResponse {
   const member: HomeMemberResponse = {
-    user_id: m.userId,
-    body_stage: m.bodyStage,
-    weight_change_kg: m.weightChangeKg,
-    distance_km: m.distanceKm,
+    user_id: homeMember.userId,
+    body_stage: homeMember.bodyStage,
+    weight_change_kg: homeMember.weightChangeKg,
+    distance_km: homeMember.distanceKm,
   };
-  if (m.name !== undefined) member.name = m.name;
-  if (m.gender !== undefined) member.gender = m.gender;
-  if (m.colorCode !== undefined) member.color_code = m.colorCode;
+  if (homeMember.name !== undefined) member.name = homeMember.name;
+  if (homeMember.gender !== undefined) member.gender = homeMember.gender;
+  if (homeMember.colorCode !== undefined) member.color_code = homeMember.colorCode;
   return member;
 }
 
@@ -111,12 +117,12 @@ export function toErrorResponse({ error }: ToErrorResponseInput): ToErrorRespons
   if (error instanceof ServiceError) {
     code = error.code;
   } else {
-    console.error("想定外のエラーが発生しました。", error);
+    console.error(UNEXPECTED_ERROR_LOG, error);
   }
   const { status, message } = MAP_ERROR_BY_CODE[code];
   return {
     statusCode: status,
-    headers: { "content-type": "application/json" },
+    headers: { [CONTENT_TYPE_HEADER]: JSON_CONTENT_TYPE },
     body: JSON.stringify({ code, message }),
   };
 }
