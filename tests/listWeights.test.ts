@@ -82,6 +82,7 @@ describe("体重記録一覧取得", () => {
     });
 
     const inputData3 = { period: "start" };
+    // 仕様確認中：月初より前の基準記録を履歴に含めるかは仕様確定後に再確認する
     const expectedOutput3 = { status: 200, period: "start", changeKg: -2.5, count: 6 };
     it("ケース3：period に start を指定したとき、初回からの全記録と変化量を返すことを確認する", async () => {
       const response = await requestListWeights(inputData3);
