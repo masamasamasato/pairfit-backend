@@ -119,8 +119,16 @@ export class InMemoryWalkRepository implements WalkRepository {
     // walkId のない旧形式の記録は開始日時をIDにしてスポットと紐づくため、他の記録と一致しうる。
     // そのため旧形式では、本人のスコープ（本人IDと現在のペアID）にあるスポットだけ紐づけを外す
     const isLegacyWalk = removed.walkId == null;
+    // ペアの相手が同じ開始日時の旧形式の記録を持つ場合、共有ペアのスポットがどちらの散歩のものか決められないため、共有ペアのスコープは更新しない
+    const hasPartnerLegacyWalk = isLegacyWalk && [...this.mapUserById.values()].some((other) =>
+      other.userId !== userId
+      && other.pairId != null
+      && other.pairId === scopeId
+      && (this.mapWalkSessionsByUserId.get(other.userId) ?? []).some((walk) => walk.walkId == null && walk.startedAt === walkId),
+    );
     for (const [storedScopeId, listSpots] of this.mapSpotsByScopeId) {
       if (isLegacyWalk && storedScopeId !== scopeId && storedScopeId !== userId) continue;
+      if (hasPartnerLegacyWalk && storedScopeId === scopeId && scopeId !== userId) continue;
       for (const spot of listSpots) {
         if (spot.walkId === walkId) spot.walkId = null;
       }
