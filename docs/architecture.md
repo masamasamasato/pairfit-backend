@@ -31,18 +31,18 @@ HTTP リクエストから Service の入力を作る変換は、Controller 層�
 
 | 層 | モデルの配置 | 入力・出力の例 |
 | --- | --- | --- |
-| Controller | `src/controllers/models.ts` | `HomeControllerInput` / `HomeControllerOutput` |
+| Controller | `src/controllers/models.ts` | `GetHomeSummaryControllerInput` / `GetHomeSummaryControllerOutput` |
 | Service | `src/services/<domain>/models.ts` | `GetHomeSummaryInput` / `GetHomeSummaryOutput` |
-| Flow | `src/services/<domain>/models.ts` | `HomeFlowInput` / `HomeFlowOutput` |
+| Flow | `src/services/<domain>/models.ts` | `GetHomeSummaryFlowInput` / `GetHomeSummaryFlowOutput` |
 | Logic | `src/services/<domain>/logic/models.ts` | `CalculateBodyStageInput` / `CalculateBodyStageOutput` |
 | Repository | `src/repositories/models.ts` | `FindUserInput` / `FindUserOutput` |
 
-- Service は API 名に `Input` / `Output` を付ける。Controller と Flow は層の名前を間に入れ、文脈で分かる語は省く（例：`HomeFlowInput`）
+- モデル名と変換関数名には API 名を必ず含める（例：`GetHomeSummaryFlowInput`）。Service は API 名に `Input` / `Output` を付ける。Controller と Flow は層の名前を間に入れる
 - Logic と Repository は関数名・メソッド名に `Input` / `Output` を付け、入力は名前付きの項目を持つ1つのオブジェクトにする。同じファイル内だけで使う補助関数には、専用の型を用意しなくてよい
 - Controller のレスポンスは、`openapi/openapi.yaml` から生成した `src/generated/api-types.ts` を使う
 - Service 以下は camelCase で、HTTP に依存しない。Controller で OpenAPI の snake_case に変換する
 - ホーム向けの出力には `WithoutPrivateBodyData` を付け、生体重・BMI を型の上でも入れられないようにする。変換関数では返す項目だけを選び出す
-- 変換関数は `to` に変換先の名前を付ける（例：`toHomeSummaryResponse`、`toHomeServiceInput`）
+- 変換関数は `to` に変換先の名前を付ける（例：`toGetHomeSummaryControllerOutput`、`toGetHomeSummaryServiceInput`）
 - Controller・Service・Flow には変換の詳細を書かない。値をそのまま渡すだけの箇所は、変換関数に分けなくてよい
 
 </details>
@@ -85,7 +85,7 @@ HTTP リクエストから Service の入力を作る変換は、Controller 層�
 - 配列の変数・プロパティ・引数は `list`、Map や連想配列は `map` で始め、Map の名前にキーを含める
 - Logic と Flow で配列から繰り返し検索するときは、先に `Map` を作り、キーで取り出す
 - 意味のある固定値は定数ファイルにまとめ、UPPER_SNAKE_CASE の名前と日本語の1行コメントを付ける
-- 変数名・定数名・関数名は、中身が分かる3〜4語程度の名前にし、抽象的すぎる名前や長すぎる名前を避ける
+- 変数名・定数名・関数名は、中身が分かる3〜4語程度の名前にし、抽象的すぎる名前や長すぎる名前を避ける。ただし、モデル名と変換関数名には API 名を必ず含める（例：`GetHomeSummaryFlowInput`）
 
 <details>
 <summary>コーディング規約の例と例外</summary>
@@ -98,7 +98,7 @@ HTTP リクエストから Service の入力を作る変換は、Controller 層�
 - 検索が1回だけで済む場合は、配列のまま `find` や `filter` を使う
 - 定数の例：体型ステージの BMI の区切りは `src/constants.ts` の `LIST_BMI_LOWER_BOUNDS`、Lambda のメモリは `infra/lib/constants.ts` の `LAMBDA_MEMORY_MB` に置く。単位がある値はコメントに単位を書く
 - 定数にしないもの：配列の先頭や 1 を足す処理などで使う 0・1、`src/errors/errorDefinitions.ts` のエラー定義、`src/routes.ts` のルーティング定義、テストの入力と期待値
-- 命名の例：`d` は `date`、`myData` は `meMember`、`mapCumulativeDistanceByDate` は `mapTotalKmByDate` にする。文脈で分かる語は省くが、`list` / `map` の接頭辞と、Map の名前にキーを含めるルールは守る
+- 命名の例：`d` は `date`、`myData` は `meMember`、`mapCumulativeDistanceByDate` は `mapTotalKmByDate` にする。文脈で分かる語を省けるのは変数名に限る。変数名でも、`list` / `map` の接頭辞と、Map の名前にキーを含めるルールは守る
 - OpenAPI で決まる API の名前、JSON キー、生成型、DB 項目名、Lambda の入口名は変えない
 
 </details>

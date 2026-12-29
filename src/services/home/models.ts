@@ -38,10 +38,10 @@ export interface GetHomeSummaryOutput extends WithoutPrivateBodyData {
   travelChallenge: HomeTravelChallenge | null;
 }
 
-export interface HomeFlowInput extends GetHomeSummaryInput {
+export interface GetHomeSummaryFlowInput extends GetHomeSummaryInput {
   today: string;
 }
-export type HomeFlowOutput = GetHomeSummaryOutput;
+export type GetHomeSummaryFlowOutput = GetHomeSummaryOutput;
 
 export interface ToHomeMemberInput {
   user: UserRecord;
@@ -64,13 +64,13 @@ export function toHomeMember({ user, bodyStage, weightChangeKg, distanceKm }: To
   return member;
 }
 
-export interface HomeFlowResultInput
-  extends Omit<HomeFlowOutput, "periodStartDate" | "periodEndDate" | "lead"> {
+export interface ToGetHomeSummaryFlowOutputInput
+  extends Omit<GetHomeSummaryFlowOutput, "periodStartDate" | "periodEndDate" | "lead"> {
   range: DateRange;
   weightRank: WeightLeadOutput;
   distanceRank: DistanceLeadOutput;
 }
-export function toHomeFlowOutput({ range, weightRank, distanceRank, ...homeFields }: HomeFlowResultInput): HomeFlowOutput {
+export function toGetHomeSummaryFlowOutput({ range, weightRank, distanceRank, ...homeFields }: ToGetHomeSummaryFlowOutputInput): GetHomeSummaryFlowOutput {
   const lead: GetHomeSummaryOutput["lead"] = {};
   if (weightRank) lead.weight = weightRank;
   if (distanceRank) lead.distance = distanceRank;

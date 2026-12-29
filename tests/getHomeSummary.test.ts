@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { handler } from "../src/handlers/homeSummary";
-import { type HomeControllerInput, type HomeSummaryResponse } from "../src/controllers/models";
+import { type GetHomeSummaryControllerInput, type HomeSummaryResponse } from "../src/controllers/models";
 import { createFixture, request, walk, weight, home } from "./helpers/home";
 import { calculateBodyStage } from "../src/services/home/logic/bodyStageLogic";
 import { type ColorCode, type Gender } from "../src/repositories/models";
@@ -87,7 +87,7 @@ describe("ホーム集計取得", () => {
     }
 
     it("Lambda の入口で認証情報がないとき、401 を返すことを確認する", async () => {
-      const response = await handler({ requestContext: {} } as unknown as HomeControllerInput);
+      const response = await handler({ requestContext: {} } as unknown as GetHomeSummaryControllerInput);
       assert.equal(response.statusCode, 401);
       assert.deepEqual(JSON.parse(response.body), {
         code: "UNAUTHORIZED",
@@ -99,7 +99,7 @@ describe("ホーム集計取得", () => {
     it("開発用データの Lambda で任意のユーザー ID がログインしたとき、サンプルのホームを返すことを確認する", async () => {
       const response = await handler({
         requestContext: { authorizer: { jwt: { claims: { sub: "usr_unknown" } } } },
-      } as unknown as HomeControllerInput);
+      } as unknown as GetHomeSummaryControllerInput);
       assert.equal(response.statusCode, 200);
       assert.equal(JSON.parse(response.body).me.user_id, "usr_unknown");
     });

@@ -13,18 +13,18 @@ import {
 } from "../logic/periodDiffLogic";
 import { buildTravelProgress } from "../logic/travelProgressLogic";
 import {
-  toHomeFlowOutput,
+  toGetHomeSummaryFlowOutput,
   toHomeMember,
-  type HomeFlowInput,
-  type HomeFlowOutput,
+  type GetHomeSummaryFlowInput,
+  type GetHomeSummaryFlowOutput,
   type HomeMember,
 } from "../models";
 import { DEFAULT_PERIOD, MAP_PERIOD_BY_NAME } from "../../../constants";
 
-export async function getHomeFlow(
+export async function getHomeSummaryFlow(
   repository: HomeRepository,
-  homeInput: HomeFlowInput,
-): Promise<HomeFlowOutput> {
+  homeInput: GetHomeSummaryFlowInput,
+): Promise<GetHomeSummaryFlowOutput> {
   // 1. 認証情報と期間を検証する。期間の省略時は week
   const { userId, today } = homeInput;
   if (typeof userId !== "string" || userId.length === 0) {
@@ -96,7 +96,7 @@ export async function getHomeFlow(
   const travelChallenge = buildTravelProgress({ challenge, listMeWalkSessions, listPartnerWalkSessions });
 
   // 11. ホーム用のデータを返す。生体重・BMI は含めない
-  return toHomeFlowOutput({
+  return toGetHomeSummaryFlowOutput({
     period,
     range,
     me: meMember,

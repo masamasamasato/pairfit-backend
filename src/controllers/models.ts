@@ -25,22 +25,22 @@ type PublicResponse<T> = T extends object
 type HomeMemberResponse = PublicResponse<components["schemas"]["HomeMember"]>;
 export type HomeSummaryResponse = PublicResponse<components["schemas"]["HomeSummary"]>;
 
-export interface HomeControllerInput extends Omit<APIGatewayProxyEventV2, "requestContext"> {
+export interface GetHomeSummaryControllerInput extends Omit<APIGatewayProxyEventV2, "requestContext"> {
   requestContext: {
     authorizer?: { jwt?: { claims?: Record<string, unknown> } };
   };
 }
-export type HomeControllerOutput = JsonResponse;
+export type GetHomeSummaryControllerOutput = JsonResponse;
 
 /** HTTP イベントを Service の入力にする。値は検証せずに渡す */
-export function toHomeServiceInput(event: HomeControllerInput): GetHomeSummaryInput {
+export function toGetHomeSummaryServiceInput(event: GetHomeSummaryControllerInput): GetHomeSummaryInput {
   return {
     userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
     period: event.queryStringParameters?.period,
   };
 }
 
-export function toHomeControllerOutput(summary: GetHomeSummaryOutput): HomeControllerOutput {
+export function toGetHomeSummaryControllerOutput(summary: GetHomeSummaryOutput): GetHomeSummaryControllerOutput {
   const response: HomeSummaryResponse = {
     period: summary.period,
     period_start_date: summary.periodStartDate,

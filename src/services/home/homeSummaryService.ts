@@ -1,5 +1,5 @@
 import type { HomeRepository } from "../../repositories/homeRepository";
-import { getHomeFlow } from "./flow/getHomeSummaryFlow";
+import { getHomeSummaryFlow } from "./flow/getHomeSummaryFlow";
 import { todayInJst } from "./logic/periodDiffLogic";
 import type { GetHomeSummaryInput, GetHomeSummaryOutput } from "./models";
 
@@ -10,6 +10,6 @@ export class HomeSummaryService {
   ) {}
 
   async getHomeSummary(homeInput: GetHomeSummaryInput): Promise<GetHomeSummaryOutput> {
-    return getHomeFlow(this.repository, { ...homeInput, today: this.today() });
+    return getHomeSummaryFlow(this.repository, { ...homeInput, today: this.today() });
   }
 }

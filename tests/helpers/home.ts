@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mock } from "node:test";
 import { HomeSummaryController } from "../../src/controllers/homeSummaryController";
-import type { HomeControllerInput } from "../../src/controllers/models";
+import type { GetHomeSummaryControllerInput } from "../../src/controllers/models";
 import type { components } from "../../src/generated/api-types";
 import type { HomeRepository } from "../../src/repositories/homeRepository";
 import type {
@@ -105,7 +105,7 @@ export async function request(prepareFixture: (fixture: HomeFixture) => void = (
   const service = new HomeSummaryService(repository, options.now ? undefined : () => options.today ?? "2026-12-30");
   if (options.now) mock.timers.enable({ apis: ["Date"], now: new Date(options.now) });
   try {
-    const response = await new HomeSummaryController(service).getHomeSummary(event as HomeControllerInput);
+    const response = await new HomeSummaryController(service).getHomeSummary(event as GetHomeSummaryControllerInput);
     return {
       status: response.statusCode,
       contentType: response.headers["content-type"],
