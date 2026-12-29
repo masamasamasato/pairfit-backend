@@ -1,6 +1,8 @@
 // DynamoDB 導入前のインメモリ実装。起動確認や単体テストに使う。
 import { SAMPLE_ME, SAMPLE_PAIR_ID, SAMPLE_PARTNER } from "../constants";
 import type {
+  FindSpotByScopeInput,
+  FindSpotByScopeOutput,
   FindUserInput,
   FindUserOutput,
   ListSpotsByScopeInput,
@@ -8,6 +10,8 @@ import type {
   SaveSpotInput,
   SaveSpotOutput,
   SpotRecord,
+  UpdateSpotByScopeInput,
+  UpdateSpotByScopeOutput,
   UserRecord,
 } from "./models";
 import type { SpotRepository } from "./spotRepository";
@@ -40,6 +44,12 @@ export class InMemorySpotRepository implements SpotRepository {
     return listSpots.map((spot) => ({ ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] }));
   }
 
+  async findSpotByScope({ scopeId, spotId }: FindSpotByScopeInput): Promise<FindSpotByScopeOutput> {
+    const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
+    const found = listSpots.find((spot) => spot.spotId === spotId);
+    return found ? { ...found, listPhotoS3Keys: [...found.listPhotoS3Keys] } : null;
+  }
+
   async saveSpot({ scopeId, spot }: SaveSpotInput): Promise<SaveSpotOutput> {
     const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
     const index = listSpots.findIndex((item) => item.spotId === spot.spotId);
@@ -51,6 +61,22 @@ export class InMemorySpotRepository implements SpotRepository {
     }
     this.mapSpotsByScopeId.set(scopeId, listSpots);
     return { ...saved, listPhotoS3Keys: [...saved.listPhotoS3Keys] };
+  }
+
+  async updateSpotByScope({ scopeId, spotId, patch }: UpdateSpotByScopeInput): Promise<UpdateSpotByScopeOutput> {
+    const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
+    const index = listSpots.findIndex((item) => item.spotId === spotId);
+    if (index < 0) return null;
+    const current = listSpots[index]!;
+    const updated: SpotRecord = {
+      ...current,
+      name: patch.name !== undefined ? patch.name : current.name,
+      memo: patch.memo !== undefined ? patch.memo : current.memo,
+      listPhotoS3Keys: patch.listPhotoS3Keys !== undefined ? [...patch.listPhotoS3Keys] : [...current.listPhotoS3Keys],
+    };
+    listSpots[index] = updated;
+    this.mapSpotsByScopeId.set(scopeId, listSpots);
+    return { ...updated, listPhotoS3Keys: [...updated.listPhotoS3Keys] };
   }
 }
 

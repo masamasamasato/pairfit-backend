@@ -6,7 +6,7 @@ import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, Upda
 import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
 import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
 import type { CreateWalkInput, CreateWalkOutput, DeleteWalkInput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
-import type { CreateSpotInput, CreateSpotOutput, ListSpotsInput, ListSpotsOutput, SpotOutput } from "../services/spot/models";
+import type { CreateSpotInput, CreateSpotOutput, ListSpotsInput, ListSpotsOutput, SpotOutput, UpdateSpotInput, UpdateSpotOutput } from "../services/spot/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -547,4 +547,34 @@ export function toCreateSpotServiceInput(event: CreateSpotControllerInput): Crea
 
 export function toCreateSpotControllerOutput(spot: CreateSpotOutput): CreateSpotControllerOutput {
   return toCreatedJsonResponse(toSpotResponse(spot));
+}
+
+// スポット更新
+export type UpdateSpotControllerInput = ApiControllerInput;
+export type UpdateSpotControllerOutput = JsonResponse;
+
+export function toUpdateSpotServiceInput(event: UpdateSpotControllerInput): UpdateSpotInput {
+  const parsedBody = parseJsonBody(event.body);
+  if (!parsedBody) {
+    return {
+      userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+      spotId: event.pathParameters?.spot_id,
+      isValidBody: false,
+    };
+  }
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    spotId: event.pathParameters?.spot_id,
+    isValidBody: true,
+    hasName: "name" in parsedBody,
+    name: parsedBody.name,
+    hasMemo: "memo" in parsedBody,
+    memo: parsedBody.memo,
+    hasPhotoS3Keys: "photo_s3_keys" in parsedBody,
+    listPhotoS3Keys: parsedBody.photo_s3_keys,
+  };
+}
+
+export function toUpdateSpotControllerOutput(spot: UpdateSpotOutput): UpdateSpotControllerOutput {
+  return toJsonResponse(HTTP_STATUS_OK, toSpotResponse(spot));
 }

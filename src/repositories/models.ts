@@ -187,3 +187,21 @@ export interface SaveSpotInput {
   spot: SpotRecord;
 }
 export type SaveSpotOutput = SpotRecord;
+
+// スポット取得（SpotRepository）の入出力
+export interface FindSpotByScopeInput {
+  scopeId: string;
+  spotId: string;
+}
+export type FindSpotByScopeOutput = SpotRecord | null;
+
+export interface UpdateSpotByScopeInput {
+  scopeId: string;
+  spotId: string;
+  patch: {
+    name?: string;
+    memo?: string | null;
+    listPhotoS3Keys?: string[];
+  };
+}
+export type UpdateSpotByScopeOutput = SpotRecord | null;
