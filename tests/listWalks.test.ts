@@ -112,7 +112,7 @@ describe("散歩記録一覧取得", () => {
       assert.equal(response.body.walks[0].thumbnail_url, expectedOutput1.thumbnailUrl);
     });
 
-    const inputData6 = {
+    const inputData2 = {
       userId: "usr_me",
       seed: createWalkSeed({
         mapSpotsByScopeId: {
@@ -145,16 +145,16 @@ describe("散歩記録一覧取得", () => {
         },
       }),
     };
-    const expectedOutput6 = {
+    const expectedOutput2 = {
       status: 200,
       spotCount: 2,
       thumbnailUrl: "https://cdn.example.com/spots/pair_01/spot_photo_second/photo.jpg",
     };
-    it("ケース6：複数スポットが紐づき先頭が動画のみのとき、spot_count=2 かつ後続スポットの写真がサムネイルになることを確認する", async () => {
-      const response = await requestListWalks(inputData6);
-      assert.equal(response.status, expectedOutput6.status);
-      assert.equal(response.body.walks[0].spot_count, expectedOutput6.spotCount);
-      assert.equal(response.body.walks[0].thumbnail_url, expectedOutput6.thumbnailUrl);
+    it("ケース2：複数スポットが紐づき先頭が動画のみのとき、spot_count=2 かつ後続スポットの写真がサムネイルになることを確認する", async () => {
+      const response = await requestListWalks(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.walks[0].spot_count, expectedOutput2.spotCount);
+      assert.equal(response.body.walks[0].thumbnail_url, expectedOutput2.thumbnailUrl);
     });
   });
 });
