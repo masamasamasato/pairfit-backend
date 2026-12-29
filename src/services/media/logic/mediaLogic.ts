@@ -17,10 +17,9 @@ export function isAllowedMediaContentType({
   mediaType,
   contentType,
 }: IsAllowedMediaContentTypeInput): IsAllowedMediaContentTypeOutput {
-  if (mediaType === "photo") {
-    return SET_PHOTO_CONTENT_TYPES.has(contentType as "image/jpeg" | "image/png" | "image/heic");
-  }
-  return SET_VIDEO_CONTENT_TYPES.has(contentType as "video/mp4" | "video/quicktime");
+  if (!Object.hasOwn(MAP_EXTENSION_BY_CONTENT_TYPE, contentType)) return false;
+  const setAllowedTypes: ReadonlySet<string> = mediaType === "photo" ? SET_PHOTO_CONTENT_TYPES : SET_VIDEO_CONTENT_TYPES;
+  return setAllowedTypes.has(contentType);
 }
 
 /** アップロード先の S3 オブジェクトキーを組み立てる */
