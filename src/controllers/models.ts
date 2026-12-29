@@ -4,7 +4,7 @@ import type { components } from "../generated/api-types";
 import type { GetHomeSummaryInput, GetHomeSummaryOutput, HomeMember, WithoutPrivateBodyData } from "../services/home/models";
 import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, UpdateMeInput, UpdateMeOutput } from "../services/me/models";
 import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
-import type { ListWeightsInput, ListWeightsOutput } from "../services/weight/models";
+import type { ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -343,4 +343,33 @@ export function toListWeightsControllerOutput(history: ListWeightsOutput): ListW
     }),
   };
   return toJsonResponse(HTTP_STATUS_OK, response);
+}
+
+// 体重記録保存
+export type SaveWeightControllerInput = ApiControllerInput;
+export type SaveWeightControllerOutput = JsonResponse;
+
+export function toSaveWeightServiceInput(event: SaveWeightControllerInput): SaveWeightInput {
+  const parsedBody = parseJsonBody(event.body);
+  if (!parsedBody) {
+    return {
+      userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+      isValidBody: false,
+    };
+  }
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    isValidBody: true,
+    recordedDate: parsedBody.recorded_date,
+    weightKg: parsedBody.weight_kg,
+  };
+}
+
+export function toSaveWeightControllerOutput(record: SaveWeightOutput): SaveWeightControllerOutput {
+  const response: components["schemas"]["WeightLog"] = {
+    recorded_date: record.recordedDate,
+    weight_kg: record.weightKg,
+    updated_at: record.updatedAt,
+  };
+  return toCreatedJsonResponse(response);
 }

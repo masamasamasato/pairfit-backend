@@ -35,6 +35,8 @@ export interface WeightRequestInput {
   userId?: unknown;
   period?: string;
   queryUserId?: string;
+  body?: unknown;
+  rawBody?: string;
   seed?: InMemoryWeightSeed;
   now?: Date;
 }
@@ -52,5 +54,18 @@ export async function requestListWeights(input: WeightRequestInput = {}) {
     queryStringParameters: Object.keys(queryParams).length > 0 ? queryParams : undefined,
   } as Parameters<WeightController["listWeights"]>[0];
   const response = await controller.listWeights(event);
+  return { status: response.statusCode, body: JSON.parse(response.body), repository };
+}
+
+export async function requestSaveWeight(input: WeightRequestInput = {}) {
+  const repository = new InMemoryWeightRepository(input.seed ?? createWeightSeed());
+  const controller = new WeightController(new WeightService(repository, () => input.now ?? FIXED_WEIGHT_NOW));
+  const event = {
+    requestContext: "userId" in input
+      ? (input.userId === undefined ? {} : { authorizer: { jwt: { claims: { sub: input.userId } } } })
+      : { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
+    body: input.rawBody ?? (input.body !== undefined ? JSON.stringify(input.body) : undefined),
+  } as Parameters<WeightController["saveWeight"]>[0];
+  const response = await controller.saveWeight(event);
   return { status: response.statusCode, body: JSON.parse(response.body), repository };
 }
