@@ -138,3 +138,24 @@ export type ListSpotsByScopeOutput = SpotRecord[];
 
 export interface BuildMediaUrlInput { s3Key: string }
 export type BuildMediaUrlOutput = string;
+
+// 散歩登録（WalkRepository）の入出力
+export interface SaveWalkSessionInput {
+  userId: string;
+  walk: WalkSessionRecord;
+}
+export type SaveWalkSessionOutput = WalkSessionRecord;
+
+export interface LinkSpotsToWalkInput {
+  scopeId: string;
+  walkId: string;
+  listSpotIds: string[];
+}
+export type LinkSpotsToWalkOutput = SpotRecord[];
+
+export interface AddWalkDistanceToTravelInput {
+  scopeId: string;
+  userId: string;
+  deltaDistanceM: number;
+}
+export type AddWalkDistanceToTravelOutput = void;

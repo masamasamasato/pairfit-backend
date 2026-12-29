@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { requestCreateWalk } from "./helpers/walk";
+
+const VALID_WALK_BODY = {
+  title: "隅田川テラス",
+  started_at: "2026-12-28T07:00:00+09:00",
+  ended_at: "2026-12-28T07:36:30+09:00",
+  distance_m: 3000,
+  duration_sec: 2190,
+  route_geojson: { type: "LineString", coordinates: [[139.78, 35.69], [139.79, 35.70]] },
+  spot_ids: ["spot_1"],
+};
+
+describe("散歩記録登録", () => {
+  describe("認証", () => {
+    const inputData1 = { userId: undefined, body: VALID_WALK_BODY };
+    const expectedOutput1 = { status: 401, code: "UNAUTHORIZED" };
+    it("ケース1：認証情報がないとき、401 UNAUTHORIZED を返すことを確認する", async () => {
+      const response = await requestCreateWalk(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.code, expectedOutput1.code);
+    });
+  });
+
+  describe("登録・平均ペース・旅チャレンジ加算", () => {
+    const inputData1 = { body: VALID_WALK_BODY }; // 3000m / 2190s = 730 sec/km
+    const expectedOutput1 = { status: 201, walk_id: "walk_created_01", average_pace_sec_per_km: 730, spot_count: 1, travelDeltaM: 3000 };
+    it("ケース1：有効な散歩記録を登録したとき、201 と平均ペースを返しスポット紐づけと旅距離加算を行うことを確認する", async () => {
+      const response = await requestCreateWalk(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.walk_id, expectedOutput1.walk_id);
+      assert.equal(response.body.average_pace_sec_per_km, expectedOutput1.average_pace_sec_per_km);
+      assert.equal(response.body.spot_count, expectedOutput1.spot_count);
+      assert.equal(response.repository.mapTravelDeltaMByUserId.get("usr_me"), expectedOutput1.travelDeltaM);
+    });
+
+    const inputData2 = { body: { ...VALID_WALK_BODY, distance_m: 0, duration_sec: 0, spot_ids: [] } }; // 距離 0m の境界値
+    const expectedOutput2 = { status: 201, average_pace_sec_per_km: null };
+    it("ケース2：距離が 0m のとき、平均ペースが null であることを確認する", async () => {
+      const response = await requestCreateWalk(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.average_pace_sec_per_km, expectedOutput2.average_pace_sec_per_km);
+    });
+  });
+
+  describe("入力値の検証", () => {
+    const inputData1 = { body: { ...VALID_WALK_BODY, ended_at: "2026-12-28T06:59:59+09:00" } }; // 終了が開始より前
+    const expectedOutput1 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース1：終了日時が開始日時より前のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateWalk(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.code, expectedOutput1.code);
+    });
+
+    const inputData2 = { body: { ...VALID_WALK_BODY, distance_m: -1 } }; // 負の距離
+    const expectedOutput2 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース2：距離が負の値のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateWalk(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.code, expectedOutput2.code);
+    });
+
+    const inputData3 = { body: { ...VALID_WALK_BODY, route_geojson: { type: "Point", coordinates: [139.7, 35.6] } } }; // LineString 以外
+    const expectedOutput3 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース3：route_geojson が LineString でないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateWalk(inputData3);
+      assert.equal(response.status, expectedOutput3.status);
+      assert.equal(response.body.code, expectedOutput3.code);
+    });
+
+    const inputData4 = { body: { ...VALID_WALK_BODY, route_geojson: { type: "LineString", coordinates: [[181, 35.6]] } } }; // 経度範囲外
+    const expectedOutput4 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース4：座標が緯度経度の範囲外のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateWalk(inputData4);
+      assert.equal(response.status, expectedOutput4.status);
+      assert.equal(response.body.code, expectedOutput4.code);
+    });
+  });
+});

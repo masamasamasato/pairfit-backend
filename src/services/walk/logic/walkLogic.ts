@@ -1,9 +1,15 @@
-import { SET_VIDEO_EXTENSIONS } from "../../../constants";
+import { MAX_LATITUDE, MAX_LONGITUDE, METERS_PER_KM, MIN_LATITUDE, MIN_LONGITUDE, SET_VIDEO_EXTENSIONS } from "../../../constants";
 import type {
   BuildMapSpotsByWalkIdInput,
   BuildMapSpotsByWalkIdOutput,
   FindThumbnailKeyInput,
+  CalcAveragePaceInput,
+  CalcAveragePaceOutput,
   FindThumbnailKeyOutput,
+  IsValidGeoJsonLineStringInput,
+  IsValidGeoJsonLineStringOutput,
+  ResolveMediaTypeInput,
+  ResolveMediaTypeOutput,
 } from "./models";
 
 /** 散歩IDごとのスポット一覧を Map にまとめる */
@@ -28,4 +34,35 @@ export function findThumbnailKey({ listSpots }: FindThumbnailKeyInput): FindThum
     }
   }
   return null;
+}
+
+/** 平均ペース（1km あたりの秒数）を計算する。距離が 0m なら null */
+export function calcAveragePaceSecPerKm({ distanceM, durationSec }: CalcAveragePaceInput): CalcAveragePaceOutput {
+  if (distanceM <= 0) return null;
+  return Math.round(durationSec / (distanceM / METERS_PER_KM));
+}
+
+/** GeoJSON LineString の形式と緯度経度の範囲を検証する */
+export function isValidGeoJsonLineString({ routeGeojson }: IsValidGeoJsonLineStringInput): IsValidGeoJsonLineStringOutput {
+  if (!routeGeojson || typeof routeGeojson !== "object" || Array.isArray(routeGeojson)) return false;
+  const candidate = routeGeojson as { type?: unknown; coordinates?: unknown };
+  if (candidate.type !== "LineString" || !Array.isArray(candidate.coordinates)) return false;
+  for (const point of candidate.coordinates) {
+    if (!Array.isArray(point) || point.length !== 2) return false;
+    const [lng, lat] = point;
+    if (typeof lng !== "number" || typeof lat !== "number" || !Number.isFinite(lng) || !Number.isFinite(lat)) {
+      return false;
+    }
+    if (lng < MIN_LONGITUDE || lng > MAX_LONGITUDE || lat < MIN_LATITUDE || lat > MAX_LATITUDE) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** S3 キーの拡張子から写真か動画かを判定する */
+export function resolveMediaType({ s3Key }: ResolveMediaTypeInput): ResolveMediaTypeOutput {
+  const lowerKey = s3Key.toLowerCase();
+  const isVideo = [...SET_VIDEO_EXTENSIONS].some((ext) => lowerKey.endsWith(ext));
+  return isVideo ? "video" : "photo";
 }

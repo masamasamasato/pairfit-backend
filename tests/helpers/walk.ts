@@ -52,6 +52,8 @@ export function createWalkSeed(overrides: Partial<InMemoryWalkSeed> = {}): InMem
 
 export interface WalkRequestInput {
   userId?: unknown;
+  body?: unknown;
+  rawBody?: string;
   seed?: InMemoryWalkSeed;
 }
 
@@ -65,5 +67,19 @@ export async function requestListWalks(input: WalkRequestInput = {}) {
       : { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
   } as Parameters<WalkController["listWalks"]>[0];
   const response = await controller.listWalks(event);
+  return { status: response.statusCode, body: JSON.parse(response.body), repository };
+}
+
+export async function requestCreateWalk(input: WalkRequestInput = {}) {
+  const repository = new InMemoryWalkRepository(input.seed ?? createWalkSeed());
+  const mediaStorage = new InMemoryMediaStorageRepository("https://cdn.example.com");
+  const controller = new WalkController(new WalkService(repository, mediaStorage, () => "walk_created_01"));
+  const event = {
+    requestContext: "userId" in input
+      ? (input.userId === undefined ? {} : { authorizer: { jwt: { claims: { sub: input.userId } } } })
+      : { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
+    body: input.rawBody ?? (input.body !== undefined ? JSON.stringify(input.body) : undefined),
+  } as Parameters<WalkController["createWalk"]>[0];
+  const response = await controller.createWalk(event);
   return { status: response.statusCode, body: JSON.parse(response.body), repository };
 }

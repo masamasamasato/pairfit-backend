@@ -5,7 +5,7 @@ import type { GetHomeSummaryInput, GetHomeSummaryOutput, HomeMember, WithoutPriv
 import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, UpdateMeInput, UpdateMeOutput } from "../services/me/models";
 import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
 import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
-import type { ListWalksInput, ListWalksOutput } from "../services/walk/models";
+import type { CreateWalkInput, CreateWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -413,4 +413,63 @@ export function toListWalksControllerOutput(result: ListWalksOutput): ListWalksC
     return item;
   });
   return toJsonResponse(HTTP_STATUS_OK, { walks: listWalks });
+}
+
+// 散歩記録登録
+export type CreateWalkControllerInput = ApiControllerInput;
+export type CreateWalkControllerOutput = JsonResponse;
+
+export function toWalkDetailResponse(detail: WalkDetailOutput): components["schemas"]["WalkDetail"] {
+  const response: components["schemas"]["WalkDetail"] = {
+    walk_id: detail.walkId,
+    title: detail.title,
+    started_at: detail.startedAt,
+    distance_m: detail.distanceM,
+    duration_sec: detail.durationSec,
+    average_pace_sec_per_km: detail.averagePaceSecPerKm,
+    spot_count: detail.spotCount,
+    route_geojson: detail.routeGeojson,
+    spots: detail.listSpots.map((spot) => ({
+      spot_id: spot.spotId,
+      name: spot.name,
+      lat: spot.lat,
+      lng: spot.lng,
+      memo: spot.memo,
+      created_by_user_id: spot.createdByUserId,
+      walk_id: spot.walkId,
+      created_at: spot.createdAt,
+      media: spot.listMedia.map((media) => ({
+        s3_key: media.s3Key,
+        media_type: media.mediaType,
+        url: media.url,
+      })),
+    })),
+  };
+  if (detail.endedAt !== undefined) response.ended_at = detail.endedAt;
+  return response;
+}
+
+export function toCreateWalkServiceInput(event: CreateWalkControllerInput): CreateWalkInput {
+  const parsedBody = parseJsonBody(event.body);
+  if (!parsedBody) {
+    return {
+      userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+      isValidBody: false,
+    };
+  }
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    isValidBody: true,
+    title: parsedBody.title,
+    startedAt: parsedBody.started_at,
+    endedAt: parsedBody.ended_at,
+    distanceM: parsedBody.distance_m,
+    durationSec: parsedBody.duration_sec,
+    routeGeojson: parsedBody.route_geojson,
+    listSpotIds: parsedBody.spot_ids,
+  };
+}
+
+export function toCreateWalkControllerOutput(detail: CreateWalkOutput): CreateWalkControllerOutput {
+  return toCreatedJsonResponse(toWalkDetailResponse(detail));
 }
