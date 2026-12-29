@@ -54,14 +54,14 @@ describe("スポット削除", () => {
     });
 
     const inputData5 = { userId: "usr_me", spotId: "spot_old" }; // パートナーが作成したペア内スポット
-    const expectedOutput5 = { status: 204, body: undefined };
+    const expectedOutput5 = { status: 204, body: undefined, listRemainingSpotIds: ["spot_new"] };
     it("ケース5：パートナーが作成したペア内スポットを削除したとき、204 を返し一覧から消えることを確認する", async () => {
       const response = await requestDeleteSpot(inputData5);
       assert.equal(response.status, expectedOutput5.status);
       assert.equal(response.body, expectedOutput5.body);
       const listSpots = await response.repository.listSpotsByScope({ scopeId: "pair_01" });
       assert.equal(listSpots.some((spot) => spot.spotId === "spot_old"), false);
-      assert.deepEqual(listSpots.map((spot) => spot.spotId), ["spot_new"]);
+      assert.deepEqual(listSpots.map((spot) => spot.spotId), expectedOutput5.listRemainingSpotIds);
     });
 
     const inputData6 = {
