@@ -11,7 +11,7 @@ export class SpotService {
     private readonly repository: SpotRepository,
     private readonly mediaStorage: MediaStorageRepository,
     private readonly nowProvider: () => Date = () => new Date(),
-    private readonly spotIdFactory: () => string = () => `${SPOT_ID_PREFIX}${randomUUID().replace(/-/g, "").slice(0, 10)}`,
+    private readonly spotIdFactory: () => string = () => `${SPOT_ID_PREFIX}${randomUUID()}`,
   ) {}
 
   async listSpots(input: ListSpotsInput): Promise<ListSpotsOutput> {
