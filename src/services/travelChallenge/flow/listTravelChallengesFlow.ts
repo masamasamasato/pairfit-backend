@@ -24,6 +24,7 @@ export async function runListTravelChallengesFlow(
     repository.findUser({ userId }),
     repository.findPartner({ userId }),
   ]);
+  if (!me) throw new ServiceError("PROFILE_NOT_FOUND");
   const scopeId = me?.pairId ?? userId;
   const listStates = await repository.listTravelStatesByScope({ scopeId });
 
