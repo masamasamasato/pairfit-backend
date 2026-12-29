@@ -6,3 +6,8 @@ export interface FilterWeightLogsNewestInput {
   range: DateRange;
 }
 export type FilterWeightLogsNewestOutput = WeightLogRecord[];
+
+export interface IsValidCalendarDateInput {
+  dateText: unknown;
+}
+export type IsValidCalendarDateOutput = boolean;

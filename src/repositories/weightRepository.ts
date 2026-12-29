@@ -4,9 +4,12 @@ import type {
   FindUserOutput,
   ListWeightLogsInput,
   ListWeightLogsOutput,
+  SaveWeightLogInput,
+  SaveWeightLogOutput,
 } from "./models";
 
 export interface WeightRepository {
   findUser(input: FindUserInput): Promise<FindUserOutput>;
   listWeightLogs(input: ListWeightLogsInput): Promise<ListWeightLogsOutput>;
+  saveWeightLog(input: SaveWeightLogInput): Promise<SaveWeightLogOutput>;
 }

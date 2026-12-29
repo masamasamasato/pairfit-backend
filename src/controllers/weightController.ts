@@ -3,8 +3,12 @@ import {
   toErrorResponse,
   toListWeightsControllerOutput,
   toListWeightsServiceInput,
+  toSaveWeightControllerOutput,
+  toSaveWeightServiceInput,
   type ListWeightsControllerInput,
   type ListWeightsControllerOutput,
+  type SaveWeightControllerInput,
+  type SaveWeightControllerOutput,
 } from "./models";
 
 export class WeightController {
@@ -14,6 +18,15 @@ export class WeightController {
     try {
       const history = await this.service.listWeights(toListWeightsServiceInput(event));
       return toListWeightsControllerOutput(history);
+    } catch (error) {
+      return toErrorResponse({ error });
+    }
+  }
+
+  async saveWeight(event: SaveWeightControllerInput): Promise<SaveWeightControllerOutput> {
+    try {
+      const saved = await this.service.saveWeight(toSaveWeightServiceInput(event));
+      return toSaveWeightControllerOutput(saved);
     } catch (error) {
       return toErrorResponse({ error });
     }

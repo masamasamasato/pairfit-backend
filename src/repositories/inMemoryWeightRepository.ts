@@ -5,6 +5,8 @@ import type {
   FindUserOutput,
   ListWeightLogsInput,
   ListWeightLogsOutput,
+  SaveWeightLogInput,
+  SaveWeightLogOutput,
   UserRecord,
   WeightLogRecord,
 } from "./models";
@@ -38,6 +40,19 @@ export class InMemoryWeightRepository implements WeightRepository {
     return [...listLogs]
       .sort((earlier, later) => earlier.recordedDate.localeCompare(later.recordedDate))
       .map((log) => ({ ...log }));
+  }
+
+  async saveWeightLog({ userId, weightLog }: SaveWeightLogInput): Promise<SaveWeightLogOutput> {
+    const listLogs = this.mapWeightLogsByUserId.get(userId) ?? [];
+    const index = listLogs.findIndex((item) => item.recordedDate === weightLog.recordedDate);
+    const saved = { ...weightLog };
+    if (index >= 0) {
+      listLogs[index] = saved;
+    } else {
+      listLogs.push(saved);
+    }
+    this.mapWeightLogsByUserId.set(userId, listLogs);
+    return { ...saved };
   }
 }
 

@@ -22,3 +22,25 @@ export type ListWeightsFlowOutput = ListWeightsOutput;
 export function toListWeightsFlowOutput(input: ListWeightsFlowOutput): ListWeightsFlowOutput {
   return input;
 }
+
+export interface SaveWeightInput {
+  userId: unknown;
+  isValidBody: boolean;
+  recordedDate?: unknown;
+  weightKg?: unknown;
+}
+
+export interface SaveWeightOutput {
+  recordedDate: string;
+  weightKg: number;
+  updatedAt: string;
+}
+
+export interface SaveWeightFlowInput extends SaveWeightInput {
+  now: string;
+}
+export type SaveWeightFlowOutput = SaveWeightOutput;
+
+export function toSaveWeightFlowOutput(input: SaveWeightFlowOutput): SaveWeightFlowOutput {
+  return input;
+}

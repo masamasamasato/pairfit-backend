@@ -96,4 +96,13 @@ export const listRoutes = [
     handler: { file: "src/handlers/listWeights.ts", exportName: "handler" },
     authRequired: true,
   },
+  {
+    method: "POST",
+    path: "/v1/weights",
+    operationId: "saveWeight",
+    summary: "体重記録保存",
+    controller: "WeightController.saveWeight",
+    handler: { file: "src/handlers/saveWeight.ts", exportName: "handler" },
+    authRequired: true,
+  },
 ] as const satisfies readonly ApiRoute[];
