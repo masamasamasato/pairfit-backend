@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # 生成結果に差分があれば chore/sync-openapi-<short-sha> ブランチへコミットし、日本語の PR を作成する。
 # 同じ内容の同期 PR がすでにあれば作らない。内容が違う同期 PR があれば、そのブランチへ追加コミットして更新する。
-# 必要な環境変数: SHA（pairfit-swagger のコミット SHA）, SHORT_SHA（先頭7桁）, GH_TOKEN
+# 必要な環境変数: SHA（pairfit-swagger のコミット SHA）, GH_TOKEN
 set -euo pipefail
+SHORT_SHA="${SHA:0:7}"
 cd "$(dirname "$0")/.."
 
 files=(openapi/openapi.yaml src/generated/api-types.ts)
@@ -14,9 +15,9 @@ fi
 # 生成結果を退避する
 stash_dir="$(mktemp -d)"
 for f in "${files[@]}"; do
-  mkdir -p "${stash_dir}/$(dirname "$f")"
-  cp "$f" "${stash_dir}/$f"
+  cp "$f" "${stash_dir}/"
 done
+git restore -- "${files[@]}"
 
 prefix="chore/sync-openapi-"
 branch="${prefix}${SHORT_SHA}"
@@ -31,7 +32,7 @@ else
   git switch -c "$branch"
 fi
 
-for f in "${files[@]}"; do cp "${stash_dir}/$f" "$f"; done
+for f in "${files[@]}"; do cp "${stash_dir}/$(basename "$f")" "$f"; done
 
 git add "${files[@]}"
 if git diff --cached --quiet; then

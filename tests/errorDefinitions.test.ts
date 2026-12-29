@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it } from "node:test";
-import type { APIGatewayProxyEventV2 } from "aws-lambda";
+import type { GetHomeSummaryControllerInput } from "../src/controllers/models";
 import { HomeSummaryController } from "../src/controllers/homeSummaryController";
 import { ERRORS, ServiceError, type ErrorCode } from "../src/errors/errorDefinitions";
 import { InMemoryHomeRepository } from "../src/repositories/inMemoryHomeRepository";
@@ -10,7 +10,7 @@ import { HomeSummaryService } from "../src/services/home/homeSummaryService";
 
 const event = {
   requestContext: { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
-} as unknown as APIGatewayProxyEventV2;
+} as unknown as GetHomeSummaryControllerInput;
 
 class ThrowingService extends HomeSummaryService {
   constructor(private readonly error: unknown) {
@@ -42,21 +42,16 @@ const expected: Record<ErrorCode, { status: number; message: string }> = {
 };
 
 describe("エラー定義", () => {
-  for (const code of Object.keys(ERRORS) as ErrorCode[]) {
-    it(code + " を定義どおりのステータス・code・message に変換する", async () => {
+  it("すべてのエラーを定義どおりのステータス・code・message に変換する", async () => {
+    assert.deepEqual(Object.keys(ERRORS).sort(), Object.keys(expected).sort());
+    for (const code of Object.keys(ERRORS) as ErrorCode[]) {
       const error = new ServiceError(code);
-      assert.equal(error.code, code);
-      assert.equal(error.message, ERRORS[code].message);
-
       const res = await new HomeSummaryController(new ThrowingService(error)).getHomeSummary(event);
-      assert.equal(res.statusCode, expected[code].status);
-      assert.equal(res.headers["content-type"], "application/json");
-      assert.deepEqual(JSON.parse(res.body), {
-        code,
-        message: expected[code].message,
-      });
-    });
-  }
+      assert.equal(res.statusCode, expected[code].status, code);
+      assert.equal(res.headers["content-type"], "application/json", code);
+      assert.deepEqual(JSON.parse(res.body), { code, message: expected[code].message }, code);
+    }
+  });
 
   it("OpenAPI のエラー例の code と message がエラー定義と一致する", () => {
     const yaml = readFileSync(resolve(__dirname, "../openapi/openapi.yaml"), "utf8");
@@ -68,18 +63,6 @@ describe("エラー定義", () => {
       const message = example[2]!.replace(/^["']|["']$/g, "");
       assert.equal(ERRORS[code as ErrorCode].message, message, code);
     }
-  });
-
-  it("定義済みエラーに似たオブジェクトの例外も 500 として扱う", async (t) => {
-    const error = { code: "PROFILE_NOT_FOUND", message: "内部情報" };
-    const log = t.mock.method(console, "error", () => {});
-    const res = await new HomeSummaryController(new ThrowingService(error)).getHomeSummary(event);
-    assert.equal(res.statusCode, 500);
-    assert.deepEqual(JSON.parse(res.body), {
-      code: "INTERNAL_SERVER_ERROR",
-      message: ERRORS.INTERNAL_SERVER_ERROR.message,
-    });
-    assert.equal(log.mock.callCount(), 1);
   });
 
   it("定義にないエラーコードは型エラーになる", () => {

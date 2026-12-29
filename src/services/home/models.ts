@@ -1,18 +1,18 @@
-// Service 層と Flow 層の入力・出力と、その変換処理。ドメインの値を camelCase で表す。
 import type { ColorCode, Gender, UserRecord } from "../../repositories/models";
 import type {
-  CalculateBodyStageOutput, DateRange, DistanceLeadOutput, DistanceSeriesPoint, HomeTravelChallenge, Period,
+  DateRange, DistanceLeadOutput, DistanceSeriesPoint, HomeTravelChallenge, Period,
   WeightLeadOutput, WeightSeriesPoint, WithoutPrivateBodyData,
 } from "./logic/models";
 
+export type { WithoutPrivateBodyData };
+
 export interface GetHomeSummaryInput {
-  /** Controller が取り出したままのユーザー ID。検証は Service 層で行う */
+  /** Controller が取り出したままの値。検証は Service 層で行う */
   userId: unknown;
-  /** Controller が取り出したままの期間。省略時は week */
-  period?: unknown;
+  period?: unknown; // 省略時は week
 }
 
-/** ホームの1人分の比較情報。生体重・BMI は含めない */
+/** ホーム・パートナー向けに公開する1人分の情報 */
 export interface HomeMember extends WithoutPrivateBodyData {
   userId: string;
   name?: string;
@@ -23,7 +23,6 @@ export interface HomeMember extends WithoutPrivateBodyData {
   distanceKm: number;
 }
 
-/** ホーム集計。生体重・BMI は含めない */
 export interface GetHomeSummaryOutput extends WithoutPrivateBodyData {
   period: Period;
   periodStartDate: string;
@@ -52,23 +51,7 @@ export interface ToHomeMemberInput {
 }
 export type ToHomeMemberOutput = HomeMember;
 
-export interface ToHomeSummaryLeadInput {
-  weight: WeightLeadOutput;
-  distance: DistanceLeadOutput;
-}
-export type ToHomeSummaryLeadOutput = GetHomeSummaryOutput["lead"];
-
-/** Logic が求めたリード差を、該当する項目だけ持つ出力にする */
-export function toHomeSummaryLead(input: ToHomeSummaryLeadInput): ToHomeSummaryLeadOutput {
-  const lead: ToHomeSummaryLeadOutput = {};
-  if (input.weight) lead.weight = input.weight;
-  if (input.distance) lead.distance = input.distance;
-  return lead;
-}
-
-/** ホームの1人分の比較情報にする。生体重・BMI は入れない */
-export function toHomeMember(input: ToHomeMemberInput): ToHomeMemberOutput {
-  const { user, bodyStage, weightChangeKg, distanceKm } = input;
+export function toHomeMember({ user, bodyStage, weightChangeKg, distanceKm }: ToHomeMemberInput): ToHomeMemberOutput {
   const member: ToHomeMemberOutput = {
     userId: user.userId,
     bodyStage,
@@ -82,36 +65,24 @@ export function toHomeMember(input: ToHomeMemberInput): ToHomeMemberOutput {
 }
 
 export interface ToGetHomeSummaryFlowOutputInput
-  extends Omit<GetHomeSummaryFlowOutput, "periodStartDate" | "periodEndDate" | "partner"> {
+  extends Omit<GetHomeSummaryFlowOutput, "periodStartDate" | "periodEndDate" | "lead"> {
   range: DateRange;
-  partner: UserRecord | null;
-  partnerStage: CalculateBodyStageOutput | null;
-  partnerWeightChange: number | null;
-  partnerDistance: number | null;
+  weight: WeightLeadOutput;
+  distance: DistanceLeadOutput;
 }
-
-/** Repository と Logic の結果を Flow の出力にする。生体重・BMI は入れない */
-export function toGetHomeSummaryFlowOutput(
-  input: ToGetHomeSummaryFlowOutputInput,
-): GetHomeSummaryFlowOutput {
-  const { partner, partnerStage } = input;
+export function toGetHomeSummaryFlowOutput({ range, weight, distance, ...data }: ToGetHomeSummaryFlowOutputInput): GetHomeSummaryFlowOutput {
+  const lead: GetHomeSummaryOutput["lead"] = {};
+  if (weight) lead.weight = weight;
+  if (distance) lead.distance = distance;
   return {
-    period: input.period,
-    periodStartDate: input.range.startDate,
-    periodEndDate: input.range.endDate,
-    me: input.me,
-    partner:
-      partner && partnerStage != null
-        ? toHomeMember({
-            user: partner,
-            bodyStage: partnerStage,
-            weightChangeKg: input.partnerWeightChange,
-            distanceKm: input.partnerDistance ?? 0,
-          })
-        : null,
-    lead: input.lead,
-    weightSeries: input.weightSeries,
-    distanceSeries: input.distanceSeries,
-    travelChallenge: input.travelChallenge,
+    period: data.period,
+    periodStartDate: range.startDate,
+    periodEndDate: range.endDate,
+    me: data.me,
+    partner: data.partner,
+    lead,
+    weightSeries: data.weightSeries,
+    distanceSeries: data.distanceSeries,
+    travelChallenge: data.travelChallenge,
   };
 }

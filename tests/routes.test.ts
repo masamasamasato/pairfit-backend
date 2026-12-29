@@ -10,14 +10,13 @@ const root = resolve(__dirname, "..");
 const require = createRequire(__filename);
 
 type Security = Record<string, string[]>[];
-interface OpenApiOperation {
-  operationId?: string;
-  summary?: string;
-  security?: Security;
-}
 interface OpenApiDocument {
   security?: Security;
-  paths: Record<string, Record<string, OpenApiOperation>>;
+  paths: Record<string, Record<string, {
+    operationId?: string;
+    summary?: string;
+    security?: Security;
+  }>>;
 }
 
 // aws-cdk-lib に同梱された YAML パーサーで OpenAPI を読み込む
@@ -26,23 +25,14 @@ const yaml = cdkRequire("yaml") as { parse(text: string): OpenApiDocument };
 const openapi = yaml.parse(readFileSync(resolve(root, "openapi/openapi.yaml"), "utf8"));
 const allRoutes: readonly ApiRoute[] = routes;
 
-interface ControllerInfo {
-  file: string;
-  name: string;
-}
+const controllerFiles = readdirSync(resolve(root, "src/controllers"))
+  .filter((file) => file.endsWith(".ts"))
+  .map((file) => resolve(root, "src/controllers", file));
 
-const controllerDir = resolve(root, "src/controllers");
-
-function controllerFiles(): string[] {
-  return readdirSync(controllerDir)
-    .filter((file) => file.endsWith(".ts"))
-    .map((file) => resolve(controllerDir, file));
-}
-
-function findController(route: ApiRoute): ControllerInfo | undefined {
-  for (const file of controllerFiles()) {
+function findController(route: ApiRoute): { file: string; name: string } | undefined {
+  for (const file of controllerFiles) {
     const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
-    let found: ControllerInfo | undefined;
+    let found: { file: string; name: string } | undefined;
     source.forEachChild((node) => {
       if (!ts.isClassDeclaration(node) || !node.name || !node.name.text.endsWith("Controller")) return;
       for (const member of node.members) {
@@ -73,11 +63,11 @@ describe("ルーティング", () => {
   });
 
   for (const route of allRoutes) {
-    it(`${route.method} ${String(route.path)} は OpenAPI の定義と一致する`, () => {
-      const pathItem = openapi.paths[String(route.path)];
-      assert.ok(pathItem, `OpenAPI にパスがない: ${String(route.path)}`);
+    it(`${route.method} ${route.path} は OpenAPI の定義と一致する`, () => {
+      const pathItem = openapi.paths[route.path];
+      assert.ok(pathItem, `OpenAPI にパスがない: ${route.path}`);
       const operation = pathItem[route.method.toLowerCase()];
-      assert.ok(operation, `OpenAPI にメソッドがない: ${route.method} ${String(route.path)}`);
+      assert.ok(operation, `OpenAPI にメソッドがない: ${route.method} ${route.path}`);
       assert.equal(route.operationId, operation.operationId);
       assert.equal(route.summary, operation.summary);
 
@@ -138,8 +128,6 @@ describe("ルーティング", () => {
               visitCalls(declaration);
             }
           }
-        } else if (ts.isFunctionDeclaration(statement) && statement.name?.text === route.handler.exportName) {
-          visitCalls(statement);
         }
       }
       assert.ok(called, `${route.handler.file} の ${route.handler.exportName} が ${route.controller} を呼び出していない`);

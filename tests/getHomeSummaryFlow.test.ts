@@ -84,18 +84,6 @@ class MockHomeRepository implements HomeRepository {
   }
 }
 
-function collectKeys(value: unknown, keys = new Set<string>()): Set<string> {
-  if (Array.isArray(value)) {
-    for (const v of value) collectKeys(v, keys);
-  } else if (value && typeof value === "object") {
-    for (const [k, v] of Object.entries(value)) {
-      keys.add(k);
-      collectKeys(v, keys);
-    }
-  }
-  return keys;
-}
-
 describe("getHomeSummaryFlow", () => {
   it("ふたりの体型ステージ・差分・リード・系列・旅チャレンジを組み立てる", async () => {
     const repo = new MockHomeRepository();
@@ -128,10 +116,10 @@ describe("getHomeSummaryFlow", () => {
 
   it("レスポンスに生体重・BMI を含めない", async () => {
     const result = await getHomeSummaryFlow(new MockHomeRepository(), { userId: "usr_me", period: "month", today: TODAY });
-    const keys = collectKeys(result);
-    for (const forbidden of ["weight_kg", "bmi", "current_weight_kg", "target_weight_kg", "height_cm", "weightKg", "currentWeightKg", "targetWeightKg", "latestWeightKg", "heightCm"]) {
-      assert.ok(!keys.has(forbidden), `${forbidden} が含まれています`);
-    }
+    assert.doesNotMatch(
+      JSON.stringify(result),
+      /"(?:weight_kg|bmi|current_weight_kg|target_weight_kg|latest_weight_kg|height_cm|weightKg|currentWeightKg|targetWeightKg|latestWeightKg|heightCm)":/,
+    );
   });
 
   it("未連携なら partner は null で、パートナーのデータは取得しない", async () => {

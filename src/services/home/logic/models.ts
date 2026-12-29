@@ -1,22 +1,14 @@
-// Logic 層の入力・出力。計算結果だけを表し、HTTP や OpenAPI には依存しない。
 import type {
-  CheckpointRecord, CourseId, TravelChallengeRecord, WalkSessionRecord, WeightLogRecord,
+  CourseId, TravelChallengeRecord, WalkSessionRecord, WeightLogRecord,
 } from "../../../repositories/models";
 
 /** ホーム・パートナー向けのデータに生体重・BMI を入れないための制約 */
-export type WithoutPrivateBodyData = {
-  weightKg?: never;
-  weight_kg?: never;
-  currentWeightKg?: never;
-  current_weight_kg?: never;
-  targetWeightKg?: never;
-  target_weight_kg?: never;
-  latestWeightKg?: never;
-  latest_weight_kg?: never;
-  bmi?: never;
-  heightCm?: never;
-  height_cm?: never;
-};
+export type WithoutPrivateBodyData = Partial<Record<
+  "weightKg" | "weight_kg" | "currentWeightKg" | "current_weight_kg" |
+  "targetWeightKg" | "target_weight_kg" | "latestWeightKg" | "latest_weight_kg" |
+  "bmi" | "heightCm" | "height_cm",
+  never
+>>;
 
 export type Period = "week" | "month" | "start";
 export type Leader = "me" | "partner" | "tie";
@@ -38,11 +30,6 @@ export interface DistanceSeriesPoint extends WithoutPrivateBodyData {
   partnerDistanceKm: number | null;
 }
 
-export interface Position {
-  lat: number;
-  lng: number;
-}
-
 export interface NextCheckpoint extends WithoutPrivateBodyData {
   name: string;
   remainingKm: number;
@@ -60,12 +47,6 @@ export interface HomeTravelChallenge extends WithoutPrivateBodyData {
 }
 
 // 体型ステージ
-export interface CalculateBmiInput { weightKg: number; heightCm: number }
-export type CalculateBmiOutput = number;
-
-export interface BodyStageFromBmiInput { bmi: number }
-export type BodyStageFromBmiOutput = number;
-
 export interface CalculateBodyStageInput {
   currentWeightKg: number | null;
   heightCm: number | null;
@@ -74,17 +55,8 @@ export interface CalculateBodyStageInput {
 export type CalculateBodyStageOutput = number;
 
 // 期間・差分・グラフ
-export interface Round1Input { value: number }
-export type Round1Output = number;
-
 export interface TodayInJstInput { now?: Date }
 export type TodayInJstOutput = string;
-
-export interface EachDateInput { range: DateRange }
-export type EachDateOutput = string[];
-
-export interface WalkDateJstInput { startedAt: string }
-export type WalkDateJstOutput = string;
 
 export interface ResolvePeriodRangeInput {
   period: Period;
@@ -92,9 +64,6 @@ export interface ResolvePeriodRangeInput {
   firstRecordDates: (string | null)[];
 }
 export type ResolvePeriodRangeOutput = DateRange;
-
-export interface LatestWeightOnOrBeforeInput { logs: WeightLogRecord[]; date: string }
-export type LatestWeightOnOrBeforeOutput = number | null;
 
 export interface LatestWeightInput { logs: WeightLogRecord[] }
 export type LatestWeightOutput = number | null;
@@ -126,18 +95,6 @@ export interface BuildDistanceSeriesInput {
 export type BuildDistanceSeriesOutput = DistanceSeriesPoint[];
 
 // 旅チャレンジ
-export interface TotalWalkDistanceKmInput { walks: WalkSessionRecord[] }
-export type TotalWalkDistanceKmOutput = number;
-
-export interface ProgressRateInput { totalKm: number; courseKm: number }
-export type ProgressRateOutput = number;
-
-export interface NextCheckpointInput { checkpoints: CheckpointRecord[]; myTotalKm: number }
-export type NextCheckpointOutput = NextCheckpoint | null;
-
-export interface CurrentPositionInput { route: Position[] | null; rate: number }
-export type CurrentPositionOutput = Position | null;
-
 export interface BuildHomeTravelChallengeInput {
   challenge: TravelChallengeRecord | null;
   meWalks: WalkSessionRecord[];

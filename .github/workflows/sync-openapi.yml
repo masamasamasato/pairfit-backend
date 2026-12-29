@@ -28,7 +28,7 @@ jobs:
           node-version: "22"
           cache: npm
 
-      - name: pairfit-swagger から最新の openapi.yaml を取得
+      - name: 同期する pairfit-swagger のコミットと URL を決める
         id: fetch
         run: |
           set -euo pipefail
@@ -52,17 +52,15 @@ jobs:
               exit 1
               ;;
           esac
-          tmp="$(mktemp)"
-          curl -fsSL "$url" -o "$tmp"
-          mv "$tmp" openapi/openapi.yaml
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "short_sha=${sha:0:7}" >> "$GITHUB_OUTPUT"
-          git --no-pager diff --stat -- openapi/openapi.yaml
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      - name: 依存パッケージを入れて型を再生成
+      - name: 依存パッケージを入れて仕様を取得し、型を再生成
+        env:
+          OPENAPI_URL: ${{ steps.fetch.outputs.url }}
         run: |
           npm ci
-          npm run generate:api
+          bash scripts/sync-openapi.sh
 
       - name: 型チェック
         run: npm run typecheck
@@ -70,5 +68,4 @@ jobs:
       - name: 差分があれば PR を作成・更新
         env:
           SHA: ${{ steps.fetch.outputs.sha }}
-          SHORT_SHA: ${{ steps.fetch.outputs.short_sha }}
         run: bash scripts/open-sync-pr.sh

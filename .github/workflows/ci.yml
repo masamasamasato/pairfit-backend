@@ -18,20 +18,11 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - name: 依存パッケージを入れる
-        run: npm ci
-      - name: 型チェック
-        run: npm run typecheck
-      - name: 生成物が openapi.yaml と一致するか検証
-        run: |
+      - run: npm ci
+      - run: npm run typecheck
+      - run: |
           npm run generate:api
-          if ! git diff --exit-code -- src/generated/api-types.ts; then
-            echo "::error::src/generated/api-types.ts が openapi/openapi.yaml から生成した内容と一致しません。npm run generate:api を実行してコミットしてください。"
-            exit 1
-          fi
-      - name: 単体テスト
-        run: npm test
-      - name: esbuild でビルド
-        run: npm run build
-      - name: CDK で CloudFormation テンプレートを生成
-        run: npm run cdk:synth
+          git diff --exit-code -- src/generated/api-types.ts
+      - run: npm test
+      - run: npm run build
+      - run: npm run cdk:synth

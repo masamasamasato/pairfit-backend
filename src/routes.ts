@@ -1,17 +1,13 @@
-// 実装済み API の URL と Controller メソッドの対応一覧。
-// CDK はこの一覧をもとに、API ごとに Lambda とルートを作成する。
+// 実装済み API の一覧。CDK はこの一覧から API ごとに Lambda とルートを作成する。
 import type { operations, paths } from "./generated/api-types";
 
-export type RouteMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-
 export interface ApiRoute {
-  readonly method: RouteMethod;
+  readonly method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   readonly path: keyof paths;
   readonly operationId: keyof operations;
   readonly summary: string;
   readonly controller: `${string}.${keyof operations & string}`;
   readonly handler: {
-    /** リポジトリのルートからの相対パス */
     readonly file: `src/handlers/${string}.ts`;
     readonly exportName: string;
   };

@@ -1,4 +1,4 @@
-// 初期開発用のメモリ実装。DynamoDB 実装ができるまで、固定のサンプルデータを返す。
+// 初期開発用のメモリ実装。
 // サンプルの内容は pairfit-swagger のモック example に合わせている。
 import type { HomeRepository } from "./homeRepository";
 import type {
@@ -7,7 +7,7 @@ import type {
   FindUserInput, FindUserOutput,
   ListWalkSessionsInput, ListWalkSessionsOutput,
   ListWeightLogsInput, ListWeightLogsOutput,
-  TravelChallengeRecord, UserRecord, WalkSessionRecord, WeightLogRecord,
+  UserRecord,
 } from "./models";
 
 const ME: UserRecord = {
@@ -30,16 +30,13 @@ const PARTNER: UserRecord = {
   pairId: "pair_01",
 };
 
-function daysAgo(base: Date, days: number): string {
-  const d = new Date(base.getTime() - days * 86_400_000);
-  return d.toISOString().slice(0, 10);
-}
+const daysAgo = (base: Date, days: number): string =>
+  new Date(base.getTime() - days * 86_400_000).toISOString().slice(0, 10);
 
 export class InMemoryHomeRepository implements HomeRepository {
   constructor(private readonly now: () => Date = () => new Date()) {}
 
-  async findUser(input: FindUserInput): Promise<FindUserOutput> {
-    const { userId } = input;
+  async findUser({ userId }: FindUserInput): Promise<FindUserOutput> {
     return { ...ME, userId };
   }
 
@@ -47,8 +44,7 @@ export class InMemoryHomeRepository implements HomeRepository {
     return { ...PARTNER };
   }
 
-  async listWeightLogs(input: ListWeightLogsInput): Promise<ListWeightLogsOutput> {
-    const { userId } = input;
+  async listWeightLogs({ userId }: ListWeightLogsInput): Promise<ListWeightLogsOutput> {
     const today = this.now();
     const start = userId === PARTNER.userId ? 54.0 : 68.0;
     const step = userId === PARTNER.userId ? 0.05 : 0.1;
@@ -58,8 +54,7 @@ export class InMemoryHomeRepository implements HomeRepository {
     }));
   }
 
-  async listWalkSessions(input: ListWalkSessionsInput): Promise<ListWalkSessionsOutput> {
-    const { userId } = input;
+  async listWalkSessions({ userId }: ListWalkSessionsInput): Promise<ListWalkSessionsOutput> {
     const today = this.now();
     const base = userId === PARTNER.userId ? 1400 : 1800;
     return Array.from({ length: 31 }, (_, i) => ({
@@ -68,9 +63,7 @@ export class InMemoryHomeRepository implements HomeRepository {
     }));
   }
 
-  async findDisplayedTravelChallenge(
-    _input: FindDisplayedTravelChallengeInput,
-  ): Promise<FindDisplayedTravelChallengeOutput> {
+  async findDisplayedTravelChallenge(_input: FindDisplayedTravelChallengeInput): Promise<FindDisplayedTravelChallengeOutput> {
     return {
       courseId: "kanto",
       courseName: "関東一周",

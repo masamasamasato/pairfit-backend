@@ -111,9 +111,28 @@ export class PairfitBackendStack extends cdk.Stack {
       },
     });
 
-    // バックエンド処理: AWS Lambda（Node.js 22 / TypeScript を esbuild でバンドル）
-    // ルーティングファイルに定義した API ごとに Lambda を作る
-    const functions = routes.map((route) => {
+    // API 窓口: Amazon API Gateway（HTTP API）＋ Cognito JWT オーソライザー
+    const httpApi = new apigwv2.HttpApi(this, "HttpApi", {
+      apiName: "pairfit-api",
+      corsPreflight: {
+        allowHeaders: ["authorization", "content-type"],
+        allowMethods: [
+          apigwv2.CorsHttpMethod.GET,
+          apigwv2.CorsHttpMethod.POST,
+          apigwv2.CorsHttpMethod.PUT,
+          apigwv2.CorsHttpMethod.PATCH,
+          apigwv2.CorsHttpMethod.DELETE,
+        ],
+        allowOrigins: ["*"],
+      },
+    });
+
+    const authorizer = new HttpUserPoolAuthorizer("CognitoAuthorizer", userPool, {
+      userPoolClients: [userPoolClient],
+    });
+
+    // API ごとに Lambda とルートを作る
+    for (const route of routes) {
       // ID は Handler のファイル名から作る（例：homeSummary.ts → HomeSummaryFunction）
       const fileName = path.basename(route.handler.file, ".ts");
       const resourceName = fileName.charAt(0).toUpperCase() + fileName.slice(1);
@@ -146,30 +165,6 @@ export class PairfitBackendStack extends cdk.Stack {
       }
       mediaBucket.grantReadWrite(fn);
 
-      return { route, resourceName, fn };
-    });
-
-    // API 窓口: Amazon API Gateway（HTTP API）＋ Cognito JWT オーソライザー
-    const httpApi = new apigwv2.HttpApi(this, "HttpApi", {
-      apiName: "pairfit-api",
-      corsPreflight: {
-        allowHeaders: ["authorization", "content-type"],
-        allowMethods: [
-          apigwv2.CorsHttpMethod.GET,
-          apigwv2.CorsHttpMethod.POST,
-          apigwv2.CorsHttpMethod.PUT,
-          apigwv2.CorsHttpMethod.PATCH,
-          apigwv2.CorsHttpMethod.DELETE,
-        ],
-        allowOrigins: ["*"],
-      },
-    });
-
-    const authorizer = new HttpUserPoolAuthorizer("CognitoAuthorizer", userPool, {
-      userPoolClients: [userPoolClient],
-    });
-
-    for (const { route, resourceName, fn } of functions) {
       httpApi.addRoutes({
         path: route.path,
         methods: [apigwv2.HttpMethod[route.method]],
