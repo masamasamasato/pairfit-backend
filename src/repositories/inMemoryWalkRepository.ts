@@ -3,6 +3,8 @@ import { SAMPLE_ME, SAMPLE_PAIR_ID } from "../constants";
 import type { WalkRepository } from "./walkRepository";
 import type {
   AddWalkDistanceToTravelInput,
+  DeleteWalkSessionInput,
+  DeleteWalkSessionOutput,
   AddWalkDistanceToTravelOutput,
   FindUserInput,
   LinkSpotsToWalkInput,
@@ -90,6 +92,15 @@ export class InMemoryWalkRepository implements WalkRepository {
   async addWalkDistanceToTravel({ userId, deltaDistanceM }: AddWalkDistanceToTravelInput): Promise<AddWalkDistanceToTravelOutput> {
     const current = this.mapTravelDeltaMByUserId.get(userId) ?? 0;
     this.mapTravelDeltaMByUserId.set(userId, Math.max(0, current + deltaDistanceM));
+  }
+
+  async deleteWalkSession({ userId, walkId }: DeleteWalkSessionInput): Promise<DeleteWalkSessionOutput> {
+    const listWalks = this.mapWalkSessionsByUserId.get(userId) ?? [];
+    const index = listWalks.findIndex((walk) => walk.walkId === walkId);
+    if (index < 0) return null;
+    const [removed] = listWalks.splice(index, 1);
+    this.mapWalkSessionsByUserId.set(userId, listWalks);
+    return removed ? { ...removed } : null;
   }
 }
 

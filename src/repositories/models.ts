@@ -166,3 +166,10 @@ export interface FindWalkSessionInput {
   walkId: string;
 }
 export type FindWalkSessionOutput = WalkSessionRecord | null;
+
+// 散歩記録削除（WalkRepository）の入出力
+export interface DeleteWalkSessionInput {
+  userId: string;
+  walkId: string;
+}
+export type DeleteWalkSessionOutput = WalkSessionRecord | null;

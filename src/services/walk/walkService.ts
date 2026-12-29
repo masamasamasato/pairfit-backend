@@ -3,9 +3,10 @@ import { WALK_ID_PREFIX } from "../../constants";
 import type { MediaStorageRepository } from "../../repositories/mediaStorageRepository";
 import type { WalkRepository } from "../../repositories/walkRepository";
 import { runCreateWalkFlow } from "./flow/createWalkFlow";
+import { runDeleteWalkFlow } from "./flow/deleteWalkFlow";
 import { runGetWalkFlow } from "./flow/getWalkFlow";
 import { runListWalksFlow } from "./flow/listWalksFlow";
-import type { CreateWalkInput, CreateWalkOutput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput } from "./models";
+import type { CreateWalkInput, CreateWalkOutput, DeleteWalkInput, DeleteWalkOutput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput } from "./models";
 
 export class WalkService {
   constructor(
@@ -24,5 +25,9 @@ export class WalkService {
 
   async getWalk(input: GetWalkInput): Promise<GetWalkOutput> {
     return runGetWalkFlow(input, this.repository, this.mediaStorage);
+  }
+
+  async deleteWalk(input: DeleteWalkInput): Promise<DeleteWalkOutput> {
+    return runDeleteWalkFlow(input, this.repository);
   }
 }

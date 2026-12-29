@@ -1,6 +1,8 @@
 // 散歩記録一覧取得などが使うデータアクセスのインターフェース。
 import type {
   AddWalkDistanceToTravelInput,
+  DeleteWalkSessionInput,
+  DeleteWalkSessionOutput,
   AddWalkDistanceToTravelOutput,
   FindUserInput,
   LinkSpotsToWalkInput,
@@ -24,4 +26,5 @@ export interface WalkRepository {
   saveWalkSession(input: SaveWalkSessionInput): Promise<SaveWalkSessionOutput>;
   linkSpotsToWalk(input: LinkSpotsToWalkInput): Promise<LinkSpotsToWalkOutput>;
   addWalkDistanceToTravel(input: AddWalkDistanceToTravelInput): Promise<AddWalkDistanceToTravelOutput>;
+  deleteWalkSession(input: DeleteWalkSessionInput): Promise<DeleteWalkSessionOutput>;
 }

@@ -113,3 +113,11 @@ export type GetWalkFlowOutput = WalkDetailOutput;
 export function toGetWalkFlowOutput(input: GetWalkFlowOutput): GetWalkFlowOutput {
   return input;
 }
+
+export interface DeleteWalkInput {
+  userId: unknown;
+  walkId: unknown;
+}
+export type DeleteWalkFlowInput = DeleteWalkInput;
+export type DeleteWalkOutput = void;
+export type DeleteWalkFlowOutput = void;
