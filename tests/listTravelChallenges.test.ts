@@ -11,6 +11,14 @@ describe("旅チャレンジ一覧取得", () => {
       assert.equal(response.status, expectedOutput1.status);
       assert.equal(response.body.code, expectedOutput1.code);
     });
+
+    const inputData2 = { userId: "" }; // 空文字のユーザーID
+    const expectedOutput2 = { status: 401, code: "UNAUTHORIZED" };
+    it("ケース2：ユーザーIDが空文字のとき、401 UNAUTHORIZED を返すことを確認する", async () => {
+      const response = await requestListTravelChallenges(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.code, expectedOutput2.code);
+    });
   });
 
   describe("全3コースの進捗とペア分離", () => {
