@@ -30,8 +30,7 @@ export async function runGetWalkFlow(
 
   // 3. 散歩に紐づくスポット一覧を取得し、平均ペースとメディアURLを組み立てる
   const scopeId = user?.pairId ?? userId;
-  const listAllSpots = await repository.listSpotsByScope({ scopeId });
-  const listWalkSpots = listAllSpots.filter((spot) => spot.walkId === walkId);
+  const listWalkSpots = await repository.listSpotsByWalk({ scopeId, walkId });
   const averagePaceSecPerKm = calcAveragePaceSecPerKm({
     distanceM: walk.distanceM,
     durationSec: walk.durationSec ?? 0,
