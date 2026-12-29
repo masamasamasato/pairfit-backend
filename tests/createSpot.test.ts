@@ -313,4 +313,74 @@ describe("スポット登録", () => {
       assert.equal(response.status, expectedOutput24.status);
     });
   });
+
+  describe("任意項目の省略・null・空配列", () => {
+    const inputData1 = { body: { name: "皇居のベンチ", lat: 35.6852, lng: 139.7528 } };
+    const expectedOutput1 = {
+      status: 201,
+      spot: {
+        spot_id: "spot_created_01",
+        name: "皇居のベンチ",
+        lat: 35.6852,
+        lng: 139.7528,
+        memo: null,
+        walk_id: null,
+        created_by_user_id: "usr_me",
+        created_at: "2026-12-28T09:00:00.000Z",
+        media: [],
+      },
+    };
+    it("ケース1：任意項目を省略したとき、memo と walk_id は null、media は空配列であることを確認する", async () => {
+      const response = await requestCreateSpot(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.deepEqual(response.body, expectedOutput1.spot);
+    });
+
+    const inputData2 = { body: { name: "皇居のベンチ", lat: 35.6852, lng: 139.7528, memo: null, walk_id: null, photo_s3_keys: [] } };
+    const expectedOutput2 = {
+      status: 201,
+      spot: {
+        spot_id: "spot_created_01",
+        name: "皇居のベンチ",
+        lat: 35.6852,
+        lng: 139.7528,
+        memo: null,
+        walk_id: null,
+        created_by_user_id: "usr_me",
+        created_at: "2026-12-28T09:00:00.000Z",
+        media: [],
+      },
+    };
+    it("ケース2：memo と walk_id に null、photo_s3_keys に空配列を指定したとき、省略時と同じ内容で登録できることを確認する", async () => {
+      const response = await requestCreateSpot(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.deepEqual(response.body, expectedOutput2.spot);
+    });
+  });
+
+  describe("任意項目の不正な入力", () => {
+    const inputData1 = { body: { ...VALID_SPOT_BODY, memo: 123 } };
+    const expectedOutput1 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース1：メモが文字列でないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateSpot(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.code, expectedOutput1.code);
+    });
+
+    const inputData2 = { body: { ...VALID_SPOT_BODY, walk_id: "   " } };
+    const expectedOutput2 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース2：walk_id が空白のみのとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateSpot(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.code, expectedOutput2.code);
+    });
+
+    const inputData3 = { body: { ...VALID_SPOT_BODY, photo_s3_keys: [123] } };
+    const expectedOutput3 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース3：photo_s3_keys に文字列でない要素があるとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateSpot(inputData3);
+      assert.equal(response.status, expectedOutput3.status);
+      assert.equal(response.body.code, expectedOutput3.code);
+    });
+  });
 });
