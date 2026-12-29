@@ -159,3 +159,10 @@ export interface AddWalkDistanceToTravelInput {
   deltaDistanceM: number;
 }
 export type AddWalkDistanceToTravelOutput = void;
+
+// 散歩詳細取得（WalkRepository）の入出力
+export interface FindWalkSessionInput {
+  userId: string;
+  walkId: string;
+}
+export type FindWalkSessionOutput = WalkSessionRecord | null;

@@ -5,7 +5,7 @@ import type { GetHomeSummaryInput, GetHomeSummaryOutput, HomeMember, WithoutPriv
 import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, UpdateMeInput, UpdateMeOutput } from "../services/me/models";
 import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
 import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
-import type { CreateWalkInput, CreateWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
+import type { CreateWalkInput, CreateWalkOutput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -472,4 +472,19 @@ export function toCreateWalkServiceInput(event: CreateWalkControllerInput): Crea
 
 export function toCreateWalkControllerOutput(detail: CreateWalkOutput): CreateWalkControllerOutput {
   return toCreatedJsonResponse(toWalkDetailResponse(detail));
+}
+
+// 散歩詳細取得
+export type GetWalkControllerInput = ApiControllerInput;
+export type GetWalkControllerOutput = JsonResponse;
+
+export function toGetWalkServiceInput(event: GetWalkControllerInput): GetWalkInput {
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    walkId: event.pathParameters?.walk_id,
+  };
+}
+
+export function toGetWalkControllerOutput(detail: GetWalkOutput): GetWalkControllerOutput {
+  return toJsonResponse(HTTP_STATUS_OK, toWalkDetailResponse(detail));
 }

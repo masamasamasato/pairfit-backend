@@ -101,3 +101,15 @@ export type CreateWalkFlowOutput = WalkDetailOutput;
 export function toCreateWalkFlowOutput(input: CreateWalkFlowOutput): CreateWalkFlowOutput {
   return input;
 }
+
+export interface GetWalkInput {
+  userId: unknown;
+  walkId: unknown;
+}
+export type GetWalkFlowInput = GetWalkInput;
+export type GetWalkOutput = WalkDetailOutput;
+export type GetWalkFlowOutput = WalkDetailOutput;
+
+export function toGetWalkFlowOutput(input: GetWalkFlowOutput): GetWalkFlowOutput {
+  return input;
+}

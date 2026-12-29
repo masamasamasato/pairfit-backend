@@ -10,6 +10,8 @@ import type {
   SaveWalkSessionInput,
   SaveWalkSessionOutput,
   FindUserOutput,
+  FindWalkSessionInput,
+  FindWalkSessionOutput,
   ListSpotsByScopeInput,
   ListSpotsByScopeOutput,
   ListWalkSessionsInput,
@@ -51,6 +53,12 @@ export class InMemoryWalkRepository implements WalkRepository {
   async listWalkSessions({ userId }: ListWalkSessionsInput): Promise<ListWalkSessionsOutput> {
     const listWalks = this.mapWalkSessionsByUserId.get(userId) ?? [];
     return listWalks.map((walk) => ({ ...walk }));
+  }
+
+  async findWalkSession({ userId, walkId }: FindWalkSessionInput): Promise<FindWalkSessionOutput> {
+    const listWalks = this.mapWalkSessionsByUserId.get(userId) ?? [];
+    const found = listWalks.find((walk) => walk.walkId === walkId);
+    return found ? { ...found } : null;
   }
 
   async listSpotsByScope({ scopeId }: ListSpotsByScopeInput): Promise<ListSpotsByScopeOutput> {

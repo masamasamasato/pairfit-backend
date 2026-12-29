@@ -8,6 +8,8 @@ import type {
   SaveWalkSessionInput,
   SaveWalkSessionOutput,
   FindUserOutput,
+  FindWalkSessionInput,
+  FindWalkSessionOutput,
   ListSpotsByScopeInput,
   ListSpotsByScopeOutput,
   ListWalkSessionsInput,
@@ -17,6 +19,7 @@ import type {
 export interface WalkRepository {
   findUser(input: FindUserInput): Promise<FindUserOutput>;
   listWalkSessions(input: ListWalkSessionsInput): Promise<ListWalkSessionsOutput>;
+  findWalkSession(input: FindWalkSessionInput): Promise<FindWalkSessionOutput>;
   listSpotsByScope(input: ListSpotsByScopeInput): Promise<ListSpotsByScopeOutput>;
   saveWalkSession(input: SaveWalkSessionInput): Promise<SaveWalkSessionOutput>;
   linkSpotsToWalk(input: LinkSpotsToWalkInput): Promise<LinkSpotsToWalkOutput>;
