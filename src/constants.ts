@@ -161,3 +161,17 @@ export const MAX_WEIGHT_KG = 300;
 export const WEIGHT_STEP_FACTOR = 10;
 // 浮動小数点の丸め誤差を吸収する許容値
 export const WEIGHT_STEP_TOLERANCE = 1e-9;
+
+// ペア・招待コード
+// 招待コードの先頭文字列
+export const INVITE_CODE_PREFIX = "PF-";
+// 招待コードのランダム部分の文字数（文字。OpenAPI例 PF-7K2M9Q に合わせた値）
+export const INVITE_CODE_LENGTH = 6;
+// 招待コードに使う紛らわしくない英数字
+export const INVITE_CODE_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+// 招待コードの形式チェック用正規表現
+export const INVITE_CODE_PATTERN = /^PF-[A-Z0-9]{6}$/;
+// 招待コードの有効期間（日。OpenAPI例の7日間に合わせた値）
+export const INVITE_EXPIRES_DAYS = 7;
+// ペアIDの先頭文字列
+export const PAIR_ID_PREFIX = "pair_";

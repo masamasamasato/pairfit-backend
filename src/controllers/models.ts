@@ -3,6 +3,7 @@ import { MAP_ERROR_BY_CODE, ServiceError, type ErrorCode } from "../errors/error
 import type { components } from "../generated/api-types";
 import type { GetHomeSummaryInput, GetHomeSummaryOutput, HomeMember, WithoutPrivateBodyData } from "../services/home/models";
 import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, UpdateMeInput, UpdateMeOutput } from "../services/me/models";
+import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -235,4 +236,81 @@ export function toResetMyDataControllerOutput(result: ResetMyDataOutput): ResetM
     reset_at: result.resetAt,
   };
   return toJsonResponse(HTTP_STATUS_OK, response);
+}
+
+// ペア取得・解除・招待・参加
+type PartnerProfileResponse = PublicResponse<components["schemas"]["PartnerProfile"]>;
+export type GetPairControllerInput = ApiControllerInput;
+export type GetPairControllerOutput = JsonResponse;
+export type DeletePairControllerInput = ApiControllerInput;
+export type DeletePairControllerOutput = JsonResponse;
+export type CreatePairInviteControllerInput = ApiControllerInput;
+export type CreatePairInviteControllerOutput = JsonResponse;
+export type JoinPairControllerInput = ApiControllerInput;
+export type JoinPairControllerOutput = JsonResponse;
+
+function toPartnerProfileResponse(partner: PartnerProfileOutput): PartnerProfileResponse {
+  const response: PartnerProfileResponse = {
+    user_id: partner.userId,
+    name: partner.name,
+    body_stage: partner.bodyStage,
+  };
+  if (partner.gender !== undefined) response.gender = partner.gender;
+  if (partner.colorCode !== undefined) response.color_code = partner.colorCode;
+  if (partner.area !== undefined) response.area = partner.area;
+  return response;
+}
+
+export function toGetPairServiceInput(event: GetPairControllerInput): GetPairInput {
+  return { userId: event.requestContext?.authorizer?.jwt?.claims?.sub };
+}
+
+export function toGetPairControllerOutput(pair: GetPairOutput): GetPairControllerOutput {
+  const response: components["schemas"]["Pair"] = {
+    pair_status: pair.pairStatus,
+    pair_id: pair.pairId,
+    created_at: pair.createdAt,
+    partner: pair.partner ? toPartnerProfileResponse(pair.partner) : null,
+  };
+  return toJsonResponse(HTTP_STATUS_OK, response);
+}
+
+export function toDeletePairServiceInput(event: DeletePairControllerInput): DeletePairInput {
+  return { userId: event.requestContext?.authorizer?.jwt?.claims?.sub };
+}
+
+export function toDeletePairControllerOutput(result: DeletePairOutput): DeletePairControllerOutput {
+  return toJsonResponse(HTTP_STATUS_OK, { pair_status: result.pairStatus });
+}
+
+export function toCreatePairInviteServiceInput(event: CreatePairInviteControllerInput): CreatePairInviteInput {
+  return { userId: event.requestContext?.authorizer?.jwt?.claims?.sub };
+}
+
+export function toCreatePairInviteControllerOutput(invite: CreatePairInviteOutput): CreatePairInviteControllerOutput {
+  const response: components["schemas"]["PairInvite"] = {
+    invite_code: invite.inviteCode,
+    pair_id: invite.pairId,
+    expires_at: invite.expiresAt,
+  };
+  return toCreatedJsonResponse(response);
+}
+
+export function toJoinPairServiceInput(event: JoinPairControllerInput): JoinPairInput {
+  const parsedBody = parseJsonBody(event.body);
+  if (!parsedBody) {
+    return {
+      userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+      isValidBody: false,
+    };
+  }
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    isValidBody: true,
+    inviteCode: parsedBody.invite_code,
+  };
+}
+
+export function toJoinPairControllerOutput(pair: JoinPairOutput): JoinPairControllerOutput {
+  return toGetPairControllerOutput(pair);
 }
