@@ -100,5 +100,53 @@ describe("旅チャレンジ選択", () => {
       assert.deepEqual(japan?.mapDistanceKmByUserId, expectedOutput5.mapDistanceKmByUserId);
       assert.equal(listStates.find((state) => state.courseId === "kanto")?.displayed, false);
     });
+
+    const inputData6 = {
+      userId: "usr_pair2",
+      courseId: "japan",
+      seed: createTravelSeed({
+        listUsers: [
+          { userId: "usr_me", name: "まさと", gender: "male", colorCode: "#3A668C", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" },
+          { userId: "usr_partner", name: "はるか", gender: "female", colorCode: "#C25934", heightCm: 158, targetWeightKg: 50, pairId: "pair_01" },
+          { userId: "usr_pair2", name: "あおい", gender: "female", colorCode: "#3D6E5E", heightCm: 160, targetWeightKg: 52, pairId: "pair_02" },
+        ],
+        mapTravelStatesByScopeId: {
+          pair_01: [
+            { scopeId: "pair_01", courseId: "kanto", status: "in_progress", displayed: true, startedAt: "2026-11-01T20:15:00+09:00", mapDistanceKmByUserId: { usr_me: 18.4, usr_partner: 31.2 } },
+          ],
+          pair_02: [
+            { scopeId: "pair_02", courseId: "kanto", status: "in_progress", displayed: true, startedAt: "2026-12-01T20:15:00+09:00", mapDistanceKmByUserId: { usr_pair2: 40 } },
+          ],
+        },
+      }),
+    };
+    const expectedOutput6 = { status: 200, course_id: "japan", displayed: true };
+    it("ケース6：別ペアのメンバーがコースを選択したとき、自分のペアの状態だけが更新され他ペアの表示中コースが変わらないことを確認する", async () => {
+      const response = await requestSelectTravelChallenge(inputData6);
+      assert.equal(response.status, expectedOutput6.status);
+      assert.equal(response.body.course_id, expectedOutput6.course_id);
+      assert.equal(response.body.displayed, expectedOutput6.displayed);
+      const listPair2 = await response.repository.listTravelStatesByScope({ scopeId: "pair_02" });
+      assert.equal(listPair2.find((state) => state.courseId === "japan")?.displayed, true);
+      assert.equal(listPair2.find((state) => state.courseId === "kanto")?.displayed, false);
+      const listPair1 = await response.repository.listTravelStatesByScope({ scopeId: "pair_01" });
+      assert.equal(listPair1.find((state) => state.courseId === "kanto")?.displayed, true);
+      assert.equal(listPair1.some((state) => state.courseId === "japan"), false);
+    });
+
+    const inputData7 = { userId: "usr_solo", courseId: "world" }; // 未連携ユーザー
+    const expectedOutput7 = { status: 200, course_id: "world", statusText: "in_progress", displayed: true };
+    it("ケース7：未連携ユーザーがコースを選択したとき、本人スコープに保存されペアの状態が変わらないことを確認する", async () => {
+      const response = await requestSelectTravelChallenge(inputData7);
+      assert.equal(response.status, expectedOutput7.status);
+      assert.equal(response.body.course_id, expectedOutput7.course_id);
+      assert.equal(response.body.status, expectedOutput7.statusText);
+      assert.equal(response.body.displayed, expectedOutput7.displayed);
+      const listSolo = await response.repository.listTravelStatesByScope({ scopeId: "usr_solo" });
+      assert.equal(listSolo.find((state) => state.courseId === "world")?.displayed, true);
+      const listPair1 = await response.repository.listTravelStatesByScope({ scopeId: "pair_01" });
+      assert.equal(listPair1.find((state) => state.courseId === "kanto")?.displayed, true);
+      assert.equal(listPair1.some((state) => state.courseId === "world"), false);
+    });
   });
 });
