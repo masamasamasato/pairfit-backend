@@ -100,5 +100,21 @@ describe("散歩記録登録", () => {
       assert.equal(response.status, expectedOutput7.status);
       assert.equal(response.body.code, expectedOutput7.code);
     });
+
+    const inputData8 = {
+      body: {
+        started_at: "2026-12-29T07:00:00+09:00",
+        ended_at: "2026-12-29T07:30:00+09:00",
+        distance_m: 1,
+        duration_sec: 1e308,
+        route_geojson: { type: "LineString", coordinates: [[139.76, 35.68], [139.77, 35.68]] },
+      },
+    };
+    const expectedOutput8 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース8：duration_sec が安全な整数範囲を超えるとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreateWalk(inputData8);
+      assert.equal(response.status, expectedOutput8.status);
+      assert.equal(response.body.code, expectedOutput8.code);
+    });
   });
 });
