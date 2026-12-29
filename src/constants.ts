@@ -234,3 +234,57 @@ export const MEDIA_FILE_ID_LENGTH = 12;
 export const PRESIGNED_UPLOAD_METHOD = "PUT";
 // アップロード時に必須の Content-Type ヘッダ名
 export const PRESIGNED_CONTENT_TYPE_HEADER = "Content-Type";
+
+// 旅チャレンジ
+// 進捗率を小数第3位に丸める倍率
+export const PROGRESS_RATE_ROUNDING_FACTOR = 1000;
+// 現在地の緯度経度を小数第4位に丸める倍率
+export const COORDINATE_ROUNDING_FACTOR = 10000;
+// 進捗率の上限（100% = 1）
+export const MAX_PROGRESS_RATE = 1;
+// 有効な旅チャレンジのコースID一覧
+export const SET_COURSE_IDS = new Set(["kanto", "japan", "world"] as const);
+// 旅チャレンジのマスタコース一覧（距離はkm、座標は概算のチェックポイント位置）
+export const LIST_TRAVEL_COURSE_MASTERS = [
+  {
+    courseId: "kanto",
+    courseName: "関東一周",
+    totalDistanceKm: 520,
+    listCheckpoints: [
+      { name: "東京", distanceKm: 0, lat: 35.6812, lng: 139.7671 },
+      { name: "横浜", distanceKm: 34.6, lat: 35.4437, lng: 139.638 },
+      { name: "鎌倉", distanceKm: 56, lat: 35.3192, lng: 139.5467 },
+      { name: "箱根", distanceKm: 112.5, lat: 35.2324, lng: 139.1069 },
+      { name: "日光", distanceKm: 290, lat: 36.7199, lng: 139.6982 },
+      { name: "東京（ゴール）", distanceKm: 520, lat: 35.6812, lng: 139.7671 },
+    ],
+  },
+  {
+    courseId: "japan",
+    courseName: "日本一周",
+    totalDistanceKm: 7800,
+    listCheckpoints: [
+      { name: "東京", distanceKm: 0, lat: 35.6812, lng: 139.7671 },
+      { name: "横浜", distanceKm: 34.6, lat: 35.4437, lng: 139.638 },
+      { name: "名古屋", distanceKm: 350, lat: 35.1709, lng: 136.8815 },
+      { name: "大阪", distanceKm: 515, lat: 34.7025, lng: 135.4959 },
+      { name: "福岡", distanceKm: 1100, lat: 33.5902, lng: 130.4017 },
+      { name: "札幌", distanceKm: 2600, lat: 43.0618, lng: 141.3545 },
+      { name: "東京（ゴール）", distanceKm: 7800, lat: 35.6812, lng: 139.7671 },
+    ],
+  },
+  {
+    courseId: "world",
+    courseName: "世界一周",
+    totalDistanceKm: 40075,
+    listCheckpoints: [
+      { name: "東京", distanceKm: 0, lat: 35.6812, lng: 139.7671 },
+      { name: "ソウル", distanceKm: 1150, lat: 37.5665, lng: 126.978 },
+      { name: "シンガポール", distanceKm: 5300, lat: 1.3521, lng: 103.8198 },
+      { name: "ドバイ", distanceKm: 11200, lat: 25.2048, lng: 55.2708 },
+      { name: "ロンドン", distanceKm: 16700, lat: 51.5074, lng: -0.1278 },
+      { name: "ニューヨーク", distanceKm: 22300, lat: 40.7128, lng: -74.006 },
+      { name: "東京（ゴール）", distanceKm: 40075, lat: 35.6812, lng: 139.7671 },
+    ],
+  },
+] as const;

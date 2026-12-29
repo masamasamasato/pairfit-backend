@@ -8,6 +8,7 @@ import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeight
 import type { CreateWalkInput, CreateWalkOutput, DeleteWalkInput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
 import type { CreateSpotInput, CreateSpotOutput, DeleteSpotInput, ListSpotsInput, ListSpotsOutput, SpotOutput, UpdateSpotInput, UpdateSpotOutput } from "../services/spot/models";
 import type { CreatePresignedUploadInput, CreatePresignedUploadOutput } from "../services/media/models";
+import type { ListTravelChallengesInput, ListTravelChallengesOutput, TravelChallengeOutput } from "../services/travelChallenge/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -629,4 +630,66 @@ export function toCreatePresignedUploadControllerOutput(
     expires_in_sec: upload.expiresInSec,
   };
   return toCreatedJsonResponse(response);
+}
+
+// 旅チャレンジ一覧取得
+export type ListTravelChallengesControllerInput = ApiControllerInput;
+export type ListTravelChallengesControllerOutput = JsonResponse;
+
+export function toTravelChallengeItemResponse(
+  course: TravelChallengeOutput,
+): components["schemas"]["TravelChallenge"] {
+  const me: components["schemas"]["TravelProgress"] = {
+    user_id: course.me.userId,
+    total_distance_km: course.me.totalDistanceKm,
+    progress_rate: course.me.progressRate,
+    current_position: course.me.currentPosition,
+  };
+  if (course.me.colorCode !== undefined) me.color_code = course.me.colorCode;
+
+  let partner: components["schemas"]["TravelProgress"] | null = null;
+  if (course.partner) {
+    partner = {
+      user_id: course.partner.userId,
+      total_distance_km: course.partner.totalDistanceKm,
+      progress_rate: course.partner.progressRate,
+      current_position: course.partner.currentPosition,
+    };
+    if (course.partner.colorCode !== undefined) partner.color_code = course.partner.colorCode;
+  }
+
+  return {
+    course_id: course.courseId,
+    course_name: course.courseName,
+    status: course.status,
+    displayed: course.displayed,
+    started_at: course.startedAt,
+    total_distance_km: course.totalDistanceKm,
+    me,
+    partner,
+    distance_diff_km: course.distanceDiffKm,
+    next_checkpoint: course.nextCheckpoint
+      ? { name: course.nextCheckpoint.name, remaining_km: course.nextCheckpoint.remainingKm }
+      : null,
+    checkpoints: course.listCheckpoints.map((checkpoint) => ({
+      name: checkpoint.name,
+      distance_km: checkpoint.distanceKm,
+      passed_by_me: checkpoint.passedByMe,
+      passed_by_partner: checkpoint.passedByPartner,
+    })),
+  };
+}
+
+export function toListTravelChallengesServiceInput(
+  event: ListTravelChallengesControllerInput,
+): ListTravelChallengesInput {
+  return { userId: event.requestContext?.authorizer?.jwt?.claims?.sub };
+}
+
+export function toListTravelChallengesControllerOutput(
+  result: ListTravelChallengesOutput,
+): ListTravelChallengesControllerOutput {
+  return toJsonResponse(HTTP_STATUS_OK, {
+    courses: result.listCourses.map(toTravelChallengeItemResponse),
+  });
 }

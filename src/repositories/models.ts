@@ -220,3 +220,18 @@ export interface CreatePresignedUploadUrlInput {
   expiresInSec: number;
 }
 export type CreatePresignedUploadUrlOutput = string;
+
+export type TravelChallengeStatus = "not_started" | "in_progress" | "completed";
+
+/** TravelChallenges テーブルの1コース状態 */
+export interface TravelChallengeStateRecord {
+  scopeId: string;
+  courseId: CourseId;
+  status: TravelChallengeStatus;
+  displayed: boolean;
+  startedAt: string | null;
+  mapDistanceKmByUserId: Record<string, number>;
+}
+
+export interface ListTravelStatesByScopeInput { scopeId: string }
+export type ListTravelStatesByScopeOutput = TravelChallengeStateRecord[];
