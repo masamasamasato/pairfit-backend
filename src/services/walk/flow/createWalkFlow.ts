@@ -37,10 +37,10 @@ export async function runCreateWalkFlow(
     throw new ServiceError("INVALID_REQUEST");
   }
 
-  if (typeof input.distanceM !== "number" || !Number.isInteger(input.distanceM) || input.distanceM < 0) {
+  if (typeof input.distanceM !== "number" || !Number.isSafeInteger(input.distanceM) || input.distanceM < 0) {
     throw new ServiceError("INVALID_REQUEST");
   }
-  if (typeof input.durationSec !== "number" || !Number.isInteger(input.durationSec) || input.durationSec < 0) {
+  if (typeof input.durationSec !== "number" || !Number.isSafeInteger(input.durationSec) || input.durationSec < 0) {
     throw new ServiceError("INVALID_REQUEST");
   }
   if (!isValidGeoJsonLineString({ routeGeojson: input.routeGeojson })) {
