@@ -5,6 +5,8 @@ import type {
   FindUserOutput,
   ListSpotsByScopeInput,
   ListSpotsByScopeOutput,
+  SaveSpotInput,
+  SaveSpotOutput,
   SpotRecord,
   UserRecord,
 } from "./models";
@@ -36,6 +38,19 @@ export class InMemorySpotRepository implements SpotRepository {
   async listSpotsByScope({ scopeId }: ListSpotsByScopeInput): Promise<ListSpotsByScopeOutput> {
     const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
     return listSpots.map((spot) => ({ ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] }));
+  }
+
+  async saveSpot({ scopeId, spot }: SaveSpotInput): Promise<SaveSpotOutput> {
+    const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
+    const index = listSpots.findIndex((item) => item.spotId === spot.spotId);
+    const saved: SpotRecord = { ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] };
+    if (index >= 0) {
+      listSpots[index] = saved;
+    } else {
+      listSpots.push(saved);
+    }
+    this.mapSpotsByScopeId.set(scopeId, listSpots);
+    return { ...saved, listPhotoS3Keys: [...saved.listPhotoS3Keys] };
   }
 }
 

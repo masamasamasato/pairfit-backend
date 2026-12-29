@@ -159,4 +159,13 @@ export const listRoutes = [
     handler: { file: "src/handlers/listSpots.ts", exportName: "handler" },
     authRequired: true,
   },
+  {
+    method: "POST",
+    path: "/v1/spots",
+    operationId: "createSpot",
+    summary: "スポット登録",
+    controller: "SpotController.createSpot",
+    handler: { file: "src/handlers/createSpot.ts", exportName: "handler" },
+    authRequired: true,
+  },
 ] as const satisfies readonly ApiRoute[];

@@ -56,8 +56,13 @@ export function createSpotSeed(overrides: Partial<InMemorySpotSeed> = {}): InMem
   };
 }
 
+export const FIXED_SPOT_NOW = new Date("2026-12-28T09:00:00Z");
+
 export interface SpotRequestInput {
   userId?: unknown;
+  body?: unknown;
+  rawBody?: string;
+  spotId?: string;
   seed?: InMemorySpotSeed;
 }
 
@@ -71,5 +76,21 @@ export async function requestListSpots(input: SpotRequestInput = {}) {
       : { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
   } as Parameters<SpotController["listSpots"]>[0];
   const response = await controller.listSpots(event);
+  return { status: response.statusCode, body: JSON.parse(response.body), repository };
+}
+
+export async function requestCreateSpot(input: SpotRequestInput = {}) {
+  const repository = new InMemorySpotRepository(input.seed ?? createSpotSeed());
+  const mediaStorage = new InMemoryMediaStorageRepository("https://cdn.example.com");
+  const controller = new SpotController(
+    new SpotService(repository, mediaStorage, () => FIXED_SPOT_NOW, () => "spot_created_01"),
+  );
+  const event = {
+    requestContext: "userId" in input
+      ? (input.userId === undefined ? {} : { authorizer: { jwt: { claims: { sub: input.userId } } } })
+      : { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
+    body: input.rawBody ?? (input.body !== undefined ? JSON.stringify(input.body) : undefined),
+  } as Parameters<SpotController["createSpot"]>[0];
+  const response = await controller.createSpot(event);
   return { status: response.statusCode, body: JSON.parse(response.body), repository };
 }
