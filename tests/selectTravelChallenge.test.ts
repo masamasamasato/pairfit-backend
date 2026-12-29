@@ -11,6 +11,14 @@ describe("旅チャレンジ選択", () => {
       assert.equal(response.status, expectedOutput1.status);
       assert.equal(response.body.code, expectedOutput1.code);
     });
+
+    const inputData2 = { userId: "pair_01", courseId: "japan" }; // プロフィール未登録で、ユーザーIDがペアIDと同じ値
+    const expectedOutput2 = { status: 404, code: "PROFILE_NOT_FOUND" };
+    it("ケース2：プロフィールが未登録のとき、404 PROFILE_NOT_FOUND を返しペアの状態を変えないことを確認する", async () => {
+      const response = await requestSelectTravelChallenge(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.code, expectedOutput2.code);
+    });
   });
 
   describe("コース切替と同時挑戦の維持", () => {

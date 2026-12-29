@@ -29,6 +29,7 @@ export async function runSelectTravelChallengeFlow(
     repository.findUser({ userId }),
     repository.findPartner({ userId }),
   ]);
+  if (!me) throw new ServiceError("PROFILE_NOT_FOUND");
   const scopeId = me?.pairId ?? userId;
 
   // 3. 指定コースの表示切替と未挑戦からの開始を原子的に実行する（他コースの挑戦中ステータスは維持）
