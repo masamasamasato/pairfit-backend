@@ -98,6 +98,15 @@ describe("スポット登録", () => {
       const listOtherSpots = await response.repository.listSpotsByScope({ scopeId: "usr_solo_2" });
       assert.deepEqual(listOtherSpots.map((spot) => spot.spotId), expectedOutput5.listOtherSpotIds);
     });
+
+    const inputData6 = { userId: "usr_unregistered", body: { name: "未登録のベンチ", lat: 35.68, lng: 139.76 } }; // ユーザー未登録
+    const expectedOutput6 = { status: 201, listMySpotIds: ["spot_created_01"] };
+    it("ケース6：未登録のユーザーが登録したとき、本人IDのスコープに保存されることを確認する", async () => {
+      const response = await requestCreateSpot(inputData6);
+      assert.equal(response.status, expectedOutput6.status);
+      const listMySpots = await response.repository.listSpotsByScope({ scopeId: "usr_unregistered" });
+      assert.deepEqual(listMySpots.map((spot) => spot.spotId), expectedOutput6.listMySpotIds);
+    });
   });
 
   describe("不正値と他ペアS3キーの拒否", () => {
@@ -259,6 +268,49 @@ describe("スポット登録", () => {
       const response = await requestCreateSpot(inputData20);
       assert.equal(response.status, expectedOutput20.status);
       assert.equal(response.body.code, expectedOutput20.code);
+    });
+
+    const inputData21 = { userId: "usr_solo_1", body: { ...VALID_SPOT_BODY, photo_s3_keys: ["spots/usr_solo_2/spot_x/photo.jpg"] }, seed: {
+        listUsers: [
+          { userId: "usr_solo_1", name: "まさと", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 170, targetWeightKg: 60, pairId: null },
+          { userId: "usr_solo_2", name: "たかし", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 175, targetWeightKg: 68, pairId: null },
+        ],
+        mapSpotsByScopeId: {},
+      } }; // 未連携で別ユーザーのキー
+    const expectedOutput21 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース21：未連携のユーザーが別ユーザーの S3 キーを指定したとき、400 INVALID_REQUEST で拒否することを確認する", async () => {
+      const response = await requestCreateSpot(inputData21);
+      assert.equal(response.status, expectedOutput21.status);
+      assert.equal(response.body.code, expectedOutput21.code);
+    });
+
+    const inputData22 = { body: { ...VALID_SPOT_BODY, photo_s3_keys: ["spots/usr_me/spot_x/photo.jpg"] } }; // 連携済みで本人IDのキー
+    const expectedOutput22 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース22：連携済みのユーザーが本人ID配下の S3 キーを指定したとき、400 INVALID_REQUEST で拒否することを確認する", async () => {
+      const response = await requestCreateSpot(inputData22);
+      assert.equal(response.status, expectedOutput22.status);
+      assert.equal(response.body.code, expectedOutput22.code);
+    });
+
+    const inputData23 = { body: { ...VALID_SPOT_BODY, photo_s3_keys: ["spots/pair_010/spot_x/photo.jpg"] } }; // 似たペアID
+    const expectedOutput23 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース23：自分のペアIDで始まる別のペアID（pair_010）の S3 キーを指定したとき、400 INVALID_REQUEST で拒否することを確認する", async () => {
+      const response = await requestCreateSpot(inputData23);
+      assert.equal(response.status, expectedOutput23.status);
+      assert.equal(response.body.code, expectedOutput23.code);
+    });
+
+    const inputData24 = { userId: "usr_solo_1", body: { ...VALID_SPOT_BODY, photo_s3_keys: ["spots/usr_solo_1/spot_x/photo.jpg"] }, seed: {
+        listUsers: [
+          { userId: "usr_solo_1", name: "まさと", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 170, targetWeightKg: 60, pairId: null },
+          { userId: "usr_solo_2", name: "たかし", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 175, targetWeightKg: 68, pairId: null },
+        ],
+        mapSpotsByScopeId: {},
+      } }; // 未連携で本人IDのキー
+    const expectedOutput24 = { status: 201 };
+    it("ケース24：未連携のユーザーが本人ID配下の S3 キーを指定したとき、201 で登録できることを確認する", async () => {
+      const response = await requestCreateSpot(inputData24);
+      assert.equal(response.status, expectedOutput24.status);
     });
   });
 });
