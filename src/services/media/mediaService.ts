@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { MEDIA_FILE_ID_LENGTH } from "../../constants";
 import type { MediaStorageRepository } from "../../repositories/mediaStorageRepository";
 import type { SpotRepository } from "../../repositories/spotRepository";
 import { runCreatePresignedUploadFlow } from "./flow/createPresignedUploadFlow";
@@ -8,7 +9,7 @@ export class MediaService {
   constructor(
     private readonly spotRepository: SpotRepository,
     private readonly mediaStorage: MediaStorageRepository,
-    private readonly fileIdFactory: () => string = () => randomUUID().replace(/-/g, "").slice(0, 12),
+    private readonly fileIdFactory: () => string = () => randomUUID().replace(/-/g, "").slice(0, MEDIA_FILE_ID_LENGTH),
   ) {}
 
   async createPresignedUpload(input: CreatePresignedUploadInput): Promise<CreatePresignedUploadOutput> {

@@ -228,6 +228,8 @@ export const DEFAULT_UPLOAD_BASE_URL = "https://pairfit-media.invalid";
 export const UNASSIGNED_SPOT_SEGMENT = "temp";
 // spot_id に許可する安全な文字パターン（パストラバーサル防止）
 export const SAFE_SPOT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+// メディアアップロード用ファイルIDの長さ（文字）
+export const MEDIA_FILE_ID_LENGTH = 12;
 // アップロードに使う HTTP メソッド
 export const PRESIGNED_UPLOAD_METHOD = "PUT";
 // アップロード時に必須の Content-Type ヘッダ名
