@@ -36,7 +36,9 @@ export async function runListWeightsFlow(
     today: input.today,
     listFirstDates,
   });
-  const latestWeightKg = latestWeight({ listWeightLogs });
+  const latestWeightKg = latestWeight({
+    listWeightLogs: listWeightLogs.filter((log) => log.recordedDate <= input.today),
+  });
   const changeKg = calcWeightChange({ listWeightLogs, range });
   const listRecords = filterWeightLogsNewest({ listWeightLogs, range });
 
