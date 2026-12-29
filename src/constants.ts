@@ -196,6 +196,9 @@ export const DEFAULT_MEDIA_BASE_URL = "https://d1234pairfit.cloudfront.net";
 // 署名付きURLの有効期間（秒。15分。OpenAPI例の900秒に合わせた値）
 export const PRESIGNED_UPLOAD_EXPIRES_SEC = 900;
 
+// GeoJSON LineString に必要な最小座標点数（点）
+export const MIN_GEOJSON_LINE_POINTS = 2;
+
 // スポット
 // スポットIDの先頭文字列
 export const SPOT_ID_PREFIX = "spot_";
@@ -251,6 +254,7 @@ export const LIST_TRAVEL_COURSE_MASTERS = [
       { name: "鎌倉", distanceKm: 56, lat: 35.3192, lng: 139.5467 },
       { name: "箱根", distanceKm: 112.5, lat: 35.2324, lng: 139.1069 },
       { name: "日光", distanceKm: 290, lat: 36.7199, lng: 139.6982 },
+      { name: "東京（ゴール）", distanceKm: 520, lat: 35.6812, lng: 139.7671 },
     ],
   },
   {
@@ -264,6 +268,7 @@ export const LIST_TRAVEL_COURSE_MASTERS = [
       { name: "大阪", distanceKm: 515, lat: 34.7025, lng: 135.4959 },
       { name: "福岡", distanceKm: 1100, lat: 33.5902, lng: 130.4017 },
       { name: "札幌", distanceKm: 2600, lat: 43.0618, lng: 141.3545 },
+      { name: "東京（ゴール）", distanceKm: 7800, lat: 35.6812, lng: 139.7671 },
     ],
   },
   {
@@ -277,6 +282,7 @@ export const LIST_TRAVEL_COURSE_MASTERS = [
       { name: "ドバイ", distanceKm: 11200, lat: 25.2048, lng: 55.2708 },
       { name: "ロンドン", distanceKm: 16700, lat: 51.5074, lng: -0.1278 },
       { name: "ニューヨーク", distanceKm: 22300, lat: 40.7128, lng: -74.006 },
+      { name: "東京（ゴール）", distanceKm: 40075, lat: 35.6812, lng: 139.7671 },
     ],
   },
 ] as const;

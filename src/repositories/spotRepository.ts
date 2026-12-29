@@ -10,6 +10,8 @@ import type {
   ListSpotsByScopeOutput,
   SaveSpotInput,
   SaveSpotOutput,
+  UpdateSpotByScopeInput,
+  UpdateSpotByScopeOutput,
 } from "./models";
 
 export interface SpotRepository {
@@ -17,5 +19,7 @@ export interface SpotRepository {
   listSpotsByScope(input: ListSpotsByScopeInput): Promise<ListSpotsByScopeOutput>;
   findSpotByScope(input: FindSpotByScopeInput): Promise<FindSpotByScopeOutput>;
   saveSpot(input: SaveSpotInput): Promise<SaveSpotOutput>;
+  updateSpotByScope(input: UpdateSpotByScopeInput): Promise<UpdateSpotByScopeOutput>;
+
   deleteSpotByScope(input: DeleteSpotByScopeInput): Promise<DeleteSpotByScopeOutput>;
 }
