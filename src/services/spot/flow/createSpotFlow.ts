@@ -48,7 +48,7 @@ export async function runCreateSpotFlow(
 
   let memo: string | null = null;
   if (input.memo !== undefined && input.memo !== null) {
-    if (typeof input.memo !== "string" || input.memo.length > MAX_SPOT_MEMO_LENGTH) {
+    if (typeof input.memo !== "string" || Array.from(input.memo).length > MAX_SPOT_MEMO_LENGTH) {
       throw new ServiceError("INVALID_REQUEST");
     }
     memo = input.memo;
