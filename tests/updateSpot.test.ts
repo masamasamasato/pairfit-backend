@@ -123,5 +123,99 @@ describe("スポット更新", () => {
       const saved = await response.repository.findSpotByScope({ scopeId: "pair_01", spotId: "spot_new" });
       assert.equal(saved?.memo, expectedOutput10.memo);
     });
+
+    const inputData11 = { userId: "usr_solo_1", spotId: "spot_solo_1", body: { name: "ソロ1の変更後" }, seed: {
+        listUsers: [
+          { userId: "usr_solo_1", name: "まさと", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 170, targetWeightKg: 60, pairId: null },
+          { userId: "usr_solo_2", name: "たかし", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 175, targetWeightKg: 68, pairId: null },
+        ],
+        mapSpotsByScopeId: {
+          usr_solo_1: [{ spotId: "spot_solo_1", pairId: "usr_solo_1", createdByUserId: "usr_solo_1", name: "ソロ1のスポット", lat: 35.68, lng: 139.76, memo: null, walkId: null, createdAt: "2026-12-27T06:58:00+09:00", listPhotoS3Keys: [] }],
+          usr_solo_2: [{ spotId: "spot_solo_2", pairId: "usr_solo_2", createdByUserId: "usr_solo_2", name: "ソロ2のスポット", lat: 35.69, lng: 139.77, memo: null, walkId: null, createdAt: "2026-12-27T06:58:00+09:00", listPhotoS3Keys: [] }],
+        },
+      } };
+    const expectedOutput11 = { status: 200, name: "ソロ1の変更後" };
+    it("ケース11：未連携のユーザーが本人のスポットを更新したとき、200 を返し本人のスコープの保存値が更新されることを確認する", async () => {
+      const response = await requestUpdateSpot(inputData11);
+      assert.equal(response.status, expectedOutput11.status);
+      assert.equal(response.body.name, expectedOutput11.name);
+      const saved = await response.repository.findSpotByScope({ scopeId: "usr_solo_1", spotId: "spot_solo_1" });
+      assert.equal(saved?.name, expectedOutput11.name);
+    });
+
+    const inputData12 = { userId: "usr_solo_1", spotId: "spot_solo_2", body: { name: "乗っ取り" }, seed: {
+        listUsers: [
+          { userId: "usr_solo_1", name: "まさと", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 170, targetWeightKg: 60, pairId: null },
+          { userId: "usr_solo_2", name: "たかし", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 175, targetWeightKg: 68, pairId: null },
+        ],
+        mapSpotsByScopeId: {
+          usr_solo_1: [{ spotId: "spot_solo_1", pairId: "usr_solo_1", createdByUserId: "usr_solo_1", name: "ソロ1のスポット", lat: 35.68, lng: 139.76, memo: null, walkId: null, createdAt: "2026-12-27T06:58:00+09:00", listPhotoS3Keys: [] }],
+          usr_solo_2: [{ spotId: "spot_solo_2", pairId: "usr_solo_2", createdByUserId: "usr_solo_2", name: "ソロ2のスポット", lat: 35.69, lng: 139.77, memo: null, walkId: null, createdAt: "2026-12-27T06:58:00+09:00", listPhotoS3Keys: [] }],
+        },
+      } };
+    const expectedOutput12 = { status: 404, code: "SPOT_NOT_FOUND", otherName: "ソロ2のスポット" };
+    it("ケース12：未連携のユーザーが別の未連携ユーザーのスポットを更新しようとしたとき、404 SPOT_NOT_FOUND を返し保存値が変わらないことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData12);
+      assert.equal(response.status, expectedOutput12.status);
+      assert.equal(response.body.code, expectedOutput12.code);
+      const saved = await response.repository.findSpotByScope({ scopeId: "usr_solo_2", spotId: "spot_solo_2" });
+      assert.equal(saved?.name, expectedOutput12.otherName);
+    });
+  
+    const inputData13 = { spotId: "spot_new", body: { name: null } };
+    const expectedOutput13 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース13：名称が null のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData13);
+      assert.equal(response.status, expectedOutput13.status);
+      assert.equal(response.body.code, expectedOutput13.code);
+    });
+
+    const inputData14 = { spotId: "spot_new", body: { name: "   " } }; // 空白のみ
+    const expectedOutput14 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース14：名称が空白のみのとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData14);
+      assert.equal(response.status, expectedOutput14.status);
+      assert.equal(response.body.code, expectedOutput14.code);
+    });
+
+    const inputData15 = { spotId: "spot_new" }; // 本文なし
+    const expectedOutput15 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース15：本文がないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData15);
+      assert.equal(response.status, expectedOutput15.status);
+      assert.equal(response.body.code, expectedOutput15.code);
+    });
+
+    const inputData16 = { spotId: "spot_new", rawBody: "{invalid" }; // 不正な JSON
+    const expectedOutput16 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース16：本文が不正な JSON のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData16);
+      assert.equal(response.status, expectedOutput16.status);
+      assert.equal(response.body.code, expectedOutput16.code);
+    });
+
+    const inputData17 = { spotId: "spot_new", rawBody: "[]" }; // 配列の本文
+    const expectedOutput17 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース17：本文が配列のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData17);
+      assert.equal(response.status, expectedOutput17.status);
+      assert.equal(response.body.code, expectedOutput17.code);
+    });
+
+    const inputData18 = { body: { name: "変更後" } }; // spot_id 未指定
+    const expectedOutput18 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース18：スポットIDが指定されていないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData18);
+      assert.equal(response.status, expectedOutput18.status);
+      assert.equal(response.body.code, expectedOutput18.code);
+    });
+
+    const inputData19 = { spotId: "  ", body: { name: "変更後" } }; // 空白のみ
+    const expectedOutput19 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース19：スポットIDが空白のみのとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData19);
+      assert.equal(response.status, expectedOutput19.status);
+      assert.equal(response.body.code, expectedOutput19.code);
+    });
   });
 });
