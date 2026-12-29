@@ -2,7 +2,13 @@
 import { SAMPLE_ME, SAMPLE_PAIR_ID } from "../constants";
 import type { WalkRepository } from "./walkRepository";
 import type {
+  AddWalkDistanceToTravelInput,
+  AddWalkDistanceToTravelOutput,
   FindUserInput,
+  LinkSpotsToWalkInput,
+  LinkSpotsToWalkOutput,
+  SaveWalkSessionInput,
+  SaveWalkSessionOutput,
   FindUserOutput,
   ListSpotsByScopeInput,
   ListSpotsByScopeOutput,
@@ -23,6 +29,7 @@ export class InMemoryWalkRepository implements WalkRepository {
   private readonly mapUserById = new Map<string, UserRecord>();
   private readonly mapWalkSessionsByUserId = new Map<string, WalkSessionRecord[]>();
   private readonly mapSpotsByScopeId = new Map<string, SpotRecord[]>();
+  readonly mapTravelDeltaMByUserId = new Map<string, number>();
 
   constructor(seed: InMemoryWalkSeed = createDefaultWalkSeed()) {
     for (const user of seed.listUsers ?? []) {
@@ -49,6 +56,33 @@ export class InMemoryWalkRepository implements WalkRepository {
   async listSpotsByScope({ scopeId }: ListSpotsByScopeInput): Promise<ListSpotsByScopeOutput> {
     const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
     return listSpots.map((spot) => ({ ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] }));
+  }
+
+  async saveWalkSession({ userId, walk }: SaveWalkSessionInput): Promise<SaveWalkSessionOutput> {
+    const listWalks = this.mapWalkSessionsByUserId.get(userId) ?? [];
+    const saved = { ...walk };
+    listWalks.push(saved);
+    this.mapWalkSessionsByUserId.set(userId, listWalks);
+    return { ...saved };
+  }
+
+  async linkSpotsToWalk({ scopeId, walkId, listSpotIds }: LinkSpotsToWalkInput): Promise<LinkSpotsToWalkOutput> {
+    const setTargetIds = new Set(listSpotIds);
+    const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
+    const listLinked: SpotRecord[] = [];
+    for (const spot of listSpots) {
+      // すでに別の散歩に紐づくスポットは移動しない
+      if (setTargetIds.has(spot.spotId) && (spot.walkId == null)) {
+        spot.walkId = walkId;
+        listLinked.push({ ...spot, listPhotoS3Keys: [...spot.listPhotoS3Keys] });
+      }
+    }
+    return listLinked;
+  }
+
+  async addWalkDistanceToTravel({ userId, deltaDistanceM }: AddWalkDistanceToTravelInput): Promise<AddWalkDistanceToTravelOutput> {
+    const current = this.mapTravelDeltaMByUserId.get(userId) ?? 0;
+    this.mapTravelDeltaMByUserId.set(userId, Math.max(0, current + deltaDistanceM));
   }
 }
 

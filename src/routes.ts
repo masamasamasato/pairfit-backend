@@ -123,4 +123,13 @@ export const listRoutes = [
     handler: { file: "src/handlers/listWalks.ts", exportName: "handler" },
     authRequired: true,
   },
+  {
+    method: "POST",
+    path: "/v1/walks",
+    operationId: "createWalk",
+    summary: "散歩記録登録",
+    controller: "WalkController.createWalk",
+    handler: { file: "src/handlers/createWalk.ts", exportName: "handler" },
+    authRequired: true,
+  },
 ] as const satisfies readonly ApiRoute[];
