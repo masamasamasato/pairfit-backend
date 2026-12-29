@@ -8,7 +8,7 @@ import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeight
 import type { CreateWalkInput, CreateWalkOutput, DeleteWalkInput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
 import type { CreateSpotInput, CreateSpotOutput, DeleteSpotInput, ListSpotsInput, ListSpotsOutput, SpotOutput, UpdateSpotInput, UpdateSpotOutput } from "../services/spot/models";
 import type { CreatePresignedUploadInput, CreatePresignedUploadOutput } from "../services/media/models";
-import type { ListTravelChallengesInput, ListTravelChallengesOutput, TravelChallengeOutput } from "../services/travelChallenge/models";
+import type { ListTravelChallengesInput, ListTravelChallengesOutput, SelectTravelChallengeInput, SelectTravelChallengeOutput, TravelChallengeOutput } from "../services/travelChallenge/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -692,4 +692,23 @@ export function toListTravelChallengesControllerOutput(
   return toJsonResponse(HTTP_STATUS_OK, {
     courses: result.listCourses.map(toTravelChallengeItemResponse),
   });
+}
+
+// 旅チャレンジ選択
+export type SelectTravelChallengeControllerInput = ApiControllerInput;
+export type SelectTravelChallengeControllerOutput = JsonResponse;
+
+export function toSelectTravelChallengeServiceInput(
+  event: SelectTravelChallengeControllerInput,
+): SelectTravelChallengeInput {
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    courseId: event.pathParameters?.course_id,
+  };
+}
+
+export function toSelectTravelChallengeControllerOutput(
+  course: SelectTravelChallengeOutput,
+): SelectTravelChallengeControllerOutput {
+  return toJsonResponse(HTTP_STATUS_OK, toTravelChallengeItemResponse(course));
 }
