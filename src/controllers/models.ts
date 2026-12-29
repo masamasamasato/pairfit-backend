@@ -6,6 +6,7 @@ import type { GetMeInput, GetMeOutput, ResetMyDataInput, ResetMyDataOutput, Upda
 import type { CreatePairInviteInput, CreatePairInviteOutput, DeletePairInput, DeletePairOutput, GetPairInput, GetPairOutput, JoinPairInput, JoinPairOutput, PartnerProfileOutput } from "../services/pair/models";
 import type { DeleteWeightInput, ListWeightsInput, ListWeightsOutput, SaveWeightInput, SaveWeightOutput } from "../services/weight/models";
 import type { CreateWalkInput, CreateWalkOutput, DeleteWalkInput, GetWalkInput, GetWalkOutput, ListWalksInput, ListWalksOutput, WalkDetailOutput } from "../services/walk/models";
+import type { ListSpotsInput, ListSpotsOutput, SpotOutput } from "../services/spot/models";
 import {
   CONTENT_TYPE_HEADER,
   HTTP_STATUS_CREATED,
@@ -502,4 +503,34 @@ export function toDeleteWalkServiceInput(event: DeleteWalkControllerInput): Dele
 
 export function toDeleteWalkControllerOutput(): DeleteWalkControllerOutput {
   return toNoContentResponse();
+}
+
+// スポット一覧取得
+export type ListSpotsControllerInput = ApiControllerInput;
+export type ListSpotsControllerOutput = JsonResponse;
+
+export function toSpotResponse(spot: SpotOutput): components["schemas"]["Spot"] {
+  return {
+    spot_id: spot.spotId,
+    name: spot.name,
+    lat: spot.lat,
+    lng: spot.lng,
+    memo: spot.memo,
+    created_by_user_id: spot.createdByUserId,
+    walk_id: spot.walkId,
+    created_at: spot.createdAt,
+    media: spot.listMedia.map((media) => ({
+      s3_key: media.s3Key,
+      media_type: media.mediaType,
+      url: media.url,
+    })),
+  };
+}
+
+export function toListSpotsServiceInput(event: ListSpotsControllerInput): ListSpotsInput {
+  return { userId: event.requestContext?.authorizer?.jwt?.claims?.sub };
+}
+
+export function toListSpotsControllerOutput(result: ListSpotsOutput): ListSpotsControllerOutput {
+  return toJsonResponse(HTTP_STATUS_OK, { spots: result.listSpots.map(toSpotResponse) });
 }

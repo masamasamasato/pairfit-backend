@@ -195,3 +195,13 @@ export const SET_VIDEO_EXTENSIONS = new Set([".mp4", ".mov"] as const);
 export const DEFAULT_MEDIA_BASE_URL = "https://d1234pairfit.cloudfront.net";
 // 署名付きURLの有効期間（秒。15分。OpenAPI例の900秒に合わせた値）
 export const PRESIGNED_UPLOAD_EXPIRES_SEC = 900;
+
+// スポット
+// スポットIDの先頭文字列
+export const SPOT_ID_PREFIX = "spot_";
+// スポット名の最大文字数（文字）
+export const MAX_SPOT_NAME_LENGTH = 40;
+// スポットメモの最大文字数（文字。仕様書・OpenAPIに上限記載なしのため暫定設定）
+export const MAX_SPOT_MEMO_LENGTH = 500;
+// スポットメディアのS3キー先頭文字列
+export const SPOT_S3_KEY_PREFIX = "spots/";
