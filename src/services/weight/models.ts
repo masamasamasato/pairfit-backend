@@ -44,3 +44,11 @@ export type SaveWeightFlowOutput = SaveWeightOutput;
 export function toSaveWeightFlowOutput(input: SaveWeightFlowOutput): SaveWeightFlowOutput {
   return input;
 }
+
+export interface DeleteWeightInput {
+  userId: unknown;
+  recordedDate: unknown;
+}
+export type DeleteWeightFlowInput = DeleteWeightInput;
+export type DeleteWeightOutput = void;
+export type DeleteWeightFlowOutput = void;

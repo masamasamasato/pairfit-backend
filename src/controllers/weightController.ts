@@ -1,5 +1,7 @@
 import type { WeightService } from "../services/weight/weightService";
 import {
+  toDeleteWeightControllerOutput,
+  toDeleteWeightServiceInput,
   toErrorResponse,
   toListWeightsControllerOutput,
   toListWeightsServiceInput,
@@ -8,6 +10,8 @@ import {
   type ListWeightsControllerInput,
   type ListWeightsControllerOutput,
   type SaveWeightControllerInput,
+  type DeleteWeightControllerInput,
+  type DeleteWeightControllerOutput,
   type SaveWeightControllerOutput,
 } from "./models";
 
@@ -27,6 +31,15 @@ export class WeightController {
     try {
       const saved = await this.service.saveWeight(toSaveWeightServiceInput(event));
       return toSaveWeightControllerOutput(saved);
+    } catch (error) {
+      return toErrorResponse({ error });
+    }
+  }
+
+  async deleteWeight(event: DeleteWeightControllerInput): Promise<DeleteWeightControllerOutput> {
+    try {
+      await this.service.deleteWeight(toDeleteWeightServiceInput(event));
+      return toDeleteWeightControllerOutput();
     } catch (error) {
       return toErrorResponse({ error });
     }

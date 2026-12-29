@@ -1,6 +1,8 @@
 // DynamoDB 導入前のインメモリ実装。起動確認や単体テストに使う。
 import type { WeightRepository } from "./weightRepository";
 import type {
+  DeleteWeightLogInput,
+  DeleteWeightLogOutput,
   FindUserInput,
   FindUserOutput,
   ListWeightLogsInput,
@@ -53,6 +55,15 @@ export class InMemoryWeightRepository implements WeightRepository {
     }
     this.mapWeightLogsByUserId.set(userId, listLogs);
     return { ...saved };
+  }
+
+  async deleteWeightLog({ userId, recordedDate }: DeleteWeightLogInput): Promise<DeleteWeightLogOutput> {
+    const listLogs = this.mapWeightLogsByUserId.get(userId) ?? [];
+    const index = listLogs.findIndex((item) => item.recordedDate === recordedDate);
+    if (index < 0) return false;
+    listLogs.splice(index, 1);
+    this.mapWeightLogsByUserId.set(userId, listLogs);
+    return true;
   }
 }
 
