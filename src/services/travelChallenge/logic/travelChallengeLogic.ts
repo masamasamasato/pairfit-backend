@@ -5,8 +5,8 @@ import {
 } from "../../../constants";
 import { round1 } from "../../home/logic/periodDiffLogic";
 import type {
-  BuildCourseViewInput,
-  BuildCourseViewOutput,
+  BuildTravelChallengeViewInput,
+  BuildTravelChallengeViewOutput,
   CourseCheckpointMaster,
   TravelProgressOutput,
 } from "./models";
@@ -52,7 +52,7 @@ export function buildTravelChallengeView({
   meColorCode,
   partnerUserId,
   partnerColorCode,
-}: BuildCourseViewInput): BuildCourseViewOutput {
+}: BuildTravelChallengeViewInput): BuildTravelChallengeViewOutput {
   const status = state?.status ?? "not_started";
   const displayed = state?.displayed ?? false;
   const startedAt = state?.startedAt ?? null;

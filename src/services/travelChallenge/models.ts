@@ -1,6 +1,6 @@
-import type { BuildCourseViewOutput } from "./logic/models";
+import type { BuildTravelChallengeViewOutput } from "./logic/models";
 
-export type TravelChallengeOutput = BuildCourseViewOutput;
+export type TravelChallengeOutput = BuildTravelChallengeViewOutput;
 
 export interface ListTravelChallengesInput {
   userId: unknown;
