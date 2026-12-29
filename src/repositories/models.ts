@@ -217,3 +217,10 @@ export interface TravelChallengeStateRecord {
 
 export interface ListTravelStatesByScopeInput { scopeId: string }
 export type ListTravelStatesByScopeOutput = TravelChallengeStateRecord[];
+
+// 旅チャレンジ選択（TravelChallengeRepository）の入出力
+export interface SaveTravelStatesByScopeInput {
+  scopeId: string;
+  listStates: TravelChallengeStateRecord[];
+}
+export type SaveTravelStatesByScopeOutput = void;

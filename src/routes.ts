@@ -204,4 +204,13 @@ export const listRoutes = [
     handler: { file: "src/handlers/listTravelChallenges.ts", exportName: "handler" },
     authRequired: true,
   },
+  {
+    method: "PUT",
+    path: "/v1/travel-challenges/{course_id}/activate",
+    operationId: "selectTravelChallenge",
+    summary: "旅チャレンジ選択",
+    controller: "TravelChallengeController.selectTravelChallenge",
+    handler: { file: "src/handlers/selectTravelChallenge.ts", exportName: "handler" },
+    authRequired: true,
+  },
 ] as const satisfies readonly ApiRoute[];

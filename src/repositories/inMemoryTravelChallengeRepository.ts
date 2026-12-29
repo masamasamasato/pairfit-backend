@@ -7,6 +7,8 @@ import type {
   FindUserOutput,
   ListTravelStatesByScopeInput,
   ListTravelStatesByScopeOutput,
+  SaveTravelStatesByScopeInput,
+  SaveTravelStatesByScopeOutput,
   TravelChallengeStateRecord,
   UserRecord,
 } from "./models";
@@ -55,6 +57,13 @@ export class InMemoryTravelChallengeRepository implements TravelChallengeReposit
       ...state,
       mapDistanceKmByUserId: { ...state.mapDistanceKmByUserId },
     }));
+  }
+
+  async saveTravelStatesByScope({ scopeId, listStates }: SaveTravelStatesByScopeInput): Promise<SaveTravelStatesByScopeOutput> {
+    this.mapTravelStatesByScopeId.set(
+      scopeId,
+      listStates.map((state) => ({ ...state, mapDistanceKmByUserId: { ...state.mapDistanceKmByUserId } })),
+    );
   }
 }
 

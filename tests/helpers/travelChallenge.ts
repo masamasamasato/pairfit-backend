@@ -53,3 +53,20 @@ export async function requestListTravelChallenges(input: TravelRequestInput = {}
   const response = await controller.listTravelChallenges(event);
   return { status: response.statusCode, body: JSON.parse(response.body), repository };
 }
+
+export const FIXED_TRAVEL_NOW = new Date("2026-12-28T09:00:00Z");
+
+export async function requestSelectTravelChallenge(input: TravelRequestInput = {}) {
+  const repository = new InMemoryTravelChallengeRepository(input.seed ?? createTravelSeed());
+  const controller = new TravelChallengeController(
+    new TravelChallengeService(repository, () => FIXED_TRAVEL_NOW),
+  );
+  const event = {
+    requestContext: "userId" in input
+      ? (input.userId === undefined ? {} : { authorizer: { jwt: { claims: { sub: input.userId } } } })
+      : { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
+    pathParameters: input.courseId !== undefined ? { course_id: input.courseId } : undefined,
+  } as Parameters<TravelChallengeController["selectTravelChallenge"]>[0];
+  const response = await controller.selectTravelChallenge(event);
+  return { status: response.statusCode, body: JSON.parse(response.body), repository };
+}

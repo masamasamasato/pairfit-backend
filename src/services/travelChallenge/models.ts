@@ -18,3 +18,20 @@ export function toListTravelChallengesFlowOutput(
 ): ListTravelChallengesFlowOutput {
   return { listCourses };
 }
+
+export interface SelectTravelChallengeInput {
+  userId: unknown;
+  courseId: unknown;
+}
+
+export interface SelectTravelChallengeFlowInput extends SelectTravelChallengeInput {
+  now: string;
+}
+export type SelectTravelChallengeOutput = TravelChallengeOutput;
+export type SelectTravelChallengeFlowOutput = TravelChallengeOutput;
+
+export function toSelectTravelChallengeFlowOutput(
+  course: TravelChallengeOutput,
+): SelectTravelChallengeFlowOutput {
+  return course;
+}
