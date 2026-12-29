@@ -161,5 +161,37 @@ describe("メディアアップロード用URL発行", () => {
       assert.equal(response.status, expectedOutput14.status);
       assert.equal(response.body.s3_key, expectedOutput14.s3_key);
     });
+
+    const inputData15 = { rawBody: "{invalid" };
+    const expectedOutput15 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース15：本文が不正な JSON のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData15);
+      assert.equal(response.status, expectedOutput15.status);
+      assert.equal(response.body.code, expectedOutput15.code);
+    });
+
+    const inputData16 = { body: { content_type: "image/jpeg" } };
+    const expectedOutput16 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース16：media_type がないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData16);
+      assert.equal(response.status, expectedOutput16.status);
+      assert.equal(response.body.code, expectedOutput16.code);
+    });
+
+    const inputData17 = { body: { media_type: "audio", content_type: "image/jpeg" } };
+    const expectedOutput17 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース17：media_type が photo・video 以外のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData17);
+      assert.equal(response.status, expectedOutput17.status);
+      assert.equal(response.body.code, expectedOutput17.code);
+    });
+
+    const inputData18 = { body: { media_type: "video", content_type: "image/jpeg" } };
+    const expectedOutput18 = { status: 400, code: "UNSUPPORTED_CONTENT_TYPE" };
+    it("ケース18：media_type が video なのに image/jpeg を指定したとき、400 UNSUPPORTED_CONTENT_TYPE を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData18);
+      assert.equal(response.status, expectedOutput18.status);
+      assert.equal(response.body.code, expectedOutput18.code);
+    });
   });
 });

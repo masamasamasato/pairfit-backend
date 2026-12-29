@@ -1,7 +1,7 @@
 import { ServiceError } from "../../../errors/errorDefinitions";
 import type { MediaStorageRepository } from "../../../repositories/mediaStorageRepository";
 import type { WalkRepository } from "../../../repositories/walkRepository";
-import { calcAveragePaceSecPerKm, resolveMediaType } from "../logic/walkLogic";
+import { calcAveragePaceSecPerKm } from "../logic/walkLogic";
 import { toGetWalkFlowOutput, type GetWalkFlowInput, type GetWalkFlowOutput } from "../models";
 
 export async function runGetWalkFlow(
@@ -39,28 +39,9 @@ export async function runGetWalkFlow(
   // 4. 散歩詳細を返す
   return toGetWalkFlowOutput({
     walkId: walk.walkId ?? walkId,
-    title: walk.title ?? null,
-    startedAt: walk.startedAt,
-    endedAt: walk.endedAt,
-    distanceM: walk.distanceM,
-    durationSec: walk.durationSec ?? 0,
+    walk,
     averagePaceSecPerKm,
-    spotCount: listWalkSpots.length,
-    routeGeojson: walk.routeGeojson ?? { type: "LineString", coordinates: [] },
-    listSpots: listWalkSpots.map((spot) => ({
-      spotId: spot.spotId,
-      name: spot.name,
-      lat: spot.lat,
-      lng: spot.lng,
-      memo: spot.memo,
-      createdByUserId: spot.createdByUserId,
-      walkId: spot.walkId,
-      createdAt: spot.createdAt,
-      listMedia: spot.listPhotoS3Keys.map((s3Key) => ({
-        s3Key,
-        mediaType: resolveMediaType({ s3Key }),
-        url: mediaStorage.buildViewUrl({ s3Key }),
-      })),
-    })),
+    listWalkSpots,
+    mediaStorage,
   });
 }
