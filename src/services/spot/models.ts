@@ -74,3 +74,23 @@ export type CreateSpotFlowOutput = SpotOutput;
 export function toCreateSpotFlowOutput(spot: SpotOutput): CreateSpotFlowOutput {
   return spot;
 }
+
+export interface UpdateSpotInput {
+  userId: unknown;
+  spotId: unknown;
+  isValidBody: boolean;
+  hasName?: boolean;
+  name?: unknown;
+  hasMemo?: boolean;
+  memo?: unknown;
+  hasPhotoS3Keys?: boolean;
+  listPhotoS3Keys?: unknown;
+}
+
+export type UpdateSpotFlowInput = UpdateSpotInput;
+export type UpdateSpotOutput = SpotOutput;
+export type UpdateSpotFlowOutput = SpotOutput;
+
+export function toUpdateSpotFlowOutput(spot: SpotOutput): UpdateSpotFlowOutput {
+  return spot;
+}

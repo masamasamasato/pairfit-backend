@@ -180,3 +180,10 @@ export interface SaveSpotInput {
   spot: SpotRecord;
 }
 export type SaveSpotOutput = SpotRecord;
+
+// スポット取得（SpotRepository）の入出力
+export interface FindSpotByScopeInput {
+  scopeId: string;
+  spotId: string;
+}
+export type FindSpotByScopeOutput = SpotRecord | null;

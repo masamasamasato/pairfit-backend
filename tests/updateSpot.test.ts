@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { requestUpdateSpot } from "./helpers/spot";
+
+describe("スポット更新", () => {
+  describe("認証", () => {
+    const inputData1 = { userId: undefined, spotId: "spot_new", body: { name: "変更後" } };
+    const expectedOutput1 = { status: 401, code: "UNAUTHORIZED" };
+    it("ケース1：認証情報がないとき、401 UNAUTHORIZED を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.code, expectedOutput1.code);
+    });
+  });
+
+  describe("部分更新とメディア置換", () => {
+    const inputData1 = { spotId: "spot_new", body: { name: "新しいベンチ" } };
+    const expectedOutput1 = { status: 200, name: "新しいベンチ", memo: "夕焼け", mediaCount: 2 };
+    it("ケース1：名称だけを送ったとき、メモとメディアを保ったまま名称を更新することを確認する", async () => {
+      const response = await requestUpdateSpot(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.name, expectedOutput1.name);
+      assert.equal(response.body.memo, expectedOutput1.memo);
+      assert.equal(response.body.media.length, expectedOutput1.mediaCount);
+    });
+
+    const inputData2 = { spotId: "spot_new", body: { photo_s3_keys: ["spots/pair_01/spot_new/photo_02.jpg"], memo: null } };
+    const expectedOutput2 = { status: 200, memo: null, mediaCount: 1 };
+    it("ケース2：photo_s3_keys と memo: null を送ったとき、メディア配列を置き換えてメモを空にすることを確認する", async () => {
+      const response = await requestUpdateSpot(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.memo, expectedOutput2.memo);
+      assert.equal(response.body.media.length, expectedOutput2.mediaCount);
+      assert.equal(response.body.media[0].s3_key, "spots/pair_01/spot_new/photo_02.jpg");
+    });
+  });
+
+  describe("認可と不正値", () => {
+    const inputData1 = { spotId: "spot_other", body: { name: "乗っ取り" } }; // 別ペアのスポット
+    const expectedOutput1 = { status: 404, code: "SPOT_NOT_FOUND" };
+    it("ケース1：別ペアのスポットIDを指定したとき、更新できず 404 SPOT_NOT_FOUND を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.code, expectedOutput1.code);
+    });
+
+    const inputData2 = { spotId: "spot_new", body: { photo_s3_keys: ["spots/pair_02/spot_other/photo.jpg"] } }; // 他ペアS3キー
+    const expectedOutput2 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース2：他ペアの S3 キーを指定したとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.code, expectedOutput2.code);
+    });
+
+    const inputData3 = { spotId: "spot_new", body: { name: "あ".repeat(41) } }; // 41文字
+    const expectedOutput3 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース3：名称が41文字のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData3);
+      assert.equal(response.status, expectedOutput3.status);
+      assert.equal(response.body.code, expectedOutput3.code);
+    });
+  });
+});

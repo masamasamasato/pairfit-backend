@@ -4,7 +4,8 @@ import type { MediaStorageRepository } from "../../repositories/mediaStorageRepo
 import type { SpotRepository } from "../../repositories/spotRepository";
 import { runCreateSpotFlow } from "./flow/createSpotFlow";
 import { runListSpotsFlow } from "./flow/listSpotsFlow";
-import type { CreateSpotInput, CreateSpotOutput, ListSpotsInput, ListSpotsOutput } from "./models";
+import { runUpdateSpotFlow } from "./flow/updateSpotFlow";
+import type { CreateSpotInput, CreateSpotOutput, ListSpotsInput, ListSpotsOutput, UpdateSpotInput, UpdateSpotOutput } from "./models";
 
 export class SpotService {
   constructor(
@@ -24,5 +25,9 @@ export class SpotService {
       this.repository,
       this.mediaStorage,
     );
+  }
+
+  async updateSpot(input: UpdateSpotInput): Promise<UpdateSpotOutput> {
+    return runUpdateSpotFlow(input, this.repository, this.mediaStorage);
   }
 }
