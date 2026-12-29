@@ -193,5 +193,62 @@ describe("メディアアップロード用URL発行", () => {
       assert.equal(response.status, expectedOutput18.status);
       assert.equal(response.body.code, expectedOutput18.code);
     });
+
+    const inputData19 = { body: { media_type: "photo", content_type: "image/png", spot_id: "spot_new" } };
+    const expectedOutput19 = { status: 201, s3_key: "spots/pair_01/spot_new/photo_file01.png", contentType: "image/png" };
+    it("ケース19：写真の image/png を指定したとき、201 で .png の S3 キーと Content-Type image/png を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData19);
+      assert.equal(response.status, expectedOutput19.status);
+      assert.equal(response.body.s3_key, expectedOutput19.s3_key);
+      assert.equal(response.body.headers["Content-Type"], expectedOutput19.contentType);
+    });
+
+    const inputData20 = { body: { media_type: "video", content_type: "video/quicktime", spot_id: "spot_new" } };
+    const expectedOutput20 = { status: 201, s3_key: "spots/pair_01/spot_new/video_file01.mov", contentType: "video/quicktime" };
+    it("ケース20：動画の video/quicktime を指定したとき、201 で .mov の S3 キーと Content-Type video/quicktime を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData20);
+      assert.equal(response.status, expectedOutput20.status);
+      assert.equal(response.body.s3_key, expectedOutput20.s3_key);
+      assert.equal(response.body.headers["Content-Type"], expectedOutput20.contentType);
+    });
+
+    const inputData21 = { userId: "usr_partner", body: { media_type: "photo", content_type: "image/jpeg" } }; // 同じペアのパートナー
+    const expectedOutput21 = { status: 201, s3_key: "spots/pair_01/temp/photo_file01.jpg" };
+    it("ケース21：同じペアのパートナーが発行したとき、共有するペア配下の S3 キーになることを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData21);
+      assert.equal(response.status, expectedOutput21.status);
+      assert.equal(response.body.s3_key, expectedOutput21.s3_key);
+    });
+
+    const inputData22 = {
+      userId: "usr_solo_1",
+      body: { media_type: "photo", content_type: "image/jpeg" },
+      seed: {
+        listUsers: [{ userId: "usr_solo_1", name: "まさと", gender: "male" as const, colorCode: "#3A668C" as const, heightCm: 170, targetWeightKg: 60, pairId: null }],
+        mapSpotsByScopeId: {},
+      },
+    };
+    const expectedOutput22 = { status: 201, s3_key: "spots/usr_solo_1/temp/photo_file01.jpg" };
+    it("ケース22：未連携のユーザーが発行したとき、本人ID配下の S3 キーになることを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData22);
+      assert.equal(response.status, expectedOutput22.status);
+      assert.equal(response.body.s3_key, expectedOutput22.s3_key);
+    });
+
+    const inputData23 = {}; // 本文なし
+    const expectedOutput23 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース23：本文がないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData23);
+      assert.equal(response.status, expectedOutput23.status);
+      assert.equal(response.body.code, expectedOutput23.code);
+    });
+
+    const inputData24 = { body: { media_type: 123, content_type: "image/jpeg" } }; // media_type が数値
+    const expectedOutput24 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース24：media_type が文字列でないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData24);
+      assert.equal(response.status, expectedOutput24.status);
+      assert.equal(response.body.code, expectedOutput24.code);
+    });
   });
 });
