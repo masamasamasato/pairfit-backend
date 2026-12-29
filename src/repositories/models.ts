@@ -167,9 +167,16 @@ export interface FindWalkSessionInput {
 }
 export type FindWalkSessionOutput = WalkSessionRecord | null;
 
+export interface ListSpotsByWalkInput {
+  scopeId: string;
+  walkId: string;
+}
+export type ListSpotsByWalkOutput = SpotRecord[];
+
 // 散歩記録削除（WalkRepository）の入出力
 export interface DeleteWalkSessionInput {
   userId: string;
+  scopeId: string;
   walkId: string;
 }
 export type DeleteWalkSessionOutput = WalkSessionRecord | null;
@@ -187,6 +194,17 @@ export interface FindSpotByScopeInput {
   spotId: string;
 }
 export type FindSpotByScopeOutput = SpotRecord | null;
+
+export interface UpdateSpotByScopeInput {
+  scopeId: string;
+  spotId: string;
+  patch: {
+    name?: string;
+    memo?: string | null;
+    listPhotoS3Keys?: string[];
+  };
+}
+export type UpdateSpotByScopeOutput = SpotRecord | null;
 
 // スポット削除（SpotRepository）の入出力
 export interface DeleteSpotByScopeInput {

@@ -73,5 +73,20 @@ describe("スポット登録", () => {
       assert.equal(response.status, expectedOutput4.status);
       assert.equal(response.body.code, expectedOutput4.code);
     });
+
+    const inputData5 = { body: { ...VALID_SPOT_BODY, photo_s3_keys: ["spots/pair_01/%2e%2e/pair_02/photo.jpg"] } }; // エンコードされたパス遡行
+    const expectedOutput5 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース5：S3 キーに %2e%2e を含むとき、400 INVALID_REQUEST で拒否することを確認する", async () => {
+      const response = await requestCreateSpot(inputData5);
+      assert.equal(response.status, expectedOutput5.status);
+      assert.equal(response.body.code, expectedOutput5.code);
+    });
+
+    const inputData6 = { body: { ...VALID_SPOT_BODY, name: "🌸".repeat(21) } }; // サロゲートペア21文字（UTF-16長42）
+    const expectedOutput6 = { status: 201 };
+    it("ケース6：絵文字21文字のスポット名を指定したとき、コードポイント数40文字以内として登録できることを確認する", async () => {
+      const response = await requestCreateSpot(inputData6);
+      assert.equal(response.status, expectedOutput6.status);
+    });
   });
 });

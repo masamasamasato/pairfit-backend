@@ -42,9 +42,9 @@ describe("スポット削除", () => {
       assert.equal(listOtherSpots.some((spot) => spot.spotId === "spot_other"), true);
     });
 
-    const inputData4 = { spotId: "  " };
+    const inputData4 = { spotId: "  " }; // 仕様確認中：OpenAPIのdeleteSpotに400応答が未記載
     const expectedOutput4 = { status: 400, code: "INVALID_REQUEST" };
-    it("ケース4：スポットIDが空のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+    it("ケース4：スポットIDが空白のみのとき、400 INVALID_REQUEST を返すことを確認する", async () => {
       const response = await requestDeleteSpot(inputData4);
       assert.equal(response.status, expectedOutput4.status);
       assert.equal(response.body.code, expectedOutput4.code);
