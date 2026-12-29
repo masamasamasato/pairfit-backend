@@ -2,7 +2,7 @@ import { ServiceError } from "../../../errors/errorDefinitions";
 import type { MediaStorageRepository } from "../../../repositories/mediaStorageRepository";
 import type { WalkRepository } from "../../../repositories/walkRepository";
 import { buildMapSpotsByWalkId, findThumbnailKey } from "../logic/walkLogic";
-import { toListWalksFlowOutput, toWalkSummaryOutput, type ListWalksFlowInput, type ListWalksFlowOutput } from "../models";
+import { toListWalksFlowOutput, toListWalksSummaryOutput, type ListWalksFlowInput, type ListWalksFlowOutput } from "../models";
 
 export async function runListWalksFlow(
   input: ListWalksFlowInput,
@@ -34,7 +34,7 @@ export async function runListWalksFlow(
     const listWalkSpots = walk.walkId ? (mapSpotsByWalkId.get(walk.walkId) ?? []) : [];
     const thumbnailKey = findThumbnailKey({ listSpots: listWalkSpots });
     const thumbnailUrl = thumbnailKey ? mediaStorage.buildViewUrl({ s3Key: thumbnailKey }) : null;
-    return toWalkSummaryOutput({
+    return toListWalksSummaryOutput({
       walk,
       spotCount: listWalkSpots.length,
       thumbnailUrl,

@@ -54,7 +54,7 @@ export interface WalkRequestInput {
   userId?: unknown;
   body?: unknown;
   rawBody?: string;
-  walkId?: string;
+  walkId?: unknown;
   seed?: InMemoryWalkSeed;
 }
 
