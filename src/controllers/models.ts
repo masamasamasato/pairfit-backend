@@ -432,21 +432,7 @@ export function toWalkDetailResponse(detail: WalkDetailOutput): components["sche
     average_pace_sec_per_km: detail.averagePaceSecPerKm,
     spot_count: detail.spotCount,
     route_geojson: detail.routeGeojson,
-    spots: detail.listSpots.map((spot) => ({
-      spot_id: spot.spotId,
-      name: spot.name,
-      lat: spot.lat,
-      lng: spot.lng,
-      memo: spot.memo,
-      created_by_user_id: spot.createdByUserId,
-      walk_id: spot.walkId,
-      created_at: spot.createdAt,
-      media: spot.listMedia.map((media) => ({
-        s3_key: media.s3Key,
-        media_type: media.mediaType,
-        url: media.url,
-      })),
-    })),
+    spots: detail.listSpots.map(toSpotResponse),
   };
   if (detail.endedAt !== undefined) response.ended_at = detail.endedAt;
   return response;
