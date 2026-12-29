@@ -218,4 +218,56 @@ describe("スポット更新", () => {
       assert.equal(response.body.code, expectedOutput19.code);
     });
   });
+
+  describe("写真キーの型不正", () => {
+    const inputData1 = { spotId: "spot_new", body: { name: "変更後", photo_s3_keys: "spots/pair_01/spot_new/photo_02.jpg" } };
+    const expectedOutput1 = {
+      status: 400,
+      code: "INVALID_REQUEST",
+      saved: {
+        spotId: "spot_new",
+        pairId: "pair_01",
+        createdByUserId: "usr_me",
+        name: "川沿いのベンチ",
+        lat: 35.6798,
+        lng: 139.7655,
+        memo: "夕焼け",
+        walkId: "walk_2",
+        createdAt: "2026-12-27T06:58:00+09:00",
+        listPhotoS3Keys: ["spots/pair_01/spot_new/photo_01.jpg", "spots/pair_01/spot_new/clip_01.mp4"],
+      },
+    };
+    it("ケース1：photo_s3_keys が文字列のとき、400 INVALID_REQUEST を返し保存値が変わらないことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData1);
+      assert.equal(response.status, expectedOutput1.status);
+      assert.equal(response.body.code, expectedOutput1.code);
+      const saved = await response.repository.findSpotByScope({ scopeId: "pair_01", spotId: "spot_new" });
+      assert.deepEqual(saved, expectedOutput1.saved);
+    });
+
+    const inputData2 = { spotId: "spot_new", body: { name: "変更後", photo_s3_keys: null } };
+    const expectedOutput2 = {
+      status: 400,
+      code: "INVALID_REQUEST",
+      saved: {
+        spotId: "spot_new",
+        pairId: "pair_01",
+        createdByUserId: "usr_me",
+        name: "川沿いのベンチ",
+        lat: 35.6798,
+        lng: 139.7655,
+        memo: "夕焼け",
+        walkId: "walk_2",
+        createdAt: "2026-12-27T06:58:00+09:00",
+        listPhotoS3Keys: ["spots/pair_01/spot_new/photo_01.jpg", "spots/pair_01/spot_new/clip_01.mp4"],
+      },
+    };
+    it("ケース2：photo_s3_keys が nullのとき、400 INVALID_REQUEST を返し保存値が変わらないことを確認する", async () => {
+      const response = await requestUpdateSpot(inputData2);
+      assert.equal(response.status, expectedOutput2.status);
+      assert.equal(response.body.code, expectedOutput2.code);
+      const saved = await response.repository.findSpotByScope({ scopeId: "pair_01", spotId: "spot_new" });
+      assert.deepEqual(saved, expectedOutput2.saved);
+    });
+  });
 });
