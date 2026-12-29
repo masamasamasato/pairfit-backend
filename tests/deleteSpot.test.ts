@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { requestDeleteSpot } from "./helpers/spot";
+import { createSpotSeed, requestDeleteSpot } from "./helpers/spot";
 
 describe("スポット削除", () => {
   describe("認証", () => {
@@ -48,6 +48,93 @@ describe("スポット削除", () => {
       const response = await requestDeleteSpot(inputData4);
       assert.equal(response.status, expectedOutput4.status);
       assert.equal(response.body.code, expectedOutput4.code);
+    });
+
+    const inputData5 = { userId: "usr_me", spotId: "spot_old" }; // パートナーが作成したペア内スポット
+    const expectedOutput5 = { status: 204, body: undefined };
+    it("ケース5：パートナーが作成したペア内スポットを削除したとき、204 を返し一覧から消えることを確認する", async () => {
+      const response = await requestDeleteSpot(inputData5);
+      assert.equal(response.status, expectedOutput5.status);
+      assert.equal(response.body, expectedOutput5.body);
+      const listSpots = await response.repository.listSpotsByScope({ scopeId: "pair_01" });
+      assert.equal(listSpots.some((spot) => spot.spotId === "spot_old"), false);
+    });
+
+    const inputData6 = {
+      userId: "usr_solo_1",
+      spotId: "spot_solo_2",
+      seed: createSpotSeed({
+        listUsers: [
+          { userId: "usr_solo_1", name: "ソロ1", gender: "male", colorCode: "#3A668C", heightCm: 170, targetWeightKg: 60, pairId: null },
+          { userId: "usr_solo_2", name: "ソロ2", gender: "female", colorCode: "#C25934", heightCm: 160, targetWeightKg: 50, pairId: null },
+        ],
+        mapSpotsByScopeId: {
+          usr_solo_1: [{
+            spotId: "spot_solo_1",
+            pairId: "usr_solo_1",
+            createdByUserId: "usr_solo_1",
+            name: "ソロ1のスポット",
+            lat: 35.68,
+            lng: 139.76,
+            memo: null,
+            walkId: null,
+            createdAt: "2026-12-28T07:00:00+09:00",
+            listPhotoS3Keys: [],
+          }],
+          usr_solo_2: [{
+            spotId: "spot_solo_2",
+            pairId: "usr_solo_1",
+            createdByUserId: "usr_solo_2",
+            name: "別ソロのスポット",
+            lat: 35.68,
+            lng: 139.76,
+            memo: null,
+            walkId: null,
+            createdAt: "2026-12-28T07:00:00+09:00",
+            listPhotoS3Keys: [],
+          }],
+        },
+      }),
+    };
+    const expectedOutput6 = { status: 404, code: "SPOT_NOT_FOUND" };
+    it("ケース6：未連携ユーザーが別の未連携ユーザーのスポットを削除しようとしたとき、404 SPOT_NOT_FOUND を返し相手のスポットが残ることを確認する", async () => {
+      const response = await requestDeleteSpot(inputData6);
+      assert.equal(response.status, expectedOutput6.status);
+      assert.equal(response.body.code, expectedOutput6.code);
+      const listOtherSpots = await response.repository.listSpotsByScope({ scopeId: "usr_solo_2" });
+      assert.equal(listOtherSpots.some((spot) => spot.spotId === "spot_solo_2"), true);
+    });
+
+    const inputData7 = {
+      userId: "usr_solo_1",
+      spotId: "spot_solo_1",
+      seed: createSpotSeed({
+        listUsers: [
+          { userId: "usr_solo_1", name: "ソロ1", gender: "male", colorCode: "#3A668C", heightCm: 170, targetWeightKg: 60, pairId: null },
+          { userId: "usr_solo_2", name: "ソロ2", gender: "female", colorCode: "#C25934", heightCm: 160, targetWeightKg: 50, pairId: null },
+        ],
+        mapSpotsByScopeId: {
+          usr_solo_1: [{
+            spotId: "spot_solo_1",
+            pairId: "usr_solo_1",
+            createdByUserId: "usr_solo_1",
+            name: "ソロ1のスポット",
+            lat: 35.68,
+            lng: 139.76,
+            memo: null,
+            walkId: null,
+            createdAt: "2026-12-28T07:00:00+09:00",
+            listPhotoS3Keys: [],
+          }],
+        },
+      }),
+    };
+    const expectedOutput7 = { status: 204 };
+    it("ケース7：未連携ユーザーが本人のスポットを削除したとき、204 を返し一覧から消えることを確認する", async () => {
+      const response = await requestDeleteSpot(inputData7);
+      assert.equal(response.status, expectedOutput7.status);
+      const listSpots = await response.repository.listSpotsByScope({ scopeId: "usr_solo_1" });
+      assert.equal(listSpots.some((spot) => spot.spotId === "spot_solo_1"), false);
     });
   });
 });
