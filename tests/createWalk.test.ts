@@ -92,7 +92,7 @@ describe("散歩記録登録", () => {
       assert.equal(response.body.code, expectedOutput3.code);
     });
 
-    const inputData4 = { body: { ...VALID_WALK_BODY, route_geojson: { type: "LineString", coordinates: [[181, 35.6]] } } }; // 経度範囲外
+    const inputData4 = { body: { ...VALID_WALK_BODY, route_geojson: { type: "LineString", coordinates: [[139.78, 35.69], [181, 35.6]] } } }; // 2点のうち1点の経度が範囲外
     const expectedOutput4 = { status: 400, code: "INVALID_REQUEST" };
     it("ケース4：座標が緯度経度の範囲外のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
       const response = await requestCreateWalk(inputData4);
