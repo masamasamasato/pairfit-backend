@@ -16,20 +16,13 @@ export async function runDeleteWalkFlow(
   const userId = input.userId;
   const walkId = input.walkId.trim();
 
-  // 2. 本人の散歩記録を削除する（他ユーザーの記録や未存在は 404）
-  const [user, deletedWalk] = await Promise.all([
-    repository.findUser({ userId }),
-    repository.deleteWalkSession({ userId, walkId }),
-  ]);
+  // 2. 本人のスコープを先に確定する
+  const user = await repository.findUser({ userId });
+  const scopeId = user?.pairId ?? userId;
+
+  // 3. 本人の散歩記録の削除と旅チャレンジ累計距離の減算を同一操作で実行する（未存在・他ユーザーは 404）
+  const deletedWalk = await repository.deleteWalkSession({ userId, scopeId, walkId });
   if (!deletedWalk) {
     throw new ServiceError("WALK_NOT_FOUND");
   }
-
-  // 3. 旅チャレンジの累計距離から削除した散歩の距離を差し引く
-  const scopeId = user?.pairId ?? userId;
-  await repository.addWalkDistanceToTravel({
-    scopeId,
-    userId,
-    deltaDistanceM: -deletedWalk.distanceM,
-  });
 }

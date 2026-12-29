@@ -25,3 +25,8 @@ export interface ResolveMediaTypeInput {
   s3Key: string;
 }
 export type ResolveMediaTypeOutput = "photo" | "video";
+
+export interface IsValidRfc3339DateTimeInput {
+  dateTimeText: unknown;
+}
+export type IsValidRfc3339DateTimeOutput = boolean;

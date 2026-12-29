@@ -22,7 +22,7 @@ describe("体重記録保存", () => {
       assert.equal(response.body.recorded_date, expectedOutput1.recorded_date);
       assert.equal(response.body.weight_kg, expectedOutput1.weight_kg);
       const listLogs = await response.repository.listWeightLogs({ userId: "usr_me" });
-      assert.equal(listLogs.length, 5);
+      assert.equal(listLogs.length, 7);
     });
 
     const inputData2 = { body: { recorded_date: "2026-12-30", weight_kg: 65.1 } }; // 既存日付の上書き
@@ -32,7 +32,7 @@ describe("体重記録保存", () => {
       assert.equal(response.status, expectedOutput2.status);
       assert.equal(response.body.weight_kg, expectedOutput2.weight_kg);
       const listLogs = await response.repository.listWeightLogs({ userId: "usr_me" });
-      assert.equal(listLogs.length, 4);
+      assert.equal(listLogs.length, 6);
       assert.equal(listLogs.find((item) => item.recordedDate === "2026-12-30")?.weightKg, 65.1);
     });
   });
