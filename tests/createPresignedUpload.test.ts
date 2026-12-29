@@ -20,6 +20,7 @@ describe("メディアアップロード用URL発行", () => {
       method: "PUT",
       s3_key: "spots/pair_01/spot_new/photo_file01.jpg",
       expires_in_sec: 900,
+      upload_url: "https://upload.example.com/spots/pair_01/spot_new/photo_file01.jpg?X-Amz-Expires=900&Content-Type=image%2Fjpeg",
     };
     it("ケース1：写真の image/jpeg とスポットIDを指定したとき、201 で自ペア配下の署名付きURLを返すことを確認する", async () => {
       const response = await requestCreatePresignedUpload(inputData1);
@@ -28,6 +29,7 @@ describe("メディアアップロード用URL発行", () => {
       assert.equal(response.body.s3_key, expectedOutput1.s3_key);
       assert.equal(response.body.expires_in_sec, expectedOutput1.expires_in_sec);
       assert.equal(response.body.headers["Content-Type"], "image/jpeg");
+      assert.equal(response.body.upload_url, expectedOutput1.upload_url);
     });
 
     const inputData2 = { body: { media_type: "video", content_type: "video/mp4" } }; // spot_id 省略
@@ -70,6 +72,94 @@ describe("メディアアップロード用URL発行", () => {
       const response = await requestCreatePresignedUpload(inputData3);
       assert.equal(response.status, expectedOutput3.status);
       assert.equal(response.body.code, expectedOutput3.code);
+    });
+
+    const inputData4 = { body: { media_type: "photo" } }; // content_type 省略
+    const expectedOutput4 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース4：content_type がないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData4);
+      assert.equal(response.status, expectedOutput4.status);
+      assert.equal(response.body.code, expectedOutput4.code);
+    });
+
+    const inputData5 = { body: { media_type: "photo", content_type: 123 } }; // content_type が数値
+    const expectedOutput5 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース5：content_type が文字列でないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData5);
+      assert.equal(response.status, expectedOutput5.status);
+      assert.equal(response.body.code, expectedOutput5.code);
+    });
+
+    const inputData6 = { body: { media_type: "photo", content_type: "image/jpeg", spot_id: "" } }; // 空文字
+    const expectedOutput6 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース6：spot_id が空文字のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData6);
+      assert.equal(response.status, expectedOutput6.status);
+      assert.equal(response.body.code, expectedOutput6.code);
+    });
+
+    const inputData7 = { body: { media_type: "photo", content_type: "image/jpeg", spot_id: "a".repeat(65) } }; // 65文字
+    const expectedOutput7 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース7：spot_id が65文字のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData7);
+      assert.equal(response.status, expectedOutput7.status);
+      assert.equal(response.body.code, expectedOutput7.code);
+    });
+
+    const inputData8 = { body: { media_type: "photo", content_type: "image/jpeg", spot_id: 123 } }; // 数値
+    const expectedOutput8 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース8：spot_id が文字列でないとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData8);
+      assert.equal(response.status, expectedOutput8.status);
+      assert.equal(response.body.code, expectedOutput8.code);
+    });
+
+    const inputData9 = { body: { media_type: "photo", content_type: "image/jpeg", spot_id: "a.b" } }; // 許可しない文字 .
+    const expectedOutput9 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース9：spot_id に . を含むとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData9);
+      assert.equal(response.status, expectedOutput9.status);
+      assert.equal(response.body.code, expectedOutput9.code);
+    });
+
+    const inputData10 = { body: { media_type: "photo", content_type: "image/jpeg", spot_id: "a/b" } }; // 許可しない文字 /
+    const expectedOutput10 = { status: 400, code: "INVALID_REQUEST" };
+    it("ケース10：spot_id に / を含むとき、400 INVALID_REQUEST を返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData10);
+      assert.equal(response.status, expectedOutput10.status);
+      assert.equal(response.body.code, expectedOutput10.code);
+    });
+
+    const inputData11 = { body: { media_type: "photo", content_type: "image/jpeg", spot_id: "a" } }; // 1文字
+    const expectedOutput11 = { status: 201, s3_key: "spots/pair_01/a/photo_file01.jpg" };
+    it("ケース11：spot_id が1文字のとき、201 でそのスポット配下の S3 キーを返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData11);
+      assert.equal(response.status, expectedOutput11.status);
+      assert.equal(response.body.s3_key, expectedOutput11.s3_key);
+    });
+
+    const inputData12 = { body: { media_type: "photo", content_type: "image/jpeg", spot_id: "a".repeat(63) } }; // 63文字
+    const expectedOutput12 = { status: 201, s3_key: "spots/pair_01/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/photo_file01.jpg" };
+    it("ケース12：spot_id が63文字のとき、201 でそのスポット配下の S3 キーを返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData12);
+      assert.equal(response.status, expectedOutput12.status);
+      assert.equal(response.body.s3_key, expectedOutput12.s3_key);
+    });
+
+    const inputData13 = { body: { media_type: "photo", content_type: "image/jpeg", spot_id: "a".repeat(64) } }; // 64文字
+    const expectedOutput13 = { status: 201, s3_key: "spots/pair_01/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/photo_file01.jpg" };
+    it("ケース13：spot_id が64文字のとき、201 でそのスポット配下の S3 キーを返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData13);
+      assert.equal(response.status, expectedOutput13.status);
+      assert.equal(response.body.s3_key, expectedOutput13.s3_key);
+    });
+
+    const inputData14 = { body: { media_type: "photo", content_type: "image/jpeg", spot_id: null } }; // null
+    const expectedOutput14 = { status: 201, s3_key: "spots/pair_01/temp/photo_file01.jpg" };
+    it("ケース14：spot_id が null のとき、201 で temp 配下の S3 キーを返すことを確認する", async () => {
+      const response = await requestCreatePresignedUpload(inputData14);
+      assert.equal(response.status, expectedOutput14.status);
+      assert.equal(response.body.s3_key, expectedOutput14.s3_key);
     });
   });
 });
