@@ -24,7 +24,7 @@ describe("体重記録削除", () => {
       assert.equal(listLogs.some((item) => item.recordedDate === "2026-12-30"), false);
     });
 
-    const inputData2 = { recordedDate: "2026-12-01" }; // 未記録の日付
+    const inputData2 = { recordedDate: "2026-12-02" }; // 未記録の日付
     const expectedOutput2 = { status: 404, code: "WEIGHT_LOG_NOT_FOUND" };
     it("ケース2：記録がない日付を指定したとき、404 WEIGHT_LOG_NOT_FOUND を返すことを確認する", async () => {
       const response = await requestDeleteWeight(inputData2);
@@ -32,17 +32,17 @@ describe("体重記録削除", () => {
       assert.equal(response.body.code, expectedOutput2.code);
     });
 
-    const inputData3 = { userId: "usr_other", recordedDate: "2026-12-30" }; // 他ユーザーの記録
+    const inputData3 = { userId: "usr_other", recordedDate: "2026-12-28" }; // 本人だけに存在する日付を他ユーザーで削除
     const expectedOutput3 = { status: 404, code: "WEIGHT_LOG_NOT_FOUND" };
     it("ケース3：他ユーザーの記録日付を指定したとき、削除できず 404 WEIGHT_LOG_NOT_FOUND を返すことを確認する", async () => {
       const response = await requestDeleteWeight(inputData3);
       assert.equal(response.status, expectedOutput3.status);
       assert.equal(response.body.code, expectedOutput3.code);
       const listMeLogs = await response.repository.listWeightLogs({ userId: "usr_me" });
-      assert.equal(listMeLogs.some((item) => item.recordedDate === "2026-12-30"), true);
+      assert.equal(listMeLogs.some((item) => item.recordedDate === "2026-12-28"), true);
     });
 
-    const inputData4 = { recordedDate: "2026-02-30" }; // 存在しない暦日
+    const inputData4 = { recordedDate: "2026-02-30" }; // 存在しない暦日（仕様確認中：OpenAPIのdeleteWeightに400応答が未記載）
     const expectedOutput4 = { status: 400, code: "INVALID_REQUEST" };
     it("ケース4：存在しない暦日を指定したとき、400 INVALID_REQUEST を返すことを確認する", async () => {
       const response = await requestDeleteWeight(inputData4);
