@@ -10,6 +10,8 @@ import type {
   SaveSpotInput,
   SaveSpotOutput,
   SpotRecord,
+  UpdateSpotByScopeInput,
+  UpdateSpotByScopeOutput,
   UserRecord,
 } from "./models";
 import type { SpotRepository } from "./spotRepository";
@@ -59,6 +61,22 @@ export class InMemorySpotRepository implements SpotRepository {
     }
     this.mapSpotsByScopeId.set(scopeId, listSpots);
     return { ...saved, listPhotoS3Keys: [...saved.listPhotoS3Keys] };
+  }
+
+  async updateSpotByScope({ scopeId, spotId, patch }: UpdateSpotByScopeInput): Promise<UpdateSpotByScopeOutput> {
+    const listSpots = this.mapSpotsByScopeId.get(scopeId) ?? [];
+    const index = listSpots.findIndex((item) => item.spotId === spotId);
+    if (index < 0) return null;
+    const current = listSpots[index]!;
+    const updated: SpotRecord = {
+      ...current,
+      name: patch.name !== undefined ? patch.name : current.name,
+      memo: patch.memo !== undefined ? patch.memo : current.memo,
+      listPhotoS3Keys: patch.listPhotoS3Keys !== undefined ? [...patch.listPhotoS3Keys] : [...current.listPhotoS3Keys],
+    };
+    listSpots[index] = updated;
+    this.mapSpotsByScopeId.set(scopeId, listSpots);
+    return { ...updated, listPhotoS3Keys: [...updated.listPhotoS3Keys] };
   }
 }
 

@@ -1,6 +1,7 @@
 import { MAX_SPOT_MEMO_LENGTH, MAX_SPOT_NAME_LENGTH } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
 import type { MediaStorageRepository } from "../../../repositories/mediaStorageRepository";
+import type { UpdateSpotByScopeInput } from "../../../repositories/models";
 import type { SpotRepository } from "../../../repositories/spotRepository";
 import { isValidSpotS3Key } from "../logic/spotLogic";
 import { toSpotOutput, toUpdateSpotFlowOutput, type UpdateSpotFlowInput, type UpdateSpotFlowOutput } from "../models";
@@ -20,30 +21,26 @@ export async function runUpdateSpotFlow(
   const userId = input.userId;
   const spotId = input.spotId.trim();
 
-  // 2. 本人のペア範囲から対象スポットを取得する（他ペアや未存在は 404）
+  // 2. 本人のペア範囲を確定し、送られた項目だけを検証して更新内容を作る
   const user = await repository.findUser({ userId });
   const scopeId = user?.pairId ?? userId;
-  const existing = await repository.findSpotByScope({ scopeId, spotId });
-  if (!existing) {
-    throw new ServiceError("SPOT_NOT_FOUND");
-  }
+  const patch: UpdateSpotByScopeInput["patch"] = {};
 
-  // 3. 送られた項目だけを検証して反映する
-  const nextSpot = { ...existing, listPhotoS3Keys: [...existing.listPhotoS3Keys] };
   if (input.hasName && input.name !== undefined) {
     if (typeof input.name !== "string") throw new ServiceError("INVALID_REQUEST");
     const trimmedName = input.name.trim();
-    if (trimmedName.length === 0 || trimmedName.length > MAX_SPOT_NAME_LENGTH) {
+    const nameLength = Array.from(trimmedName).length;
+    if (nameLength === 0 || nameLength > MAX_SPOT_NAME_LENGTH) {
       throw new ServiceError("INVALID_REQUEST");
     }
-    nextSpot.name = trimmedName;
+    patch.name = trimmedName;
   }
 
   if (input.hasMemo && input.memo !== undefined) {
     if (input.memo === null) {
-      nextSpot.memo = null;
-    } else if (typeof input.memo === "string" && input.memo.length <= MAX_SPOT_MEMO_LENGTH) {
-      nextSpot.memo = input.memo;
+      patch.memo = null;
+    } else if (typeof input.memo === "string" && Array.from(input.memo).length <= MAX_SPOT_MEMO_LENGTH) {
+      patch.memo = input.memo;
     } else {
       throw new ServiceError("INVALID_REQUEST");
     }
@@ -56,10 +53,15 @@ export async function runUpdateSpotFlow(
     ) {
       throw new ServiceError("INVALID_REQUEST");
     }
-    nextSpot.listPhotoS3Keys = [...input.listPhotoS3Keys];
+    patch.listPhotoS3Keys = [...input.listPhotoS3Keys];
   }
 
-  // 4. 更新したスポットを保存して返す
-  const saved = await repository.saveSpot({ scopeId, spot: nextSpot });
-  return toUpdateSpotFlowOutput(toSpotOutput(saved, mediaStorage));
+  // 3. 送信項目だけを原子的に部分更新する（他ペアや未存在は 404）
+  const updated = await repository.updateSpotByScope({ scopeId, spotId, patch });
+  if (!updated) {
+    throw new ServiceError("SPOT_NOT_FOUND");
+  }
+
+  // 4. 更新後のスポットを返す
+  return toUpdateSpotFlowOutput(toSpotOutput(updated, mediaStorage));
 }

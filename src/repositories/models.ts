@@ -194,3 +194,14 @@ export interface FindSpotByScopeInput {
   spotId: string;
 }
 export type FindSpotByScopeOutput = SpotRecord | null;
+
+export interface UpdateSpotByScopeInput {
+  scopeId: string;
+  spotId: string;
+  patch: {
+    name?: string;
+    memo?: string | null;
+    listPhotoS3Keys?: string[];
+  };
+}
+export type UpdateSpotByScopeOutput = SpotRecord | null;
