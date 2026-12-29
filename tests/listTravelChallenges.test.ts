@@ -117,7 +117,7 @@ describe("旅チャレンジ一覧取得", () => {
         { courseId: "world", meRate: 0.749, mePosition: { lat: 38.5331, lng: 18.5989 }, nextName: "東京（ゴール）", remainingKm: 10075 },
       ],
     };
-    it("ケース5：最終チェックポイントを過ぎゴール前のとき、全3コースで次がゴールになり現在地がゴールに固定されないことを確認する", async () => {
+    it("ケース5：関東と世界で最終チェックポイントを過ぎゴール前、日本で名古屋に到達したとき、次のチェックポイントと現在地を正しく返すことを確認する", async () => {
       const response = await requestListTravelChallenges(inputData5);
       assert.equal(response.status, expectedOutput5.status);
       for (const [index, expected] of expectedOutput5.listCourses.entries()) {

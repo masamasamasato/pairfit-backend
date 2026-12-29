@@ -14,7 +14,7 @@ export interface CourseMaster {
   readonly listCheckpoints: readonly CourseCheckpointMaster[];
 }
 
-export interface BuildCourseViewInput {
+export interface BuildTravelChallengeViewInput {
   course: CourseMaster;
   state: TravelChallengeStateRecord | undefined;
   meUserId: string;
@@ -38,7 +38,7 @@ export interface TravelCheckpointOutput {
   passedByPartner: boolean;
 }
 
-export interface BuildCourseViewOutput {
+export interface BuildTravelChallengeViewOutput {
   courseId: CourseId;
   courseName: string;
   status: TravelChallengeStatus;
