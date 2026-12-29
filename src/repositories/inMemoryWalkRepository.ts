@@ -115,18 +115,12 @@ export class InMemoryWalkRepository implements WalkRepository {
       this.mapTravelDeltaMByUserId.set(userId, Math.max(0, current - removed.distanceM));
     }
     if (!removed) return null;
-    // 削除した散歩に紐づくスポットは残し、紐づけだけを外す（ペア解除後も見つかるよう全スコープを対象にする）
-    // walkId のない旧形式の記録は開始日時をIDにするため、他ユーザーと一致しうる。その場合は他ユーザー・他ペアのスコープを対象から外す
-    const setOtherScopeIds = new Set<string>();
-    if (removed.walkId == null) {
-      for (const other of this.mapUserById.values()) {
-        if (other.userId === userId || (other.pairId != null && other.pairId === scopeId)) continue;
-        setOtherScopeIds.add(other.userId);
-        if (other.pairId != null) setOtherScopeIds.add(other.pairId);
-      }
-    }
+    // 削除した散歩に紐づくスポットは残し、紐づけだけを外す（walkId がある記録はペア解除後も見つかるよう全スコープを対象にする）
+    // walkId のない旧形式の記録は開始日時をIDにしてスポットと紐づくため、他の記録と一致しうる。
+    // そのため旧形式では、本人のスコープ（本人IDと現在のペアID）にあるスポットだけ紐づけを外す
+    const isLegacyWalk = removed.walkId == null;
     for (const [storedScopeId, listSpots] of this.mapSpotsByScopeId) {
-      if (setOtherScopeIds.has(storedScopeId)) continue;
+      if (isLegacyWalk && storedScopeId !== scopeId && storedScopeId !== userId) continue;
       for (const spot of listSpots) {
         if (spot.walkId === walkId) spot.walkId = null;
       }
