@@ -43,7 +43,7 @@ describe("散歩記録削除", () => {
       assert.equal(listMeWalks.some((walk) => walk.walkId === "walk_new"), true);
     });
 
-    const inputData4 = { walkId: "" };
+    const inputData4 = { walkId: "" }; // 仕様確認中：OpenAPIのdeleteWalkに400応答が未記載
     const expectedOutput4 = { status: 400, code: "INVALID_REQUEST" };
     it("ケース4：散歩IDが空のとき、400 INVALID_REQUEST を返すことを確認する", async () => {
       const response = await requestDeleteWalk(inputData4);
