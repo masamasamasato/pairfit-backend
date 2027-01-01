@@ -42,5 +42,19 @@ export const LAMBDA_TIMEOUT_SEC = 10;
 export const LAMBDA_MEMORY_MB = 256;
 // Lambda のバンドル先となる Node.js のバージョン
 export const LAMBDA_BUNDLE_TARGET = "node22";
+// 週次の勝敗確定バッチのタイムアウト（秒）
+export const WEEKLY_RESULT_BATCH_TIMEOUT_SEC = 60;
+// 週次の勝敗を保存する DynamoDB テーブル名
+export const WEEKLY_RESULTS_TABLE = "WeeklyResults";
+// ペアの成立と終了を保存する DynamoDB テーブル名
+export const PAIR_MEMBERSHIPS_TABLE = "PairMemberships";
+// 歩行距離を保存する DynamoDB テーブル名
+export const WALKING_DISTANCES_TABLE = "WalkingDistances";
+// 週次バッチの Handler ファイル
+export const WEEKLY_RESULT_HANDLER_FILE = "src/handlers/finalizeWeeklyResults.ts";
+// 週次バッチの Handler が呼び出すエクスポート名
+export const WEEKLY_RESULT_HANDLER_EXPORT = "handler";
+// EventBridge Scheduler が Lambda を起動するときのモード
+export const SCHEDULER_FLEXIBLE_WINDOW_OFF = "OFF";
 // Handler ファイルの拡張子
 export const HANDLER_EXTENSION = ".ts";

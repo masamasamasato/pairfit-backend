@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { PAIR_ID_PREFIX } from "../../constants";
 import type { PairRepository } from "../../repositories/pairRepository";
+import type { WeeklyResultRepository } from "../../repositories/weeklyResultRepository";
 import { runCreatePairInviteFlow } from "./flow/createPairInviteFlow";
 import { runDeletePairFlow } from "./flow/deletePairFlow";
 import { runGetPairFlow } from "./flow/getPairFlow";
@@ -23,6 +24,7 @@ export class PairService {
     private readonly nowProvider: () => Date = () => new Date(),
     private readonly inviteCodeFactory: () => string = () => generateInviteCode(),
     private readonly pairIdFactory: () => string = () => `${PAIR_ID_PREFIX}${randomUUID().replace(/-/g, "").slice(0, 10)}`,
+    private readonly weeklyResultRepository?: WeeklyResultRepository,
   ) {}
 
   async getPair(input: GetPairInput): Promise<GetPairOutput> {
@@ -30,7 +32,7 @@ export class PairService {
   }
 
   async deletePair(input: DeletePairInput): Promise<DeletePairOutput> {
-    return runDeletePairFlow(input, this.repository);
+    return runDeletePairFlow(input, this.repository, this.weeklyResultRepository, this.nowProvider());
   }
 
   async createPairInvite(input: CreatePairInviteInput): Promise<CreatePairInviteOutput> {
@@ -46,6 +48,6 @@ export class PairService {
   }
 
   async joinPair(input: JoinPairInput): Promise<JoinPairOutput> {
-    return runJoinPairFlow({ ...input, now: this.nowProvider() }, this.repository);
+    return runJoinPairFlow({ ...input, now: this.nowProvider() }, this.repository, this.weeklyResultRepository);
   }
 }

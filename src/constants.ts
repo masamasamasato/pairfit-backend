@@ -1,6 +1,12 @@
 // 日時と集計期間
+// 1時間あたりの分数（分）
+export const MINUTES_PER_HOUR = 60;
+// 1分あたりの秒数（秒）
+export const SECONDS_PER_MINUTE = 60;
+// 1秒あたりのミリ秒（ミリ秒）
+export const MILLISECONDS_PER_SECOND = 1000;
 // 1日の長さ（ミリ秒）
-export const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+export const MILLISECONDS_PER_DAY = 24 * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
 // 日本標準時と協定世界時の差（ミリ秒、+9時間）
 export const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 // YYYY-MM-DD 形式の日付の文字数（文字）
@@ -25,6 +31,21 @@ export const MAP_PERIOD_BY_NAME = {
 } as const;
 // 期間を省略したときに使う集計期間
 export const DEFAULT_PERIOD = MAP_PERIOD_BY_NAME.WEEK;
+// 週の勝敗を確定する締め。時刻の文言は未確定のため、値だけをここで持つ
+export const WEEKLY_RESULT_CUTOFF = {
+  TIME_ZONE: "Asia/Tokyo",
+  WEEKDAY: "MON",
+  HOUR: 6,
+  MINUTE: 0,
+} as const;
+// 勝敗なし
+export const WEEKLY_RESULT_NONE = "none";
+// 同じ距離の勝敗
+export const WEEKLY_RESULT_TIE = "tie";
+// ペア解除で連携が終わった理由
+export const PAIR_END_UNPAIRED = "unpaired";
+// 相手のアカウント削除で連携が終わった理由
+export const PAIR_END_PARTNER_DELETED = "partner_deleted";
 
 // 計算
 // 各体型ステージの下限BMI（kg/m²）。先頭がステージ1、末尾がステージ10

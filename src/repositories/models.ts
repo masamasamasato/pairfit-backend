@@ -40,12 +40,39 @@ export interface WalkSessionRecord {
   title?: string | null;
   startedAt: string; // ISO 8601
   endedAt?: string; // ISO 8601
+  receivedAt?: string; // ISO 8601。届いた時刻
   distanceM: number;
   durationSec?: number;
   routeGeojson?: {
     type: "LineString";
     coordinates: [number, number][];
   };
+}
+
+/** 歩行距離の1件 */
+export interface WalkingDistanceRecord {
+  recordedDate: string;
+  distanceKm: number;
+  receivedAt: string;
+}
+
+/** ペアの成立と終了 */
+export interface PairMembershipRecord {
+  userId: string;
+  partnerUserId: string;
+  pairedAt: string;
+  endedAt: string | null;
+  endReason: "unpaired" | "partner_deleted" | null;
+}
+
+/** 確定した週の勝敗 */
+export interface WeeklyResultRecord {
+  userId: string;
+  weekStart: string;
+  weeklyResult: "me" | "partner" | "tie" | "none";
+  myDistanceKm: number;
+  partnerDistanceKm: number | null;
+  finalizedAt: string;
 }
 
 export interface CheckpointRecord {

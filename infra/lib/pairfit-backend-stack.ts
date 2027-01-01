@@ -6,11 +6,14 @@ import * as s3 from "aws-cdk-lib/aws-s3";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as iam from "aws-cdk-lib/aws-iam";
+import * as scheduler from "aws-cdk-lib/aws-scheduler";
 import { NodejsFunction, OutputFormat } from "aws-cdk-lib/aws-lambda-nodejs";
 import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { Construct } from "constructs";
+import { WEEKLY_RESULT_CUTOFF } from "../../src/constants";
 import {
   DISTRIBUTION_COMMENT,
   HANDLER_EXTENSION,
@@ -18,6 +21,13 @@ import {
   LAMBDA_BUNDLE_TARGET,
   LAMBDA_MEMORY_MB,
   LAMBDA_TIMEOUT_SEC,
+  PAIR_MEMBERSHIPS_TABLE,
+  SCHEDULER_FLEXIBLE_WINDOW_OFF,
+  WALKING_DISTANCES_TABLE,
+  WEEKLY_RESULTS_TABLE,
+  WEEKLY_RESULT_BATCH_TIMEOUT_SEC,
+  WEEKLY_RESULT_HANDLER_EXPORT,
+  WEEKLY_RESULT_HANDLER_FILE,
   LIST_API_HEADERS,
   LIST_CORS_ORIGINS,
   LIST_EXPOSED_HEADERS,
@@ -307,6 +317,58 @@ export class PairfitBackendStack extends cdk.Stack {
         authorizer: route.authRequired ? authorizer : new apigwv2.HttpNoneAuthorizer(),
       });
     }
+
+    const weeklyResults = new dynamodb.Table(this, "WeeklyResults", {
+      ...tableDefaults,
+      tableName: WEEKLY_RESULTS_TABLE,
+      partitionKey: stringKey("user_id"),
+      sortKey: stringKey("week_start"),
+    });
+    const pairMemberships = new dynamodb.Table(this, "PairMemberships", {
+      ...tableDefaults,
+      tableName: PAIR_MEMBERSHIPS_TABLE,
+      partitionKey: stringKey("user_id"),
+      sortKey: stringKey("paired_at"),
+    });
+    const walkingDistances = new dynamodb.Table(this, "WalkingDistances", {
+      ...tableDefaults,
+      tableName: WALKING_DISTANCES_TABLE,
+      partitionKey: stringKey("user_id"),
+      sortKey: stringKey("recorded_date"),
+    });
+    const weeklyResultFn = new NodejsFunction(this, "FinalizeWeeklyResultsFunction", {
+      entry: path.join(REPO_ROOT, WEEKLY_RESULT_HANDLER_FILE),
+      handler: WEEKLY_RESULT_HANDLER_EXPORT,
+      runtime: lambda.Runtime.NODEJS_22_X,
+      architecture: lambda.Architecture.ARM_64,
+      timeout: cdk.Duration.seconds(WEEKLY_RESULT_BATCH_TIMEOUT_SEC),
+      memorySize: LAMBDA_MEMORY_MB,
+      bundling: {
+        format: OutputFormat.CJS,
+        target: LAMBDA_BUNDLE_TARGET,
+        minify: false,
+        sourceMap: false,
+        forceDockerBundling: false,
+      },
+    });
+    users.grantReadData(weeklyResultFn);
+    walkSessions.grantReadData(weeklyResultFn);
+    walkingDistances.grantReadData(weeklyResultFn);
+    pairMemberships.grantReadData(weeklyResultFn);
+    weeklyResults.grantReadWriteData(weeklyResultFn);
+    const schedulerRole = new iam.Role(this, "WeeklyResultSchedulerRole", {
+      assumedBy: new iam.ServicePrincipal("scheduler.amazonaws.com"),
+    });
+    weeklyResultFn.grantInvoke(schedulerRole);
+    new scheduler.CfnSchedule(this, "WeeklyResultSchedule", {
+      flexibleTimeWindow: { mode: SCHEDULER_FLEXIBLE_WINDOW_OFF },
+      scheduleExpression: `cron(${WEEKLY_RESULT_CUTOFF.MINUTE} ${WEEKLY_RESULT_CUTOFF.HOUR} ? * ${WEEKLY_RESULT_CUTOFF.WEEKDAY} *)`,
+      scheduleExpressionTimezone: WEEKLY_RESULT_CUTOFF.TIME_ZONE,
+      target: {
+        arn: weeklyResultFn.functionArn,
+        roleArn: schedulerRole.roleArn,
+      },
+    });
 
     new cdk.CfnOutput(this, "ApiBaseUrl", {
       description: "HTTP API のベース URL",
