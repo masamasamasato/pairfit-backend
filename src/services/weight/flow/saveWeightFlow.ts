@@ -1,5 +1,8 @@
 import { ServiceError } from "../../../errors/errorDefinitions";
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { WeightRepository } from "../../../repositories/weightRepository";
+import { assertAccountWritable } from "../../account/accountAccess";
 import { isValidWeightStep } from "../../me/logic/meLogic";
 import { isValidCalendarDate } from "../logic/weightLogic";
 import { toSaveWeightFlowOutput, type SaveWeightFlowInput, type SaveWeightFlowOutput } from "../models";
@@ -7,11 +10,13 @@ import { toSaveWeightFlowOutput, type SaveWeightFlowInput, type SaveWeightFlowOu
 export async function runSaveWeightFlow(
   input: SaveWeightFlowInput,
   repository: WeightRepository,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<SaveWeightFlowOutput> {
   // 1. 認証済みのユーザーIDとリクエスト本文を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
+  await assertAccountWritable(input.userId, deletionRepository, input.now);
   if (!input.isValidBody || !isValidCalendarDate({ dateText: input.recordedDate })) {
     throw new ServiceError("INVALID_REQUEST");
   }

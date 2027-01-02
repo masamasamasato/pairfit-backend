@@ -34,7 +34,13 @@ export const LIST_EXPOSED_HEADERS = ["ETag"];
 // S3 の CORS 事前確認の結果をキャッシュする時間（秒）
 export const S3_CORS_MAX_AGE = 3000;
 // HTTP API の CORS で許可するリクエストヘッダー
-export const LIST_API_HEADERS = ["authorization", "content-type"];
+export const LIST_API_HEADERS = [
+  "authorization",
+  "content-type",
+  "apple-authorization-code",
+  "deletion-request-key",
+  "deletion-receipt",
+];
 
 // Lambda のタイムアウト（秒）
 export const LAMBDA_TIMEOUT_SEC = 10;

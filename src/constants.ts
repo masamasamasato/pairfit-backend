@@ -1,4 +1,6 @@
 // 日時と集計期間
+// 1秒の長さ（ミリ秒）
+export const MILLISECONDS_PER_SEC = 1000;
 // 1日の長さ（ミリ秒）
 export const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 // 日本標準時と協定世界時の差（ミリ秒、+9時間）
@@ -120,6 +122,38 @@ export const SAMPLE_TRAVEL_CHALLENGE = {
 export const HTTP_STATUS_CREATED = 201;
 // 削除に成功し本文を返さないときのHTTPステータス
 export const HTTP_STATUS_NO_CONTENT = 204;
+// 非同期処理を受け付けたときのHTTPステータス
+export const HTTP_STATUS_ACCEPTED = 202;
+// キャッシュ制御のHTTPヘッダー名
+export const CACHE_CONTROL_HEADER = "cache-control";
+// 状態をキャッシュしない指定
+export const CACHE_CONTROL_NO_STORE = "no-store";
+
+// アカウント削除
+// 削除の再試行キーと receipt の最小文字数（文字）
+export const DELETION_SECRET_MIN_LENGTH = 32;
+// 削除の再試行キーと receipt の最大文字数（文字）
+export const DELETION_SECRET_MAX_LENGTH = 128;
+// 削除の再試行キーと receipt に使える文字
+export const DELETION_SECRET_PATTERN = /^[A-Za-z0-9_-]+$/;
+// 削除ジョブIDの先頭文字列
+export const DELETION_ID_PREFIX = "del_";
+// 削除 receipt の先頭文字列
+export const DELETION_RECEIPT_PREFIX = "rcpt_";
+// 削除の秘密値を作るときの乱数バイト数（バイト）
+export const DELETION_SECRET_BYTES = 24;
+// 削除開始から最終消去まで待つ時間（秒）
+export const DELETION_START_WAIT_SEC = 1800;
+// 署名付きURLの期限後に PUT 完了を待つ時間（秒）
+export const DELETION_UPLOAD_WAIT_SEC = 900;
+// 完了後に receipt と削除済み判定を残す期間（日）
+export const DELETION_RECEIPT_RETENTION_DAYS = 7;
+// 削除ジョブの状態
+export const MAP_DELETION_STATUS_BY_NAME = {
+  PENDING: "pending",
+  COMPLETED: "completed",
+  FAILED: "failed",
+} as const;
 
 // プロフィール・体重・ペアの共通定義
 // 許可する性別の一覧

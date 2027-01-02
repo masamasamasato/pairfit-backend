@@ -7,7 +7,10 @@ import {
   SET_GENDERS,
 } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { MeRepository } from "../../../repositories/meRepository";
+import { assertAccountWritable } from "../../account/accountAccess";
 import type { ColorCode, Gender, UserRecord } from "../../../repositories/models";
 import { calculateBodyStage } from "../../home/logic/bodyStageLogic";
 import { latestWeight } from "../../home/logic/periodDiffLogic";
@@ -23,6 +26,7 @@ import { toUpdateMeFlowOutput, type UpdateMeFlowInput, type UpdateMeFlowOutput }
 export async function runUpdateMeFlow(
   input: UpdateMeFlowInput,
   repository: MeRepository,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<UpdateMeFlowOutput> {
   // 1. 認証済みのユーザーIDとリクエスト本文を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
@@ -32,6 +36,7 @@ export async function runUpdateMeFlow(
     throw new ServiceError("INVALID_REQUEST");
   }
   const userId = input.userId;
+  await assertAccountWritable(userId, deletionRepository, new Date().toISOString());
 
   const profilePatch: Partial<UserRecord> = {};
   if (input.hasName && input.name !== undefined) {

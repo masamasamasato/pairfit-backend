@@ -31,6 +31,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * アカウント削除
+         * @description データ管理の「アカウントを削除」に使う。削除は非同期で進める。
+         *     クライアントは削除を始める前に秘密の `Deletion-Request-Key` を作り、端末に保存する。キーは暗号学的に安全な乱数で作り、32文字以上128文字以下の `A-Z` `a-z` `0-9` `_` `-` だけにする。DELETE にはこのヘッダーを付ける。欠落、空、長さや文字種が制約に合わないキーは 400 `INVALID_REQUEST` を返す。キーの形式は認証より先に検証する。JWT がなくても、欠落や形式不正のキーは 400 を返す。JWT がないとき、形式の合う未登録キーだけを 401 にする。JWT がある初回は、未登録キーでも利用者に紐づけて受け付ける。初回は JWT で利用者に紐づけてジョブを作る。受け付けたキーは記録し、同じキーだけの再送を認可する。利用者ごとに削除ジョブは同時に1つだけにし、ジョブの作成は利用者単位で原子的に一意にする。同じジョブへの受付前処理、つまり Apple の code 交換、subject 照合、取り消しは、ジョブ単位で直列化する。処理中に同じジョブへの DELETE が届いたら、後続の要求は先行要求の完了を待ち、先行要求と同じ結果を返す。同じ使い捨て code を並列に交換しない。同じキーの再送は、新しいジョブを作らない。すでに 202 を返したジョブなら、同じ `deletion_id` と `deletion_receipt` を 202 で返す。同じ利用者へ JWT と別のキーで DELETE が来て、既存ジョブがあるときは、新しいジョブを作らない。202 を返したジョブでも、取り消し失敗で残した開始前の `failed` ジョブでも、JWT の利用者が一致すれば新しいキーを既存ジョブへ紐づける。202 済みなら、既存の `deletion_id` と `deletion_receipt` を 202 で返す。開始前の `failed` なら、紐づけたキーで取り消しから再開する。取り消しが成功したら 202 と receipt を返し、再び失敗したらまた 500 `APPLE_REVOKE_FAILED` を返して receipt は返さない。紐づけたキーは、以後の再取得と再開に使える。キー単独の DELETE は、既存ジョブの再取得と再開に限る。JWT がない未登録のキー、または JWT の利用者とキーの所有者が一致しない要求は 401 を返す。キーを記録するのは、202 を返したときと、取り消し失敗でジョブを残して 500 `APPLE_REVOKE_FAILED` を返したときだけにする。400 や 401 で拒否したキーは記録しない。202 を受け取れなくても、取り消しが済んでいれば同じキーで再送して receipt を取り戻せる。Cognito を消したあとは JWT が使えないので、再送には `Deletion-Request-Key` だけを使う。`deletion_receipt` も同じ強度で作り、推測できない値にする。
+         *     `deletion_receipt` を返すのは 202 のときだけ。202 以外の応答に receipt は含めない。受け付けたら削除ジョブを永続化し、202 で `deletion_id` と `deletion_receipt` を返す。クライアントは `GET /v1/account/deletion` で完了を確認する。JWT での照会は、その利用者の唯一のジョブを返す。Cognito を消したあとは JWT が使えないので、照会には `Deletion-Receipt` を使う。状態の応答に receipt は含めない。
+         *     本人のプロフィール、体重記録、散歩、歩行距離、保存した週ごとの結果、本人が作ったスポット、本人の旅チャレンジ進捗を削除する。保存した週ごとの結果には、確定時に保存した自分と相手の距離と勝敗を含む。退会した人が含まれる週ごとの結果は、パートナー側に保存されたものも削除する。パートナーが作ったスポットと、パートナーの体重・散歩・旅チャレンジ進捗は残す。ペア連携は解除する。
+         *     写真・動画はアップロードした本人のキーだけを消す。本人が作ったスポットを消すときも、パートナーが追加した写真は消さない。削除対象のスポットをすべて除いたあと、どの残るスポットにも参照がないパートナーの写真・動画を引き継ぐ。同じキーが削除対象の複数スポットにあっても、残る参照がなければ引き継ぐ。引き継ぎ先は、元のスポットと同じ位置にあるパートナー作成のスポットだけにする。同じ位置のパートナーのスポットがなければ、元の位置にパートナー作成のスポットを作り、その media だけを載せる。位置の違うパートナーのスポットへは移さない。引き継ぎは、パートナーの削除開始と完了に同期する。パートナーの削除が始まっているとき、またはすでに終わっているときは、パートナー名義のスポットを作らない。そのとき残る参照がないパートナーの写真・動画は、パートナーの削除ジョブが消す。この同期は原子的に行い、ペアの双方が同時に削除しても、削除の完了後に引き継ぎスポットを残さない。引き継ぎ要否の判定から削除対象スポットの消去までは、削除対象スポットと、同じ写真キーを参照する残す側スポットへのパートナーの `PATCH` と `DELETE` を止め、すでに受け付けた更新が終わってから参照を確定する。この判定と削除は、残す側の参照変更と原子的に同期する。パートナーは削除のあとでも `GET /v1/spots` の `media[].url` で、残した写真・動画を閲覧できる。残すパートナーのスポットから、消した写真の参照を外す。削除を始めたら、削除対象のキーを本人とパートナーのどちらの `POST /v1/spots` と `PATCH /v1/spots/{spot_id}` でも、どのスポットにも新しく登録できない。削除中に対象キーを含む登録や更新は、本人でもパートナーでも、新規スポットでも既存スポットでも 409 `ACCOUNT_DELETION_IN_PROGRESS` を返す。削除中に 409 と 400 `PHOTO_KEY_DELETED` の両方に当たるときは、409 を先に返す。削除が終わったあと、`photo_s3_keys` に対象キーが含まれるときは 400 `PHOTO_KEY_DELETED` を返す。この禁止は削除開始時から行い、すでに受け付けた参照追加が終わるか拒否されるまで S3 の最終消去を始めない。参照を外したあと、S3 の最終消去前に別スポットへ対象キーを足せないように、受付済みの参照追加とも同期する。削除したキーも、削除のあと再登録できない。`POST /v1/media/presigned-upload` で発行した S3 キーは、スポット登録の前から本人に紐づけて記録し、未紐付けのアップロードも消す。写真は CloudFront の署名付き URL で配信するため、S3 の最終消去が終わってから対象キーの CloudFront キャッシュ無効化を始め、その完了まで `completed` にしない。
+         *     削除を始めたら、本人が発行した未使用の招待コードを無効化する。招待コードの検証と連携の確定は、この無効化と同期する。無効化より前に受け付けた `POST /v1/pair/join` は、完了するか拒否されるまで待ち、そのあとでペアを解除する。無効化のあと、そのコードでの `POST /v1/pair/join` は 400 `INVALID_INVITE_CODE` を返す。解除のあとで連携を確定しない。削除の再試行以外の本人データの書き込みも拒否する。対象はプロフィール更新、記録リセット、ペア操作、体重、散歩、歩行距離、スポット、署名付き URL の発行、旅チャレンジ選択。拒否は 409 `ACCOUNT_DELETION_IN_PROGRESS`。削除対象の本人スポットと、同じ写真キーを参照する残す側スポットへのパートナーの更新と削除も、写真の引き継ぎとスポット削除が終わるまで同じ 409 で拒否する。受付済みの書き込みが終わってから最終消去する。
+         *     写真は iPhone から S3 へ直接送るので、送信中の PUT の完了や中断をサーバーは確認できない。削除開始時に、その写真キーへのアップロードを拒否する。対象は署名付き URL の発行と、スポットへの登録。削除開始時に、S3 のバケットポリシーで削除対象キーへの PUT を拒否する。発行済みの署名付き PUT URL からの PUT も、このバケットポリシーで拒否する。写真キーはアップロードした利用者の Cognito `sub` を含む接頭辞にし、拒否はその接頭辞への PUT を1つの条件で行う。キーを1件ずつ列挙しない。バケットポリシーの更新は直列化し、同時の削除ジョブが互いの拒否設定を上書きしない。拒否設定は、最後に発行した URL の期限から 900 秒後か、削除開始から 1800 秒後の遅いほうを過ぎ、記録したキーの S3 存在確認と CloudFront の無効化が終わったあとに外す。削除対象のキーは永続的に記録し、ジョブの `status` が `pending`、`failed`、`completed` のどれでも残す。削除開始から 1800 秒経ったら S3 を消し、そのあと CloudFront のキャッシュ無効化を待つ。1800 秒は、署名付き URL の期限 900 秒より長い。1800 秒より前は `completed` にしない。S3 の最終消去のあと、CloudFront の無効化や Cognito の削除を待つ `pending` のあいだも、`completed` のあとも、記録したキーへの作成イベント `ObjectCreated` で写真を検知したら消し直し、そのキーの CloudFront キャッシュも無効化し直す。この再消去と再無効化は、ジョブの状態に関係なく行い、完了判定と同期する。`ObjectCreated` の処理が失敗したら再試行する。再試行しても失敗したイベントは DLQ へ送る。記録したキーは定期的に見直し、S3 に残っていれば消し直し、そのキーの CloudFront キャッシュも無効化し直す。再消去の前に、CloudFront の無効化が未完了であることを永続化する。S3 の再消去が成功し、無効化だけが失敗したときも、S3 にオブジェクトがあるかに関係なく、無効化が終わるまで再試行する。定期見直しでも、無効化が未完了のキーは S3 の有無に関係なく無効化し直す。署名付き URL の期限前に S3 が受け付けた PUT は、期限のあとにも完了し得る。サーバーは送信中の PUT の終了を直接は確認できない。記録したキーごとに、最後に発行した署名付き URL の期限から 900 秒経つまで、最終の S3 存在確認を始めない。900 秒は、期限前に受け付けた PUT が完了するための待ちである。この待ちと、削除開始から 1800 秒の待ちの、遅い方を過ぎるまで `completed` にしない。`completed` にする前に、記録したキーが S3 に残っていないかを確認する。`ObjectCreated` の配送が遅れても、S3 にオブジェクトがあればこの確認で見つけて消し、そのキーの CloudFront キャッシュも無効化し直す。残っていないことを確認できるまで `completed` にしない。到着済みの `ObjectCreated` だけを待って `completed` にしない。存在確認のあとでも、最後に発行した URL の期限から 900 秒後か、削除開始から 1800 秒後の遅いほうまでは `completed` にしない。
+         *     Cognito のユーザー削除とセッション無効化は最後に行う。ジョブの完了は、S3 の最終消去、記録したキーの S3 存在確認でオブジェクトが残っていないこと、そのあとの CloudFront キャッシュ無効化、レコード、必要な Apple の取り消し、Cognito の削除がすべて終わったときだけ `completed` とする。`completed` の直前に届いた `ObjectCreated` の再消去と再無効化も、完了の条件に含める。存在確認のあとにオブジェクトが残っていれば、消し直しと再無効化が終わるまで `completed` にしない。
+         *     Sign in with Apple を使う場合は、任意ヘッダー `Apple-Authorization-Code` で authorization code を渡す。DELETE の本文は使わない。サーバーはまず `https://appleid.apple.com/auth/token` でコードをトークンに交換し、得た refresh token または access token で `https://appleid.apple.com/auth/revoke` を呼ぶ。authorization code とトークンはログに出さない。Apple の code 交換、subject の照合、取り消しは、202 を返す前に行う。202 を返したあとに取り消しを始めない。
+         *     交換結果の検証済み Apple subject を、削除対象の Cognito 利用者に紐づく Apple ID と照合する。一致しないときは 400 `APPLE_SUBJECT_MISMATCH` を返し、削除を始めない。このとき交換したトークンは破棄し、再試行用には保持しない。
+         *     再試行では、保持済みトークンまたは取り消し完了を先に確認する。どちらかがあれば code は不要。どちらもなく、Sign in with Apple を使っていてヘッダーもないときだけ 400 `APPLE_AUTHORIZATION_CODE_REQUIRED` を返す。Sign in with Apple を使っていなければ、ヘッダーがなくても削除を続ける。
+         *     `/auth/token` が失敗したときは 400 `APPLE_AUTHORIZATION_CODE_INVALID` を返し、データは消さない。code は交換後に再利用できない。subject 照合に成功したトークンだけを、取り消しが終わるまで安全に保持する。`/auth/revoke` が失敗したときは 500 `APPLE_REVOKE_FAILED` を返し、receipt は返さない。Cognito は消さない。このとき削除ジョブと交換済みトークンは保持し、ジョブの `status` は `failed`、`deletion_started` は false にする。この `failed` は削除開始前なので、招待コードの無効化、本人データの書き込み拒否、発行済み PUT の拒否、データの消去は行わない。クライアントは同じ `Deletion-Request-Key` で DELETE を再送し、保持済みトークンで取り消しからやり直す。再送では code は不要。取り消しが成功したら 202 を返し、`status` を `pending` にして削除を始める。再送で取り消しが再び失敗したら、また 500 `APPLE_REVOKE_FAILED` を返し、receipt は返さない。招待コードの無効化と書き込み拒否は、この削除開始から行う。
+         *     202 のあと、S3 の最終消去、CloudFront のキャッシュ無効化、レコード削除、Cognito の削除が途中で止まったときは、ジョブの `status` を `failed` にし、`deletion_started` は true のままにする。署名付き URL の期限待ち、または削除開始から 1800 秒の待ちのあいだに処理が止まったときも、ジョブの `status` を `failed` にし、`deletion_started` は true のままにする。削除開始から 1800 秒の待ちのあとの S3 存在確認が失敗したときも、アップロード拒否設定の追加または解除が失敗したときも、ジョブの `status` を `failed` にし、`deletion_started` は true のままにする。拒否設定の追加に失敗したときは、バケットポリシーがまだ無くても、署名付き URL の発行とスポットへの登録の拒否は維持し、同じキーで追加に成功するまで後続の消去へ進まない。拒否設定の解除に失敗したときは、拒否設定を残したまま `failed` にする。この `failed` は削除開始後の中断なので、招待コードの無効化、本人データの書き込み拒否、発行済み PUT の拒否は維持する。クライアントは同じ `Deletion-Request-Key` で DELETE を再送し、止まった処理から再開する。待ちのあいだに止まったときも、同じキーでその待ちから再開する。S3 存在確認が失敗したとき、またはアップロード拒否設定の追加や解除が失敗したときも、同じキーでその処理から再開する。再開したら `status` を `pending` に戻す。新しいジョブは作らない。
+         */
+        delete: operations["deleteAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * アカウント削除の状態取得
+         * @description DELETE /v1/account が返した削除ジョブの状態を返す。
+         *     Cognito の削除前は JWT で照会できる。JWT での照会は、その利用者の唯一の削除ジョブを返す。ジョブがなければ 404 を返す。Cognito の削除後は JWT が使えないので、202 で返した `deletion_receipt` をヘッダー `Deletion-Receipt` で渡す。`Deletion-Receipt` があるときは receipt だけで判定し、JWT では補わない。形式が 32文字以上128文字以下の `A-Z` `a-z` `0-9` `_` `-` に合わない receipt と、どのジョブにも一致しない receipt は、JWT も receipt もないときと同じ 401 を返す。形式不正と存在しない receipt は、同じ 401 と同じ本文にし、区別できないようにする。receipt 照会では 404 を返さない。receipt とトークンはログに出さない。JWT も receipt もないときは 401 を返す。応答は `Cache-Control: no-store` とし、本文に receipt を含めない。
+         *     `status` が `completed` のとき、または 7 日を過ぎた receipt による 401 `ACCOUNT_DELETED` のとき、クライアントは削除完了として扱う。`completed` は、署名付き URL の期限前に受け付けた PUT が完了し得る待ちを過ぎ、記録したキーが S3 に残っていないことを確認したあとに返す。JWT による 401 `ACCOUNT_DELETED` は、削除ジョブが `completed` になったあとだけ返す。Cognito の削除は `completed` の直前まで行わない。未完了のあいだ、JWT での照会はジョブの状態を返し、`ACCOUNT_DELETED` は返さない。receipt を持たない別端末は、JWT で照会を続ける。クライアントは JWT の `ACCOUNT_DELETED` を受けたら端末データを消す。`Deletion-Receipt` を持つ端末も、JWT で `ACCOUNT_DELETED` を受けたら端末データを消す。JWT が使えないときは、receipt 照会で `completed`、または完了後の期限切れによる 401 `ACCOUNT_DELETED` を確認するまで、照会と必要な再試行を続ける。形式不正と存在しない receipt の 401 `UNAUTHORIZED` は削除完了として扱わない。`failed` は再試行が必要。`deletion_started` が false の `failed` は削除開始前で、書き込み拒否を始めない。`deletion_started` が true の `failed` は 202 のあと中断したもので、書き込み拒否と招待コードの無効化を維持し、同じ `Deletion-Request-Key` で再開する。署名付き URL の期限待ち、または削除開始から 1800 秒の待ちのあいだに処理が止まったときも、`deletion_started` が true の `failed` を返し、同じキーで再開する。削除開始から 1800 秒の待ちのあとの S3 存在確認が失敗したときも、アップロード拒否設定の追加または解除が失敗したときも、`deletion_started` が true の `failed` を返し、同じキーで再開する。Apple の取り消しに失敗して 500 を返したジョブは、`status` が `failed` で `deletion_started` が false を返す。この照会は Cognito 削除前なので JWT で行う。
+         *     `completed` のあと、`Deletion-Receipt` での照会は 7 日まで受け付ける。7 日を過ぎた receipt は 401 `ACCOUNT_DELETED` を返す。形式不正と存在しない receipt は、これまでどおり 401 `UNAUTHORIZED` を返し、期限切れとは区別する。一度受け付けた receipt の照合情報は破棄しない。保持上限は設けない。破棄して未登録の receipt と同じ 401 `UNAUTHORIZED` にしない。`Deletion-Receipt` を持つ端末は、`completed` か、期限切れによる 401 `ACCOUNT_DELETED` か、JWT の 401 `ACCOUNT_DELETED` を確認するまで照会を続ける。JWT の `ACCOUNT_DELETED` を受けたら、receipt 照会を終える。
+         */
+        get: operations["getAccountDeletion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/data": {
         parameters: {
             query?: never;
@@ -44,8 +99,9 @@ export interface paths {
         /**
          * 記録リセット
          * @description S-07 データ管理の「旅チャレンジの記録」リセット（確認付き）に使う。
-         *     自分の体重記録（WeightLogs）・散歩記録（WalkSessions）を削除し、旅チャレンジ（TravelChallenges）の進捗を 0 に戻す。
+         *     自分の体重記録（WeightLogs）・散歩記録（WalkSessions）・歩行距離を削除し、旅チャレンジ（TravelChallenges）の進捗を 0 に戻す。
          *     プロフィール（ユーザー名・性別・身長・イメージカラー・居住エリア）とペア連携は残す。
+         *     先週の勝敗が確定したあとにリセットしても、確定時に保存した先週の距離と勝敗は変えない。
          */
         delete: operations["resetMyData"];
         options?: never;
@@ -70,7 +126,7 @@ export interface paths {
         post?: never;
         /**
          * ペア解除
-         * @description S-06 プロフィール展開のパートナー連携から、ふたりの紐付けを解除する。
+         * @description S-06 プロフィール展開のパートナー連携から、ふたりの紐付けを解除する。アカウント削除で解除するときは、無効化より前に受け付けた招待参加が完了するか拒否されてから解除する。
          */
         delete: operations["deletePair"];
         options?: never;
@@ -109,7 +165,7 @@ export interface paths {
         put?: never;
         /**
          * 招待コードによるペア連携
-         * @description S-00b 初回利用の「招待コードで連携」と、S-06 プロフィール展開のパートナー連携で使う。参加するには、名前・性別・身長の登録が必要。
+         * @description S-00b 初回利用の「招待コードで連携」と、S-06 プロフィール展開のパートナー連携で使う。参加するには、名前・性別・身長の登録が必要。発行者がアカウント削除を始めた招待コードは無効で、400 INVALID_INVITE_CODE を返す。招待の検証と連携の確定は、削除開始時の無効化と同期する。無効化より前に受け付けた参加は、完了するか拒否されてからペアが解除される。解除のあとで連携を確定しない。
          */
         post: operations["joinPair"];
         delete?: never;
@@ -129,9 +185,36 @@ export interface paths {
          * ホーム集計取得
          * @description S-01 ホーム画面用。自分とパートナーの体型ステージ、期間ごとの体重差分・距離差分、リード差、2本折れ線グラフ用の時系列データ、表示中の旅チャレンジ概要を返す。
          *     生体重・BMI は返さない。グラフの値も期間開始時点からの差分で返す。
+         *     距離は、散歩記録と歩行距離のうち、同じ日は大きい方だけを使う。歩行距離はヘルスケアの自動取り込みだけである。ヘルスケアを許可しない人は、散歩記録の距離だけで対決する。
+         *     last_week は、確定時に保存した先週の距離と勝敗だけを返す。確定のあとに記録をリセットしても、散歩を削除しても、この保存した結果は変わらない。週は日本時間（Asia/Tokyo）の月曜から日曜とし、対象週の判定はこのタイムゾーンで行う。先週の勝敗は、次のどちらか早いほうで確定して保存する。ペアのふたりとも、日本時間のその月曜の日付の距離を 1 回でも送った時点。どちらかが送らなかった場合は、月曜 12:00（日本時間、定数 `WEEKLY_RESULT_CUTOFF`）に確定する。バッチは使わない。12:00 を過ぎてから最初にホーム集計を取得したときに、まだ保存していなければ確定して保存する。月曜の日付の距離は、その日付の歩行距離の登録、またはその日付の散歩の登録とする。確定の前に last_week を要求したときは `weekly_result` を null にし、距離は確定前の値を返す。このとき `lead.distance.leader` も null にする。クライアントは null を未確定として扱い、勝敗を表示しない。iOS は `weekly_result` が null のあいだ、勝ち負けのポップアップを出さない。`none` は確定のあとの勝敗なしであり、未確定とは区別する。勝敗なしのときと、同距離の `tie` のときも、`lead.distance.leader` を null にする。ある週の勝敗が確定したあとは、その週の月曜から日曜までの日付について、歩行距離の登録と上書き、散歩の登録を受け付けない。オフラインで記録し、確定のあとで送る散歩も受け付けない。月曜 12:00 を過ぎたあとは、ホーム集計をまだ取得していなくても受け付けない。このときは 409 `WEEKLY_RESULT_CLOSED` を返す。iOS はこの応答を受けたら再送しない。受信時刻は保存しない。確定のあと届いた前週分の歩数・距離は入れない。先週の距離は、確定までに受け付けた値だけで計算する。週の途中でペアになった場合、週の途中で解除した場合、相手がアカウント削除した場合は、その週の勝敗なし。勝敗なしは `weekly_result` を `none` にする。`tie` は同距離のときだけ使う。`week`、`month`、`start` では `weekly_result` を null にする。先週の距離は、同じ日の散歩距離と歩行距離の大きい方を日ごとに合計する。週の勝ち負け表示は、この期間の自分とパートナーの距離を使う。
          */
         get: operations["getHomeSummary"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/walking-distances/{recorded_date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 歩行距離保存
+         * @description その日の歩行距離を保存する。同じ日付があれば上書きする。
+         *     `source` は `healthkit` だけを受け付ける。ヘルスケアから取り込んだ距離である。ホーム集計は、同じ日の散歩距離とこの歩行距離の大きい方だけを使う。ヘルスケアを許可しない人は、この API を呼ばず、散歩記録の距離だけで対決する。
+         *     `recorded_date` は日本時間の暦日である。日本時間の今日より後の日付と、定数 `WALKING_DISTANCE_MAX_PAST_DAYS`（7）日より古い日付は 400 を返す。
+         *     確定の条件は、ホーム集計の last_week に書いたものだけを使う。
+         *     ある週の勝敗が確定したあとは、その週の月曜から日曜までの日付について、歩行距離の新規登録も上書きも受け付けない。同じ日付の散歩の登録も受け付けない。オフラインで記録し、確定のあとで送る散歩も受け付けない。確定のあと、ホーム集計をまだ取得していなくても受け付けない。このときは 409 `WEEKLY_RESULT_CLOSED` を返す。iOS はこの応答を受けたら、その日付の歩行距離も、その散歩も再送しない。受信時刻は保存しない。先週の距離は、確定までに受け付けた値だけで決まる。
+         *     ヘルスケアの距離は、iPhone と Apple Watch の重複を除いた合計を使う。
+         */
+        put: operations["saveWalkingDistance"];
         post?: never;
         delete?: never;
         options?: never;
@@ -201,6 +284,7 @@ export interface paths {
          * @description S-02f 散歩の記録サマリーの保存に使う。距離・時間・開始/終了日時・ルート GeoJSON を保存する。
          *     距離は CoreLocation で実測した値だけを受け付け、保存後に旅チャレンジの累計距離へ加算する。
          *     散歩中に登録したスポットは spot_ids で紐づける。
+         *     `started_at` の日本時間の日付が属する週の勝敗が確定したあとは、その散歩を登録しない。オフラインで記録し、確定のあとで送る散歩も登録しない。確定の条件は、ホーム集計の last_week に書いたものだけを使う。確定のあと、ホーム集計をまだ取得していなくても登録しない。このときは 409 `WEEKLY_RESULT_CLOSED` を返す。iOS はこの応答を受けたら、その散歩を再送しない。
          */
         post: operations["createWalk"];
         delete?: never;
@@ -225,7 +309,7 @@ export interface paths {
         post?: never;
         /**
          * 散歩記録削除
-         * @description 指定した散歩記録を削除し、旅チャレンジの累計距離からその散歩の距離を差し引く。
+         * @description 指定した散歩記録を削除し、旅チャレンジの累計距離からその散歩の距離を差し引く。先週の勝敗が確定したあとに削除しても、確定時に保存した先週の距離と勝敗は変えない。
          */
         delete: operations["deleteWalk"];
         options?: never;
@@ -249,6 +333,7 @@ export interface paths {
         /**
          * スポット登録
          * @description S-02a 散歩画面のピン留めで使う。名称・緯度経度・メモと、S3 へアップロード済みの s3_key 配列を保存する。
+         *     アカウント削除を始めたキーと、削除で消したキーは登録できない。削除中に対象キーを含む登録は、本人でもパートナーでも 409 `ACCOUNT_DELETION_IN_PROGRESS` を返す。削除中に 409 と 400 の両方に当たるときは、409 を先に返す。削除が終わったあと、`photo_s3_keys` に対象キーが含まれるときは 400 `PHOTO_KEY_DELETED` を返す。
          */
         post: operations["createSpot"];
         delete?: never;
@@ -277,7 +362,7 @@ export interface paths {
         /**
          * スポット更新
          * @description S-02c スポット詳細シートの保存に使う。送った項目だけを更新する。
-         *     photo_s3_keys を送った場合は、写真・動画の一覧をその配列で置き換える（追加・削除の両方に使う）。
+         *     photo_s3_keys を送った場合は、写真・動画の一覧をその配列で置き換える（追加・削除の両方に使う）。アカウント削除を始めたキーと、削除で消したキーは、パートナーの更新でもどのスポットにも登録できない。削除中に対象キーを含む更新は、凍結対象でないスポットへのパートナーの更新でも 409 `ACCOUNT_DELETION_IN_PROGRESS` を返す。削除中に 409 と 400 の両方に当たるときは、409 を先に返す。削除が終わったあと、含まれるときは 400 `PHOTO_KEY_DELETED` を返す。
          */
         patch: operations["updateSpot"];
         trace?: never;
@@ -295,6 +380,7 @@ export interface paths {
          * メディアアップロード用URL発行
          * @description スポットの写真・動画を追加するときに使う。
          *     iPhone は返ってきた upload_url へ method: PUT と headers を付けてファイルを直接アップロードし、s3_key を POST /v1/spots または PATCH /v1/spots/{spot_id} に渡す。
+         *     発行した s3_key は、スポットへ登録する前から本人に紐づけて記録する。スポット登録が失敗または中断しても、アカウント削除でこのキーを消せるようにする。`expires_in_sec` は常に 900 を返す。アカウント削除の開始後は、その利用者へ新しい URL を発行せず、409 `ACCOUNT_DELETION_IN_PROGRESS` を返す。発行する `s3_key` は、アップロードする利用者の Cognito `sub` を含む接頭辞にする。削除開始後は、発行済みの URL からの PUT も、その接頭辞への PUT をバケットポリシーで拒否する。
          */
         post: operations["createPresignedUpload"];
         delete?: never;
@@ -350,6 +436,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountDeletionJob: {
+            /** @description 削除ジョブ ID */
+            deletion_id: string;
+            /** @description Cognito 削除後も状態を照会するための receipt。暗号学的に安全な乱数で作り、推測できない値にする。ログに出さない。 */
+            deletion_receipt: string;
+            /**
+             * @description pending は削除処理中、completed は削除完了、failed は再試行が必要。開始前か開始後かは deletion_started で見分ける
+             * @enum {string}
+             */
+            status: "pending" | "completed" | "failed";
+            /** @description 削除を始めたあとなら true。開始前の failed は false。開始後の failed は true */
+            deletion_started: boolean;
+        };
+        AccountDeletionStatus: {
+            /** @description 削除ジョブ ID */
+            deletion_id: string;
+            /**
+             * @description pending は削除処理中、completed は削除完了、failed は再試行が必要。開始前か開始後かは deletion_started で見分ける
+             * @enum {string}
+             */
+            status: "pending" | "completed" | "failed";
+            /** @description 削除を始めたあとなら true。開始前の failed は false。開始後の failed は true */
+            deletion_started: boolean;
+        };
         Error: {
             /** @description エラー種別 */
             code: string;
@@ -471,7 +581,7 @@ export interface components {
             body_stage: components["schemas"]["BodyStage"];
             /** @description 期間開始時点からの体重変化（kg）。減少はマイナス。期間内に記録がなければ null。 */
             weight_change_kg: number | null;
-            /** @description 期間内の実測散歩距離の合計（km） */
+            /** @description 期間内の距離の合計（km）。同じ日の散歩距離と歩行距離の大きい方を日ごとに合計する。 */
             distance_km: number;
         };
         /**
@@ -479,10 +589,15 @@ export interface components {
          * @enum {string}
          */
         Leader: "me" | "partner" | "tie";
+        /**
+         * @description 先週の勝敗。me と partner は勝者、tie は同距離、none は勝敗なし。week、month、start では null。last_week で確定の前も null とし、未確定を表す。
+         * @enum {string|null}
+         */
+        WeeklyResult: "me" | "partner" | "tie" | "none" | null;
         /** @description S-01 ホーム画面の集計。生体重・BMI は含めない。 */
         HomeSummary: {
             /** @enum {string} */
-            period: "week" | "month" | "start";
+            period: "week" | "month" | "start" | "last_week";
             /** Format: date */
             period_start_date?: string;
             /** Format: date */
@@ -498,10 +613,16 @@ export interface components {
                 };
                 /** @description 距離のリード差（より歩いた方がリード） */
                 distance?: {
-                    leader?: components["schemas"]["Leader"];
+                    /**
+                     * @description 距離のリード。last_week で weekly_result が none、null、tie のときは null。
+                     * @enum {string|null}
+                     */
+                    leader?: "me" | "partner" | "tie" | null;
                     diff_km?: number;
                 };
             };
+            /** @description last_week の勝敗。勝敗なしは none。tie は同距離。week、month、start では null。last_week で確定の前も null。 */
+            weekly_result: components["schemas"]["WeeklyResult"];
             /** @description 体重変化の2本折れ線グラフ用データ（期間開始時点からの差分） */
             weight_series: {
                 /** Format: date */
@@ -535,6 +656,24 @@ export interface components {
             weight_kg: number;
             /** Format: date-time */
             updated_at?: string;
+        };
+        WalkingDistanceInput: {
+            /** @description その日の歩行距離（km）。0.1km 単位。 */
+            distance_km: number;
+            /**
+             * @description healthkit はヘルスケアの自動取り込み。
+             * @enum {string}
+             */
+            source: "healthkit";
+        };
+        WalkingDistance: {
+            /** Format: date */
+            recorded_date: string;
+            distance_km: number;
+            /** @enum {string} */
+            source: "healthkit";
+            /** Format: date-time */
+            updated_at: string;
         };
         WeightInput: {
             /** Format: date */
@@ -606,7 +745,7 @@ export interface components {
             spots?: components["schemas"]["Spot"][];
         };
         Media: {
-            /** @description S3 オブジェクトキー（Spots テーブルの photo_s3_keys） */
+            /** @description S3 オブジェクトキー（Spots テーブルの photo_s3_keys）。アップロードする利用者の Cognito sub を含む。 */
             s3_key: string;
             /** @enum {string} */
             media_type: "photo" | "video";
@@ -661,9 +800,13 @@ export interface components {
             headers?: {
                 [key: string]: string;
             };
+            /** @description アップロードする利用者の Cognito sub を含む写真キー */
             s3_key: string;
-            /** @description URL の有効期間（秒） */
-            expires_in_sec: number;
+            /**
+             * @description URL の有効期間（秒）。常に 900 を返す。
+             * @enum {integer}
+             */
+            expires_in_sec: 900;
         };
         NextCheckpoint: {
             name?: string;
@@ -729,18 +872,12 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description JWT がない、または無効 */
+        /** @description JWT がない、署名を検証できない、または通常の期限切れのときは UNAUTHORIZED。通常の JWT 検証に成功した未削除の利用者は認証を通す。署名を検証できた削除済みアカウントの JWT は、completed のあとだけ、期限切れでも ACCOUNT_DELETED を返す。未完了のあいだは ACCOUNT_DELETED を返さない。削除済みの利用者は Cognito の sub で見分け、その保持期間を過ぎたあとは UNAUTHORIZED を返す。Apple ID では見分けない。Deletion-Request-Key だけの DELETE 再送は、その操作の認証規則に従う。 */
         Unauthorized: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                /**
-                 * @example {
-                 *       "code": "UNAUTHORIZED",
-                 *       "message": "認証情報がありません。再度ログインしてください。"
-                 *     }
-                 */
                 "application/json": components["schemas"]["Error"];
             };
         };
@@ -774,6 +911,69 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description プロフィールが未登録 */
+        ProfileNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "PROFILE_NOT_FOUND",
+                 *       "message": "プロフィールがまだ登録されていません。"
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description アカウント削除の処理中か、先週の勝敗が確定したあとで前週の歩行距離を受け付けない */
+        WalkingDistanceConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description アカウント削除の処理中か、先週の勝敗が確定したあとで前週の散歩を受け付けない */
+        WalkWriteConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description アカウント削除の処理中なので、本人データの書き込みを受け付けない */
+        AccountDeletionInProgress: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "ACCOUNT_DELETION_IN_PROGRESS",
+                 *       "message": "アカウントを削除しています。しばらくしてから再度お試しください。"
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description サーバー内部エラー */
+        InternalServerError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "INTERNAL_SERVER_ERROR",
+                 *       "message": "サーバーでエラーが発生しました。時間をおいて再度お試しください。"
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
     parameters: {
         /**
@@ -781,6 +981,11 @@ export interface components {
          * @example week
          */
         Period: "week" | "month" | "start";
+        /**
+         * @description ホーム集計の期間。week 先週比 / month 先月比 / start スタート比 / last_week 先週の確定距離。省略時は week。last_week の確定の条件は、ホーム集計の last_week に書いたものだけを使う。
+         * @example week
+         */
+        HomePeriod: "week" | "month" | "start" | "last_week";
         /**
          * @description 散歩 ID
          * @example walk_01J8ZM1A2B
@@ -823,8 +1028,8 @@ export interface operations {
                      *       "color_code": "#3A668C",
                      *       "area": "東京都",
                      *       "target_weight_kg": 58,
-                     *       "current_weight_kg": 62,
-                     *       "bmi": 22.8,
+                     *       "current_weight_kg": 77.3,
+                     *       "bmi": 28.4,
                      *       "body_stage": 7,
                      *       "pair_status": "paired",
                      *       "pair_id": "pair_01J8ZK5T2A"
@@ -849,6 +1054,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            500: components["responses"]["InternalServerError"];
         };
     };
     updateMe: {
@@ -867,7 +1073,7 @@ export interface operations {
                  *       "height_cm": 165,
                  *       "color_code": "#3A668C",
                  *       "area": "東京都",
-                 *       "current_weight_kg": 62,
+                 *       "current_weight_kg": 77.3,
                  *       "target_weight_kg": 58
                  *     }
                  */
@@ -891,8 +1097,8 @@ export interface operations {
                      *       "color_code": "#3A668C",
                      *       "area": "東京都",
                      *       "target_weight_kg": 58,
-                     *       "current_weight_kg": 62,
-                     *       "bmi": 22.8,
+                     *       "current_weight_kg": 77.3,
+                     *       "bmi": 28.4,
                      *       "body_stage": 7,
                      *       "pair_status": "none",
                      *       "pair_id": null
@@ -903,6 +1109,120 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Sign in with Apple の authorization code。保持済みトークンまたは取り消し完了がある再試行では省略できる。値はログに出さない。 */
+                "Apple-Authorization-Code"?: string | null;
+                /** @description クライアントが削除前に作る秘密の再試行キー。暗号学的に安全な乱数で作り、32文字以上128文字以下にする。同じキーの再送は同じ削除ジョブを返す。同じ利用者の別キーは、既存ジョブへ紐づけて同じジョブを返す。値はログに出さない。 */
+                "Deletion-Request-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 削除ジョブを受け付けた。deletion_receipt を返すのはこの 202 だけ。同じ利用者の既存ジョブがあるときは、そのジョブを返す。完了は GET /v1/account/deletion で確認する。 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "deletion_id": "del_01J8ZK9A1B",
+                     *       "deletion_receipt": "rcpt_7f3c9a1e5b8d2f4a6c0e9b1d3f5a7c9",
+                     *       "status": "pending",
+                     *       "deletion_started": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AccountDeletionJob"];
+                };
+            };
+            /** @description Apple の authorization code がない、交換できない、または Apple の利用者が一致しない。この場合はデータを消さない。 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description 削除の受付前に Apple の取り消しが失敗した、またはサーバー内部で失敗した。クライアントは完了としない。取り消し失敗のときは削除ジョブと交換済みトークンを保持し、status を failed にする。receipt は返さない。削除は始めず、同じ Deletion-Request-Key で取り消しからやり直す。再び失敗したらまた 500 を返す。 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description DELETE /v1/account が 202 で返した照会用の receipt。暗号学的に安全な乱数で作り、32文字以上128文字以下にする。Cognito 削除後の確認に使う。このヘッダーがあるときは receipt だけで判定する。形式不正と存在しない receipt は、JWT も receipt もないときと同じ 401 を返す。値はログに出さない。 */
+                "Deletion-Receipt"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 削除ジョブの状態。receipt は返さない。 */
+            200: {
+                headers: {
+                    /**
+                     * @description 状態と receipt をキャッシュしない。
+                     * @example no-store
+                     */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "deletion_id": "del_01J8ZK9A1B",
+                     *       "status": "completed",
+                     *       "deletion_started": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AccountDeletionStatus"];
+                };
+            };
+            /** @description JWT がない、署名を検証できない、通常の期限切れ、または receipt が使えないときは UNAUTHORIZED。通常の JWT 検証に成功した未削除の利用者は、この応答にしない。completed から 7 日を過ぎた receipt と、completed のあとで署名を検証できた削除済みアカウントの JWT は ACCOUNT_DELETED。期限切れの JWT も含む。未完了のあいだの JWT には ACCOUNT_DELETED を返さない。Deletion-Receipt がある照会は、この操作の receipt 規則に従う。 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description JWT で照会したとき、削除ジョブが見つからない。Deletion-Receipt での照会では使わない */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "ACCOUNT_DELETION_NOT_FOUND",
+                     *       "message": "削除の状態が見つかりません。"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
         };
     };
     resetMyData: {
@@ -933,6 +1253,8 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     getPair: {
@@ -957,7 +1279,7 @@ export interface operations {
                      *       "created_at": "2026-11-01T20:15:00+09:00",
                      *       "partner": {
                      *         "user_id": "usr_01J8ZK4P7B",
-                     *         "name": "パートナー",
+                     *         "name": "なな",
                      *         "gender": "female",
                      *         "color_code": "#C25934",
                      *         "area": "神奈川県",
@@ -969,6 +1291,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     deletePair: {
@@ -1012,6 +1335,8 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     createPairInvite: {
@@ -1055,21 +1380,16 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            /** @description 重複しない招待コードを発行できなかった */
+            /** @description 重複しない招待コードを発行できなかった、またはアカウント削除の処理中 */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "code": "CONFLICT",
-                     *       "message": "すでに登録されているデータと競合しています。"
-                     *     }
-                     */
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            500: components["responses"]["InternalServerError"];
         };
     };
     joinPair: {
@@ -1109,7 +1429,7 @@ export interface operations {
                      *       "created_at": "2026-12-28T17:05:00+09:00",
                      *       "partner": {
                      *         "user_id": "usr_01J8ZK4P7B",
-                     *         "name": "パートナー",
+                     *         "name": "なな",
                      *         "gender": "female",
                      *         "color_code": "#C25934",
                      *         "area": "神奈川県",
@@ -1120,18 +1440,12 @@ export interface operations {
                     "application/json": components["schemas"]["Pair"];
                 };
             };
-            /** @description 招待コードが無効・期限切れ、または自分のコード */
+            /** @description 招待コードが無効・期限切れ、自分のコード、またはすでにペア連携済み */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "code": "INVALID_INVITE_CODE",
-                     *       "message": "招待コードが正しくないか、有効期限が切れています。"
-                     *     }
-                     */
                     "application/json": components["schemas"]["Error"];
                 };
             };
@@ -1145,16 +1459,18 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     getHomeSummary: {
         parameters: {
             query?: {
                 /**
-                 * @description 比較期間。week 先週比 / month 先月比 / start スタート比。省略時は week。
+                 * @description ホーム集計の期間。week 先週比 / month 先月比 / start スタート比 / last_week 先週の確定距離。省略時は week。last_week の確定の条件は、ホーム集計の last_week に書いたものだけを使う。
                  * @example week
                  */
-                period?: components["parameters"]["Period"];
+                period?: components["parameters"]["HomePeriod"];
             };
             header?: never;
             path?: never;
@@ -1175,16 +1491,16 @@ export interface operations {
                      *       "period_end_date": "2026-12-27",
                      *       "me": {
                      *         "user_id": "usr_01J8ZK3M9Q",
-                     *         "name": "あなた",
+                     *         "name": "まさと",
                      *         "gender": "male",
                      *         "color_code": "#3A668C",
-                     *         "body_stage": 2,
+                     *         "body_stage": 7,
                      *         "weight_change_kg": -0.6,
                      *         "distance_km": 12.4
                      *       },
                      *       "partner": {
                      *         "user_id": "usr_01J8ZK4P7B",
-                     *         "name": "パートナー",
+                     *         "name": "なな",
                      *         "gender": "female",
                      *         "color_code": "#C25934",
                      *         "body_stage": 7,
@@ -1201,6 +1517,7 @@ export interface operations {
                      *           "diff_km": 2.6
                      *         }
                      *       },
+                     *       "weekly_result": null,
                      *       "weight_series": [
                      *         {
                      *           "date": "2026-12-21",
@@ -1293,8 +1610,77 @@ export interface operations {
                     "application/json": components["schemas"]["HomeSummary"];
                 };
             };
-            400: components["responses"]["BadRequest"];
+            /** @description 期間の指定が不正 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "INVALID_PERIOD",
+                     *       "message": "period は week、month、start、last_week のいずれかを指定してください。"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["ProfileNotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    saveWalkingDistance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 記録日。日本時間の暦日で、`YYYY-MM-DD`。日本時間の今日より後、または定数 `WALKING_DISTANCE_MAX_PAST_DAYS`（7）日より古い日付は受け付けない。確定の条件は、ホーム集計の last_week に書いたものだけを使う。その日付の週の勝敗が確定したあとは受け付けない。 */
+                recorded_date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "distance_km": 4.2,
+                 *       "source": "healthkit"
+                 *     }
+                 */
+                "application/json": components["schemas"]["WalkingDistanceInput"];
+            };
+        };
+        responses: {
+            /** @description 保存成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "recorded_date": "2026-12-27",
+                     *       "distance_km": 4.2,
+                     *       "source": "healthkit",
+                     *       "updated_at": "2026-12-27T07:10:00+09:00"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["WalkingDistance"];
+                };
+            };
+            /** @description 入力値が不正 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["WalkingDistanceConflict"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     listWeights: {
@@ -1321,33 +1707,33 @@ export interface operations {
                     /**
                      * @example {
                      *       "period": "month",
-                     *       "latest_weight_kg": 62,
+                     *       "latest_weight_kg": 77.3,
                      *       "change_kg": -1.4,
                      *       "target_weight_kg": 58,
                      *       "records": [
                      *         {
                      *           "recorded_date": "2026-12-27",
-                     *           "weight_kg": 62,
+                     *           "weight_kg": 77.3,
                      *           "updated_at": "2026-12-27T07:10:00+09:00"
                      *         },
                      *         {
                      *           "recorded_date": "2026-12-20",
-                     *           "weight_kg": 62.3,
+                     *           "weight_kg": 77.6,
                      *           "updated_at": "2026-12-20T07:05:00+09:00"
                      *         },
                      *         {
                      *           "recorded_date": "2026-12-13",
-                     *           "weight_kg": 62.8,
+                     *           "weight_kg": 78.1,
                      *           "updated_at": "2026-12-13T07:02:00+09:00"
                      *         },
                      *         {
                      *           "recorded_date": "2026-12-06",
-                     *           "weight_kg": 63.1,
+                     *           "weight_kg": 78.4,
                      *           "updated_at": "2026-12-06T07:15:00+09:00"
                      *         },
                      *         {
                      *           "recorded_date": "2026-11-29",
-                     *           "weight_kg": 63.4,
+                     *           "weight_kg": 78.7,
                      *           "updated_at": "2026-11-29T07:08:00+09:00"
                      *         }
                      *       ]
@@ -1356,8 +1742,23 @@ export interface operations {
                     "application/json": components["schemas"]["WeightHistory"];
                 };
             };
-            400: components["responses"]["BadRequest"];
+            /** @description 期間の指定が不正 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "INVALID_PERIOD",
+                     *       "message": "period は week、month、start のいずれかを指定してください。"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     saveWeight: {
@@ -1372,7 +1773,7 @@ export interface operations {
                 /**
                  * @example {
                  *       "recorded_date": "2026-12-27",
-                 *       "weight_kg": 62
+                 *       "weight_kg": 77.3
                  *     }
                  */
                 "application/json": components["schemas"]["WeightInput"];
@@ -1388,7 +1789,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "recorded_date": "2026-12-27",
-                     *       "weight_kg": 62,
+                     *       "weight_kg": 77.3,
                      *       "updated_at": "2026-12-27T07:10:00+09:00"
                      *     }
                      */
@@ -1401,16 +1802,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "code": "INVALID_WEIGHT",
-                     *       "message": "体重は 0.1kg 単位で入力してください。"
-                     *     }
-                     */
                     "application/json": components["schemas"]["Error"];
                 };
             };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     deleteWeight: {
@@ -1435,6 +1832,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             /** @description 指定日の記録がない */
             404: {
@@ -1451,6 +1849,8 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     listWalks: {
@@ -1479,7 +1879,7 @@ export interface operations {
                      *           "distance_m": 2460,
                      *           "duration_sec": 1920,
                      *           "spot_count": 1,
-                     *           "thumbnail_url": "https://d1234pairfit.cloudfront.net/spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
+                     *           "thumbnail_url": "https://d1234pairfit.cloudfront.net/spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
                      *         },
                      *         {
                      *           "walk_id": "walk_01J8ZL9X8Y",
@@ -1510,6 +1910,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     createWalk: {
@@ -1607,9 +2008,9 @@ export interface operations {
                      *           "created_at": "2026-12-27T06:58:00+09:00",
                      *           "media": [
                      *             {
-                     *               "s3_key": "spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
+                     *               "s3_key": "spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
                      *               "media_type": "photo",
-                     *               "url": "https://d1234pairfit.cloudfront.net/spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
+                     *               "url": "https://d1234pairfit.cloudfront.net/spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
                      *             }
                      *           ]
                      *         }
@@ -1621,6 +2022,8 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["WalkWriteConflict"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     getWalk: {
@@ -1687,9 +2090,9 @@ export interface operations {
                      *           "created_at": "2026-12-27T06:58:00+09:00",
                      *           "media": [
                      *             {
-                     *               "s3_key": "spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
+                     *               "s3_key": "spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
                      *               "media_type": "photo",
-                     *               "url": "https://d1234pairfit.cloudfront.net/spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
+                     *               "url": "https://d1234pairfit.cloudfront.net/spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
                      *             }
                      *           ]
                      *         }
@@ -1699,8 +2102,10 @@ export interface operations {
                     "application/json": components["schemas"]["WalkDetail"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["WalkNotFound"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     deleteWalk: {
@@ -1725,8 +2130,11 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["WalkNotFound"];
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     listSpots: {
@@ -1758,14 +2166,14 @@ export interface operations {
                      *           "created_at": "2026-12-27T06:58:00+09:00",
                      *           "media": [
                      *             {
-                     *               "s3_key": "spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
+                     *               "s3_key": "spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
                      *               "media_type": "photo",
-                     *               "url": "https://d1234pairfit.cloudfront.net/spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
+                     *               "url": "https://d1234pairfit.cloudfront.net/spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
                      *             },
                      *             {
-                     *               "s3_key": "spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_02.jpg",
+                     *               "s3_key": "spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_02.jpg",
                      *               "media_type": "photo",
-                     *               "url": "https://d1234pairfit.cloudfront.net/spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_02.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
+                     *               "url": "https://d1234pairfit.cloudfront.net/spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_02.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
                      *             }
                      *           ]
                      *         },
@@ -1789,6 +2197,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     createSpot: {
@@ -1808,7 +2217,7 @@ export interface operations {
                  *       "memo": "夕焼けがきれいに見えた川沿いのベンチ。今度コーヒー持ってまた来たい。",
                  *       "walk_id": "walk_01J8ZM1A2B",
                  *       "photo_s3_keys": [
-                 *         "spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg"
+                 *         "spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg"
                  *       ]
                  *     }
                  */
@@ -1834,9 +2243,9 @@ export interface operations {
                      *       "created_at": "2026-12-27T06:58:00+09:00",
                      *       "media": [
                      *         {
-                     *           "s3_key": "spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
+                     *           "s3_key": "spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
                      *           "media_type": "photo",
-                     *           "url": "https://d1234pairfit.cloudfront.net/spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
+                     *           "url": "https://d1234pairfit.cloudfront.net/spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
                      *         }
                      *       ]
                      *     }
@@ -1844,8 +2253,18 @@ export interface operations {
                     "application/json": components["schemas"]["Spot"];
                 };
             };
-            400: components["responses"]["BadRequest"];
+            /** @description 入力値が不正、またはアカウント削除で消した写真キーを登録しようとした */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     deleteSpot: {
@@ -1870,8 +2289,11 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["SpotNotFound"];
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     updateSpot: {
@@ -1894,8 +2316,8 @@ export interface operations {
                  *       "name": "川沿いのベンチ",
                  *       "memo": "夕焼けがきれいに見えた川沿いのベンチ。今度コーヒー持ってまた来たい。",
                  *       "photo_s3_keys": [
-                 *         "spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
-                 *         "spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_02.jpg"
+                 *         "spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
+                 *         "spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_02.jpg"
                  *       ]
                  *     }
                  */
@@ -1921,14 +2343,14 @@ export interface operations {
                      *       "created_at": "2026-12-27T06:58:00+09:00",
                      *       "media": [
                      *         {
-                     *           "s3_key": "spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
+                     *           "s3_key": "spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg",
                      *           "media_type": "photo",
-                     *           "url": "https://d1234pairfit.cloudfront.net/spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
+                     *           "url": "https://d1234pairfit.cloudfront.net/spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_01.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
                      *         },
                      *         {
-                     *           "s3_key": "spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_02.jpg",
+                     *           "s3_key": "spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_02.jpg",
                      *           "media_type": "photo",
-                     *           "url": "https://d1234pairfit.cloudfront.net/spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_02.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
+                     *           "url": "https://d1234pairfit.cloudfront.net/spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_02.jpg?Expires=1798531200&Signature=EXAMPLE&Key-Pair-Id=KEXAMPLE"
                      *         }
                      *       ]
                      *     }
@@ -1936,9 +2358,19 @@ export interface operations {
                     "application/json": components["schemas"]["Spot"];
                 };
             };
-            400: components["responses"]["BadRequest"];
+            /** @description 入力値が不正、またはアカウント削除で消した写真キーを再登録しようとした */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["SpotNotFound"];
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     createPresignedUpload: {
@@ -1969,34 +2401,30 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "upload_url": "https://pairfit-media-dev.s3.ap-northeast-1.amazonaws.com/spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_03.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=900&X-Amz-Signature=EXAMPLE",
+                     *       "upload_url": "https://pairfit-media-dev.s3.ap-northeast-1.amazonaws.com/spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_03.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=900&X-Amz-Signature=EXAMPLE",
                      *       "method": "PUT",
                      *       "headers": {
                      *         "Content-Type": "image/jpeg"
                      *       },
-                     *       "s3_key": "spots/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_03.jpg",
+                     *       "s3_key": "spots/users/cognito-sub-example/pair_01J8ZK5T2A/spot_01J8ZM2C3D/photo_03.jpg",
                      *       "expires_in_sec": 900
                      *     }
                      */
                     "application/json": components["schemas"]["PresignedUpload"];
                 };
             };
-            /** @description 対応していないファイル形式 */
+            /** @description 対応していないファイル形式、または入力値が不正 */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "code": "UNSUPPORTED_CONTENT_TYPE",
-                     *       "message": "対応していないファイル形式です。"
-                     *     }
-                     */
                     "application/json": components["schemas"]["Error"];
                 };
             };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     listTravelChallenges: {
@@ -2179,6 +2607,8 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["ProfileNotFound"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     selectTravelChallenge: {
@@ -2255,21 +2685,17 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            /** @description コース ID が存在しない */
+            /** @description コース ID が存在しない、またはプロフィールが未登録 */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "code": "COURSE_NOT_FOUND",
-                     *       "message": "指定したコースが見つかりません。"
-                     *     }
-                     */
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            409: components["responses"]["AccountDeletionInProgress"];
+            500: components["responses"]["InternalServerError"];
         };
     };
 }

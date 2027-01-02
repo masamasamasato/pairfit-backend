@@ -1,15 +1,20 @@
 import { ServiceError } from "../../../errors/errorDefinitions";
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { WalkRepository } from "../../../repositories/walkRepository";
+import { assertAccountWritable } from "../../account/accountAccess";
 import type { DeleteWalkFlowInput, DeleteWalkFlowOutput } from "../models";
 
 export async function runDeleteWalkFlow(
   input: DeleteWalkFlowInput,
   repository: WalkRepository,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<DeleteWalkFlowOutput> {
   // 1. 認証済みのユーザーIDと散歩IDを検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
+  await assertAccountWritable(input.userId, deletionRepository, new Date().toISOString());
   if (typeof input.walkId !== "string" || input.walkId.trim().length === 0) {
     throw new ServiceError("INVALID_REQUEST");
   }

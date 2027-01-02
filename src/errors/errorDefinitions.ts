@@ -2,7 +2,7 @@
 export const MAP_ERROR_BY_CODE = {
   // 共通エラー
   INVALID_REQUEST: { status: 400, message: "入力内容を確認してください。" },
-  INVALID_PERIOD: { status: 400, message: "period は week、month、start のいずれかを指定してください。" },
+  INVALID_PERIOD: { status: 400, message: "period は week、month、start、last_week のいずれかを指定してください。" },
   UNAUTHORIZED: { status: 401, message: "認証情報がありません。再度ログインしてください。" },
   PROFILE_NOT_FOUND: { status: 404, message: "プロフィールがまだ登録されていません。" },
   NOT_FOUND: { status: 404, message: "対象のデータが見つかりません。" },
@@ -20,6 +20,14 @@ export const MAP_ERROR_BY_CODE = {
   SPOT_NOT_FOUND: { status: 404, message: "スポットが見つかりません。" },
   UNSUPPORTED_CONTENT_TYPE: { status: 400, message: "対応していないファイル形式です。" },
   COURSE_NOT_FOUND: { status: 404, message: "指定したコースが見つかりません。" },
+  APPLE_AUTHORIZATION_CODE_REQUIRED: { status: 400, message: "Apple の確認が必要です。もう一度削除してください。" },
+  APPLE_AUTHORIZATION_CODE_INVALID: { status: 400, message: "Apple の確認に失敗しました。もう一度削除してください。" },
+  APPLE_SUBJECT_MISMATCH: { status: 400, message: "Apple の確認がこのアカウントと一致しません。" },
+  APPLE_REVOKE_FAILED: { status: 500, message: "アカウントを削除できませんでした。時間をおいて再度お試しください。" },
+  ACCOUNT_DELETED: { status: 401, message: "このアカウントは削除されています。" },
+  ACCOUNT_DELETION_NOT_FOUND: { status: 404, message: "削除の状態が見つかりません。" },
+  ACCOUNT_DELETION_IN_PROGRESS: { status: 409, message: "アカウントを削除しています。しばらくしてから再度お試しください。" },
+  PHOTO_KEY_DELETED: { status: 400, message: "削除された写真は登録できません。" },
 } as const;
 
 export type ErrorCode = keyof typeof MAP_ERROR_BY_CODE;

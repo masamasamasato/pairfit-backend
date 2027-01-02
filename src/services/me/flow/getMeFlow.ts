@@ -1,5 +1,8 @@
 import { ServiceError } from "../../../errors/errorDefinitions";
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { MeRepository } from "../../../repositories/meRepository";
+import { assertAccountReadable } from "../../account/accountAccess";
 import { calculateBodyStage } from "../../home/logic/bodyStageLogic";
 import { latestWeight } from "../../home/logic/periodDiffLogic";
 import { calculateBmi, isProfileRegistered, resolvePairStatus } from "../logic/meLogic";
@@ -8,11 +11,13 @@ import { toGetMeFlowOutput, type GetMeFlowInput, type GetMeFlowOutput } from "..
 export async function runGetMeFlow(
   input: GetMeFlowInput,
   repository: MeRepository,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<GetMeFlowOutput> {
   // 1. 認証済みのユーザーIDがあるかを検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
+  await assertAccountReadable(input.userId, deletionRepository, new Date().toISOString());
   const userId = input.userId;
 
   // 2. 本人のプロフィールを取得する（未登録なら 404）

@@ -8,7 +8,10 @@ import {
 } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
 import type { MediaStorageRepository } from "../../../repositories/mediaStorageRepository";
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { SpotRepository } from "../../../repositories/spotRepository";
+import { assertAccountWritable, assertPhotoKeysWritable } from "../../account/accountAccess";
 import { isValidSpotS3Key } from "../logic/spotLogic";
 import { toCreateSpotFlowOutput, toSpotOutput, type CreateSpotFlowInput, type CreateSpotFlowOutput } from "../models";
 
@@ -16,11 +19,13 @@ export async function runCreateSpotFlow(
   input: CreateSpotFlowInput,
   repository: SpotRepository,
   mediaStorage: MediaStorageRepository,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<CreateSpotFlowOutput> {
   // 1. 認証済みのユーザーIDと必須入力を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
+  await assertAccountWritable(input.userId, deletionRepository, input.now);
   if (!input.isValidBody || typeof input.name !== "string") {
     throw new ServiceError("INVALID_REQUEST");
   }
@@ -77,6 +82,7 @@ export async function runCreateSpotFlow(
     }
     listPhotoS3Keys = input.listPhotoS3Keys;
   }
+  await assertPhotoKeysWritable(listPhotoS3Keys, deletionRepository);
 
   // 3. スポットを保存し、メディアURL付きで返す
   const saved = await repository.saveSpot({

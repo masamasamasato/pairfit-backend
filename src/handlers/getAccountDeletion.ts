@@ -1,0 +1,22 @@
+import { AccountController } from "../controllers/accountController";
+import type { GetAccountDeletionControllerInput, GetAccountDeletionControllerOutput } from "../controllers/models";
+import { sharedAccountDeletionRepository } from "../repositories/inMemoryAccountDeletionRepository";
+import { sharedAppleAuthRepository } from "../repositories/inMemoryAppleAuthRepository";
+import { InMemoryMeRepository } from "../repositories/inMemoryMeRepository";
+import { InMemoryPairRepository } from "../repositories/inMemoryPairRepository";
+import { InMemorySpotRepository } from "../repositories/inMemorySpotRepository";
+import { AccountDeletionService } from "../services/account/accountDeletionService";
+
+const controller = new AccountController(
+  new AccountDeletionService(
+    sharedAccountDeletionRepository,
+    sharedAppleAuthRepository,
+    new InMemoryMeRepository(),
+    new InMemoryPairRepository(),
+    new InMemorySpotRepository(),
+  ),
+);
+
+export async function handler(event: GetAccountDeletionControllerInput): Promise<GetAccountDeletionControllerOutput> {
+  return controller.getAccountDeletion(event);
+}

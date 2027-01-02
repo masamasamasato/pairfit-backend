@@ -1,7 +1,10 @@
 import { LIST_TRAVEL_COURSE_MASTERS, SET_COURSE_IDS } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
 import type { CourseId } from "../../../repositories/models";
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { TravelChallengeRepository } from "../../../repositories/travelChallengeRepository";
+import { assertAccountWritable } from "../../account/accountAccess";
 import { buildTravelChallengeView } from "../logic/travelChallengeLogic";
 import {
   toSelectTravelChallengeFlowOutput,
@@ -12,11 +15,13 @@ import {
 export async function runSelectTravelChallengeFlow(
   input: SelectTravelChallengeFlowInput,
   repository: TravelChallengeRepository,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<SelectTravelChallengeFlowOutput> {
   // 1. 認証済みのユーザーIDとコースIDを検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
+  await assertAccountWritable(input.userId, deletionRepository, input.now);
   if (typeof input.courseId !== "string" || !SET_COURSE_IDS.has(input.courseId as CourseId)) {
     throw new ServiceError("COURSE_NOT_FOUND");
   }
