@@ -10,6 +10,7 @@ import type { CreateSpotInput, CreateSpotOutput, DeleteSpotInput, ListSpotsInput
 import type { CreatePresignedUploadInput, CreatePresignedUploadOutput } from "../services/media/models";
 import type { ListTravelChallengesInput, ListTravelChallengesOutput, SelectTravelChallengeInput, SelectTravelChallengeOutput, TravelChallengeOutput } from "../services/travelChallenge/models";
 import type { DeleteAccountInput, DeleteAccountOutput, GetAccountDeletionInput, GetAccountDeletionOutput } from "../services/account/models";
+import type { SaveWalkingDistanceInput, SaveWalkingDistanceOutput } from "../services/walkingDistance/models";
 import {
   CONTENT_TYPE_HEADER,
   CACHE_CONTROL_HEADER,
@@ -772,4 +773,40 @@ export function toGetAccountDeletionControllerOutput(
       deletion_started: job.deletionStarted,
     }),
   };
+}
+
+// 歩行距離保存
+export type SaveWalkingDistanceControllerInput = ApiControllerInput;
+export type SaveWalkingDistanceControllerOutput = JsonResponse;
+
+export function toSaveWalkingDistanceServiceInput(
+  event: SaveWalkingDistanceControllerInput,
+): SaveWalkingDistanceInput {
+  const parsedBody = parseJsonBody(event.body);
+  if (!parsedBody) {
+    return {
+      userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+      recordedDate: event.pathParameters?.recorded_date,
+      isValidBody: false,
+    };
+  }
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    recordedDate: event.pathParameters?.recorded_date,
+    isValidBody: true,
+    distanceKm: parsedBody.distance_km,
+    source: parsedBody.source,
+  };
+}
+
+export function toSaveWalkingDistanceControllerOutput(
+  record: SaveWalkingDistanceOutput,
+): SaveWalkingDistanceControllerOutput {
+  const response: components["schemas"]["WalkingDistance"] = {
+    recorded_date: record.recordedDate,
+    distance_km: record.distanceKm,
+    source: record.source,
+    updated_at: record.updatedAt,
+  };
+  return toJsonResponse(HTTP_STATUS_OK, response);
 }

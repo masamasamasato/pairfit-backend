@@ -19,7 +19,7 @@ import type {
   WeightLeadInput,
   WeightLeadOutput,
 } from "./models";
-import type { WalkSessionRecord, WeightLogRecord } from "../../../repositories/models";
+import type { WalkSessionRecord, WalkingDistanceRecord, WeightLogRecord } from "../../../repositories/models";
 import {
   DAYS_PER_WEEK,
   MONTH_START_SUFFIX,
@@ -127,13 +127,15 @@ export function calcWeightChange({ listWeightLogs, range }: CalcWeightChangeInpu
 }
 
 /** 期間内の実測散歩距離の合計（km） */
-export function calcPeriodDistance({ listWalkSessions, range }: CalcPeriodDistanceInput): CalcPeriodDistanceOutput {
-  let meters = 0;
-  for (const walkSession of listWalkSessions) {
-    const date = walkDateJst(walkSession.startedAt);
-    if (date >= range.startDate && date <= range.endDate) meters += walkSession.distanceM;
-  }
-  return round1(meters / METERS_PER_KM);
+export function calcPeriodDistance({
+  listWalkSessions,
+  listWalkingDistances = [],
+  range,
+}: CalcPeriodDistanceInput): CalcPeriodDistanceOutput {
+  const mapKmByDate = dailyDistanceKm(listWalkSessions, listWalkingDistances, range);
+  let distanceKm = 0;
+  for (const km of mapKmByDate.values()) distanceKm += km;
+  return round1(distanceKm);
 }
 
 /** 体重変化のリード。より減った（変化が小さい）方がリード */
@@ -171,18 +173,40 @@ function weightsByDate(listWeightLogs: WeightLogRecord[], range: DateRange): Map
 }
 
 /** 日付ごとに、期間開始からの累計距離（km）を求める */
-function calcCumulativeKm(listWalkSessions: WalkSessionRecord[], range: DateRange): Map<string, number> {
-  const mapMetersByDate = new Map<string, number>();
+function dailyDistanceKm(
+  listWalkSessions: WalkSessionRecord[],
+  listWalkingDistances: WalkingDistanceRecord[],
+  range: DateRange,
+): Map<string, number> {
+  const mapWalkKmByDate = new Map<string, number>();
   for (const walkSession of listWalkSessions) {
     const date = walkDateJst(walkSession.startedAt);
     if (date < range.startDate || date > range.endDate) continue;
-    mapMetersByDate.set(date, (mapMetersByDate.get(date) ?? 0) + walkSession.distanceM);
+    mapWalkKmByDate.set(date, (mapWalkKmByDate.get(date) ?? 0) + walkSession.distanceM / METERS_PER_KM);
   }
-  const mapTotalKmByDate = new Map<string, number>();
-  let meters = 0;
+  const mapWalkingKmByDate = new Map<string, number>();
+  for (const walkingDistance of listWalkingDistances) {
+    if (walkingDistance.recordedDate < range.startDate || walkingDistance.recordedDate > range.endDate) continue;
+    mapWalkingKmByDate.set(walkingDistance.recordedDate, walkingDistance.distanceKm);
+  }
+  const mapKmByDate = new Map<string, number>();
   for (const date of eachDate(range)) {
-    meters += mapMetersByDate.get(date) ?? 0;
-    mapTotalKmByDate.set(date, round1(meters / METERS_PER_KM));
+    mapKmByDate.set(date, Math.max(mapWalkKmByDate.get(date) ?? 0, mapWalkingKmByDate.get(date) ?? 0));
+  }
+  return mapKmByDate;
+}
+
+function calcCumulativeKm(
+  listWalkSessions: WalkSessionRecord[],
+  listWalkingDistances: WalkingDistanceRecord[],
+  range: DateRange,
+): Map<string, number> {
+  const mapKmByDate = dailyDistanceKm(listWalkSessions, listWalkingDistances, range);
+  const mapTotalKmByDate = new Map<string, number>();
+  let distanceKm = 0;
+  for (const date of eachDate(range)) {
+    distanceKm += mapKmByDate.get(date) ?? 0;
+    mapTotalKmByDate.set(date, round1(distanceKm));
   }
   return mapTotalKmByDate;
 }
@@ -205,9 +229,17 @@ export function buildWeightSeries({ listMeWeightLogs, listPartnerWeightLogs, ran
 }
 
 /** 距離の2本折れ線グラフ用データ（期間開始からの累計距離） */
-export function buildDistanceSeries({ listMeWalkSessions, listPartnerWalkSessions, range }: BuildDistanceSeriesInput): BuildDistanceSeriesOutput {
-  const mapMeKmByDate = calcCumulativeKm(listMeWalkSessions, range);
-  const mapPartnerKmByDate = listPartnerWalkSessions ? calcCumulativeKm(listPartnerWalkSessions, range) : null;
+export function buildDistanceSeries({
+  listMeWalkSessions,
+  listPartnerWalkSessions,
+  listMeWalkingDistances = [],
+  listPartnerWalkingDistances = null,
+  range,
+}: BuildDistanceSeriesInput): BuildDistanceSeriesOutput {
+  const mapMeKmByDate = calcCumulativeKm(listMeWalkSessions, listMeWalkingDistances, range);
+  const mapPartnerKmByDate = listPartnerWalkSessions
+    ? calcCumulativeKm(listPartnerWalkSessions, listPartnerWalkingDistances ?? [], range)
+    : null;
   return eachDate(range).map((date) => ({
     date,
     meDistanceKm: mapMeKmByDate.get(date) ?? 0,

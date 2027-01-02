@@ -11,6 +11,8 @@ import type { PairRepository } from "../../repositories/pairRepository";
 import type { CognitoJwtRepository } from "../../repositories/cognitoJwtRepository";
 import { sharedCognitoJwtRepository } from "../../repositories/cognitoJwksRepository";
 import type { SpotRepository } from "../../repositories/spotRepository";
+import type { WalkingDistanceRepository } from "../../repositories/walkingDistanceRepository";
+import { sharedWalkingDistanceRepository } from "../../repositories/inMemoryWalkingDistanceRepository";
 import { ServiceError } from "../../errors/errorDefinitions";
 import { isReceiptExpired } from "./logic/accountDeletionLogic";
 import { runDeleteAccountFlow } from "./flow/deleteAccountFlow";
@@ -29,6 +31,7 @@ export class AccountDeletionService {
     private readonly meRepository: MeRepository,
     private readonly pairRepository: PairRepository,
     private readonly spotRepository: SpotRepository,
+    private readonly walkingDistanceRepository: WalkingDistanceRepository = sharedWalkingDistanceRepository,
     private readonly jwtRepository: CognitoJwtRepository = sharedCognitoJwtRepository,
     private readonly nowProvider: () => Date = () => new Date(),
     private readonly deletionIdFactory: () => string = () => `${DELETION_ID_PREFIX}${randomBytes(DELETION_SECRET_BYTES).toString("hex")}`,
@@ -56,6 +59,7 @@ export class AccountDeletionService {
       this.meRepository,
       this.pairRepository,
       this.spotRepository,
+      this.walkingDistanceRepository,
     );
   }
 

@@ -1,5 +1,5 @@
 import type {
-  CourseId, TravelChallengeRecord, WalkSessionRecord, WeightLogRecord,
+  CourseId, TravelChallengeRecord, WalkSessionRecord, WalkingDistanceRecord, WeightLogRecord,
 } from "../../../repositories/models";
 import { type MAP_LEADER_BY_NAME, type MAP_PERIOD_BY_NAME } from "../../../constants";
 
@@ -72,7 +72,11 @@ export type LatestWeightOutput = number | null;
 export interface CalcWeightChangeInput { listWeightLogs: WeightLogRecord[]; range: DateRange }
 export type CalcWeightChangeOutput = number | null;
 
-export interface CalcPeriodDistanceInput { listWalkSessions: WalkSessionRecord[]; range: DateRange }
+export interface CalcPeriodDistanceInput {
+  listWalkSessions: WalkSessionRecord[];
+  listWalkingDistances?: WalkingDistanceRecord[];
+  range: DateRange;
+}
 export type CalcPeriodDistanceOutput = number;
 
 export interface WeightLeadInput { meChange: number | null; partnerChange: number | null }
@@ -91,6 +95,8 @@ export type BuildWeightSeriesOutput = WeightSeriesPoint[];
 export interface BuildDistanceSeriesInput {
   listMeWalkSessions: WalkSessionRecord[];
   listPartnerWalkSessions: WalkSessionRecord[] | null;
+  listMeWalkingDistances?: WalkingDistanceRecord[];
+  listPartnerWalkingDistances?: WalkingDistanceRecord[] | null;
   range: DateRange;
 }
 export type BuildDistanceSeriesOutput = DistanceSeriesPoint[];
