@@ -4,6 +4,9 @@ import type { MediaStorageRepository } from "../../../repositories/mediaStorageR
 import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
 import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { WalkRepository } from "../../../repositories/walkRepository";
+import type { TravelChallengeRepository } from "../../../repositories/travelChallengeRepository";
+import { sharedTravelChallengeRepository } from "../../../repositories/inMemoryTravelChallengeRepository";
+import { refreshTravelDistance } from "../../travelChallenge/flow/refreshTravelDistanceFlow";
 import type { PairRepository } from "../../../repositories/pairRepository";
 import type { WalkingDistanceRepository } from "../../../repositories/walkingDistanceRepository";
 import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
@@ -25,6 +28,7 @@ export async function runCreateWalkFlow(
   walkingDistanceRepository: WalkingDistanceRepository = sharedWalkingDistanceRepository,
   pairRepository?: PairRepository,
   now: Date = new Date(),
+  travelChallengeRepository: TravelChallengeRepository = sharedTravelChallengeRepository,
 ): Promise<CreateWalkFlowOutput> {
   // 1. 認証済みのユーザーIDとリクエスト本文を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
@@ -105,6 +109,13 @@ export async function runCreateWalkFlow(
       : Promise.resolve([]),
     repository.addWalkDistanceToTravel({ scopeId, userId, deltaDistanceM: input.distanceM }),
   ]);
+  await refreshTravelDistance({
+    userId,
+    scopeId,
+    travelChallengeRepository,
+    walkRepository: repository,
+    walkingDistanceRepository,
+  });
 
   if (pairRepository && jstDateOf(startedAt) === today && new Date(`${today}T00:00:00Z`).getUTCDay() === 1) {
     await confirmLastWeekIfReady(

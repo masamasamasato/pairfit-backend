@@ -5,14 +5,16 @@ import type { GetHomeSummaryControllerInput } from "../../src/controllers/models
 import type { components } from "../../src/generated/api-types";
 import type { HomeRepository } from "../../src/repositories/homeRepository";
 import type {
-  TravelChallengeRecord, UserRecord, WalkSessionRecord, WeightLogRecord,
+  TravelChallengeRecord, UserRecord, WalkSessionRecord, WalkingDistanceRecord, WeightLogRecord,
 } from "../../src/repositories/models";
+import { InMemoryWalkingDistanceRepository } from "../../src/repositories/inMemoryWalkingDistanceRepository";
 import { HomeSummaryService } from "../../src/services/home/homeSummaryService";
 
 interface Person {
   user: UserRecord;
   listWeightLogs: WeightLogRecord[];
   listWalkSessions: WalkSessionRecord[];
+  listWalkingDistances: WalkingDistanceRecord[];
 }
 export interface HomeFixture {
   me: Person;
@@ -34,6 +36,7 @@ interface PersonInput {
   user?: Partial<UserRecord> & Partial<Record<"weightKg" | "weight_kg" | "bmi", number>>;
   listWeightLogs?: WeightLogRecord[];
   listWalkSessions?: WalkSessionRecord[];
+  listWalkingDistances?: WalkingDistanceRecord[];
 }
 export interface HomeInput extends RequestOptions {
   me?: PersonInput;
@@ -59,6 +62,12 @@ export const walk = (time: string, distanceM: number): WalkSessionRecord => ({
   startedAt: time.length === 10 ? `${time}T09:00:00+09:00` : time,
   distanceM,
 });
+export const walking = (recordedDate: string, distanceKm: number): WalkingDistanceRecord => ({
+  recordedDate,
+  distanceKm,
+  source: "healthkit",
+  updatedAt: `${recordedDate}T00:00:00.000Z`,
+});
 
 // 既定の今日は 2026-12-30（水曜日）。週の開始日は 2026-12-28
 export function createFixture(): HomeFixture {
@@ -67,11 +76,13 @@ export function createFixture(): HomeFixture {
       user: { userId: "usr_me", name: "あなた", gender: "male", colorCode: "#3A668C", heightCm: 100, targetWeightKg: null, pairId: "pair_01" },
       listWeightLogs: [],
       listWalkSessions: [],
+      listWalkingDistances: [],
     },
     partner: {
       user: { userId: "usr_partner", name: "パートナー", gender: "female", colorCode: "#C25934", heightCm: 100, targetWeightKg: null, pairId: "pair_01" },
       listWeightLogs: [],
       listWalkSessions: [],
+      listWalkingDistances: [],
     },
     listOtherPeople: [],
     registered: true,
@@ -80,6 +91,7 @@ export function createFixture(): HomeFixture {
       courseId: "kanto",
       courseName: "関東一周",
       displayed: true,
+      startedAt: "2026-10-01T00:00:00+09:00",
       totalDistanceKm: 520,
       checkpoints: [
         { name: "横浜", distanceKm: 60 },
@@ -100,6 +112,7 @@ function applyPerson(person: Person, input: PersonInput = {}): Person {
     user,
     listWeightLogs: [...(input.listWeightLogs ?? person.listWeightLogs)],
     listWalkSessions: [...(input.listWalkSessions ?? person.listWalkSessions)],
+    listWalkingDistances: [...(input.listWalkingDistances ?? person.listWalkingDistances)],
   };
 }
 
@@ -147,6 +160,11 @@ export async function request(input: HomeInput = {}) {
     requestContext: { authorizer: { jwt: { claims: { sub: user } } } },
     queryStringParameters: "period" in input ? { period: input.period } : undefined,
   };
+  const walkingDistanceRepository = input.weekly?.walkingDistanceRepository ?? new InMemoryWalkingDistanceRepository({
+    mapWalkingDistancesByUserId: Object.fromEntries(
+      listPeople.map((listedPerson) => [listedPerson.user.userId, listedPerson.listWalkingDistances]),
+    ),
+  });
   const service = new HomeSummaryService(
     repository,
     input.now ? undefined : () => input.today ?? "2026-12-30",
@@ -155,10 +173,11 @@ export async function request(input: HomeInput = {}) {
           weeklyResultRepository: input.weekly.weeklyResultRepository,
           pairRepository: input.weekly.pairRepository,
           walkRepository: input.weekly.walkRepository,
-          walkingDistanceRepository: input.weekly.walkingDistanceRepository,
+          walkingDistanceRepository,
           nowProvider: () => input.weekly?.now ?? new Date(input.now ?? "2026-12-28T03:00:00.000Z"),
         }
       : undefined,
+    walkingDistanceRepository,
   );
   if (input.now) mock.timers.enable({ apis: ["Date"], now: new Date(input.now) });
   try {

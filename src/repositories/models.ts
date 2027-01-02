@@ -62,6 +62,7 @@ export interface TravelChallengeRecord {
   displayed: boolean;
   totalDistanceKm: number;
   checkpoints: CheckpointRecord[];
+  startedAt: string;
 }
 
 export interface FindUserInput { userId: string }

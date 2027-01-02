@@ -1,13 +1,28 @@
 import { round1 } from "./periodDiffLogic";
 import type { BuildTravelProgressInput, BuildTravelProgressOutput } from "./models";
-import { METERS_PER_KM } from "../../../constants";
+import { calcTravelChallengeDistanceKm } from "../../travelChallenge/logic/travelDistanceLogic";
 
-/** ホームのミニマップに出す旅チャレンジ概要。実測の散歩距離だけで進捗を求める */
-export function buildTravelProgress({ challenge, listMeWalkSessions, listPartnerWalkSessions }: BuildTravelProgressInput): BuildTravelProgressOutput {
+/** ホームのミニマップに出す旅チャレンジ概要。開始日以降の日ごとに散歩と歩行距離の大きい方を合計する */
+export function buildTravelProgress({
+  challenge,
+  listMeWalkSessions,
+  listPartnerWalkSessions,
+  listMeWalkingDistances = [],
+  listPartnerWalkingDistances = null,
+}: BuildTravelProgressInput): BuildTravelProgressOutput {
   if (!challenge?.displayed) return null;
-  const meTotalKm = round1(listMeWalkSessions.reduce((totalMeters, walkSession) => totalMeters + walkSession.distanceM, 0) / METERS_PER_KM);
+  const startedAt = challenge.startedAt;
+  const meTotalKm = round1(calcTravelChallengeDistanceKm({
+    startedAt,
+    listWalkSessions: listMeWalkSessions,
+    listWalkingDistances: listMeWalkingDistances,
+  }));
   const partnerTotalKm = listPartnerWalkSessions
-    ? round1(listPartnerWalkSessions.reduce((totalMeters, walkSession) => totalMeters + walkSession.distanceM, 0) / METERS_PER_KM)
+    ? round1(calcTravelChallengeDistanceKm({
+        startedAt,
+        listWalkSessions: listPartnerWalkSessions,
+        listWalkingDistances: listPartnerWalkingDistances ?? [],
+      }))
     : null;
   const nextCheckpoint = [...challenge.checkpoints]
     .sort((earlierPoint, laterPoint) => earlierPoint.distanceKm - laterPoint.distanceKm)

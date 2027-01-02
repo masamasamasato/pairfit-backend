@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { handler } from "../src/handlers/homeSummary";
 import { type GetHomeSummaryControllerInput, type HomeSummaryResponse } from "../src/controllers/models";
-import { createFixture, request, walk, weight, home, type HomeInput } from "./helpers/home";
+import { createFixture, request, walk, walking, weight, home, type HomeInput } from "./helpers/home";
 import { InMemoryPairRepository } from "../src/repositories/inMemoryPairRepository";
 import { InMemoryWalkRepository } from "../src/repositories/inMemoryWalkRepository";
 import { InMemoryWalkingDistanceRepository } from "../src/repositories/inMemoryWalkingDistanceRepository";
@@ -1762,6 +1762,81 @@ describe("ホーム集計取得", () => {
       const body = await home(inputData26);
       assert.equal(body.travel_challenge?.me_total_distance_km, expectedOutput26.me_total_distance_km);
       assert.equal(body.travel_challenge?.next_checkpoint, expectedOutput26.next_checkpoint);
+    });
+
+    const startedChallenge = { startedAt: "2026-12-28T20:15:00+09:00" };
+
+    it("ケース27：同じ日の散歩が 3km で歩行距離が 5km のとき、旅の累計は 5km であることを確認する", async () => {
+      const body = await home({
+        challenge: startedChallenge,
+        me: { listWalkSessions: [walk("2026-12-28", 3000)], listWalkingDistances: [walking("2026-12-28", 5)] },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 5);
+    });
+
+    it("ケース28：同じ日の散歩が 5km で歩行距離が 3km のとき、旅の累計は 5km であることを確認する", async () => {
+      const body = await home({
+        challenge: startedChallenge,
+        me: { listWalkSessions: [walk("2026-12-28", 5000)], listWalkingDistances: [walking("2026-12-28", 3)] },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 5);
+    });
+
+    it("ケース29：開始日の日本時間 0 時の散歩を旅の累計に含めることを確認する", async () => {
+      const body = await home({
+        challenge: startedChallenge,
+        me: { listWalkSessions: [walk("2026-12-28T00:00:00+09:00", 1000)] },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 1);
+    });
+
+    it("ケース30：開始日前日の最後の散歩を旅の累計に含めないことを確認する", async () => {
+      const body = await home({
+        challenge: startedChallenge,
+        me: { listWalkSessions: [walk("2026-12-27T23:59:59.999+09:00", 1000)] },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 0);
+    });
+
+    it("ケース31：開始日の歩行距離だけを旅の累計に含め、前日分は含めないことを確認する", async () => {
+      const body = await home({
+        challenge: startedChallenge,
+        me: { listWalkSessions: [], listWalkingDistances: [walking("2026-12-27", 9), walking("2026-12-28", 2.5)] },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 2.5);
+    });
+
+    it("ケース32：同じ日の散歩と歩行距離が同じ 4.2km のとき、旅の累計は 4.2km であることを確認する", async () => {
+      const body = await home({
+        challenge: startedChallenge,
+        me: { listWalkSessions: [walk("2026-12-28", 4200)], listWalkingDistances: [walking("2026-12-28", 4.2)] },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 4.2);
+    });
+
+    it("ケース33：既定の開始日より前の散歩を旅の累計に含めないことを確認する", async () => {
+      const body = await home({
+        me: { listWalkSessions: [walk("2026-09-30T23:59:59.999+09:00", 5000), walk("2026-10-01T00:00:00+09:00", 1000)] },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 1);
+    });
+
+    it("ケース34：既定の開始日より前の歩行距離を旅の累計に含めないことを確認する", async () => {
+      const body = await home({
+        me: {
+          listWalkSessions: [],
+          listWalkingDistances: [walking("2026-09-30", 9), walking("2026-10-01", 2.5)],
+        },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 2.5);
+    });
+
+    it("ケース35：開始日の日本時間 0 時ちょうどの散歩を旅の累計に含めることを確認する", async () => {
+      const body = await home({
+        challenge: { startedAt: "2026-12-28T20:15:00+09:00" },
+        me: { listWalkSessions: [walk("2026-12-28T00:00:00.000+09:00", 1000)] },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 1);
     });
   });
 

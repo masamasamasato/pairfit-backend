@@ -242,4 +242,89 @@ describe("歩行距離保存", () => {
       assert.equal(response.body.code, "WEEKLY_RESULT_CLOSED");
     });
   });
+
+  describe("旅チャレンジの累計", () => {
+    const startedTravel = {
+      listUsers: [{ userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" }],
+      mapTravelStatesByScopeId: {
+        pair_01: [{
+          scopeId: "pair_01",
+          courseId: "kanto" as const,
+          status: "in_progress" as const,
+          displayed: true,
+          startedAt: "2026-12-28T20:15:00+09:00",
+          mapDistanceKmByUserId: {},
+        }],
+      },
+    };
+
+    it("ケース1：歩行距離が同じ日の散歩より大きいとき、累計は歩行距離になることを確認する", async () => {
+      const response = await requestSaveWalkingDistance({
+        recordedDate: "2026-12-28",
+        body: { distance_km: 5, source: "healthkit" },
+        travelSeed: startedTravel,
+        walkSeed: {
+          listUsers: [{ userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" }],
+          mapWalkSessionsByUserId: { usr_me: [{ startedAt: "2026-12-28T09:00:00+09:00", distanceM: 3000 }] },
+        },
+      });
+      assert.equal(response.status, 200);
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me, 5);
+    });
+
+    it("ケース2：歩行距離が同じ日の散歩より小さいとき、累計は散歩距離のままであることを確認する", async () => {
+      const response = await requestSaveWalkingDistance({
+        recordedDate: "2026-12-28",
+        body: { distance_km: 3, source: "healthkit" },
+        travelSeed: startedTravel,
+        walkSeed: {
+          listUsers: [{ userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" }],
+          mapWalkSessionsByUserId: { usr_me: [{ startedAt: "2026-12-28T09:00:00+09:00", distanceM: 5000 }] },
+        },
+      });
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me, 5);
+    });
+
+    it("ケース3：開始日の歩行距離を累計に含めることを確認する", async () => {
+      const response = await requestSaveWalkingDistance({
+        recordedDate: "2026-12-28",
+        body: { distance_km: 2.5, source: "healthkit" },
+        travelSeed: startedTravel,
+      });
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me, 2.5);
+    });
+
+    it("ケース4：開始日前日の歩行距離は累計に含めないことを確認する", async () => {
+      const response = await requestSaveWalkingDistance({
+        recordedDate: "2026-12-27",
+        body: { distance_km: 9, source: "healthkit" },
+        travelSeed: startedTravel,
+      });
+      assert.equal(response.status, 200);
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me ?? 0, 0);
+    });
+
+    it("ケース5：歩行距離を上書きして散歩より小さくしたとき、累計は散歩距離に戻ることを確認する", async () => {
+      const response = await requestSaveWalkingDistance({
+        recordedDate: "2026-12-28",
+        body: { distance_km: 1, source: "healthkit" },
+        travelSeed: startedTravel,
+        seed: {
+          mapWalkingDistancesByUserId: {
+            usr_me: [{ recordedDate: "2026-12-28", distanceKm: 6, source: "healthkit", updatedAt: "2026-12-28T00:00:00.000Z" }],
+          },
+        },
+        walkSeed: {
+          listUsers: [{ userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" }],
+          mapWalkSessionsByUserId: { usr_me: [{ startedAt: "2026-12-28T09:00:00+09:00", distanceM: 3000 }] },
+        },
+      });
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me, 3);
+    });
+  });
 });

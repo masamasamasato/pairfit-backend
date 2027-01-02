@@ -170,4 +170,56 @@ describe("散歩記録削除", () => {
       assert.equal(saved?.meDistanceKm, 3.5);
     });
   });
+
+  describe("旅チャレンジの累計", () => {
+    const startedTravel = {
+      listUsers: [{ userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" }],
+      mapTravelStatesByScopeId: {
+        pair_01: [{
+          scopeId: "pair_01",
+          courseId: "kanto" as const,
+          status: "in_progress" as const,
+          displayed: true,
+          startedAt: "2026-12-01T00:00:00+09:00",
+          mapDistanceKmByUserId: { usr_me: 5.55 },
+        }],
+      },
+    };
+
+    it("ケース1：散歩を消しても同じ日の歩行距離の方が大きいとき、累計は歩行距離のままであることを確認する", async () => {
+      const response = await requestDeleteWalk({
+        walkId: "walk_new",
+        travelSeed: startedTravel,
+        walkingSeed: {
+          mapWalkingDistancesByUserId: {
+            usr_me: [{ recordedDate: "2026-12-27", distanceKm: 5, source: "healthkit", updatedAt: "2026-12-27T00:00:00.000Z" }],
+          },
+        },
+      });
+      assert.equal(response.status, 204);
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      // 残る散歩は 12/20 の 2.1km。12/27 は歩行距離 5km
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me, 7.1);
+    });
+
+    it("ケース2：散歩を消して同じ日の散歩合計が歩行距離を下回ったとき、累計は歩行距離になることを確認する", async () => {
+      const response = await requestDeleteWalk({
+        walkId: "walk_new",
+        travelSeed: startedTravel,
+        walkingSeed: {
+          mapWalkingDistancesByUserId: {
+            usr_me: [{ recordedDate: "2026-12-27", distanceKm: 2, source: "healthkit", updatedAt: "2026-12-27T00:00:00.000Z" }],
+          },
+        },
+      });
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me, 4.1);
+    });
+
+    it("ケース3：歩行距離がなく散歩を消したとき、累計は残った散歩距離であることを確認する", async () => {
+      const response = await requestDeleteWalk({ walkId: "walk_new", travelSeed: startedTravel });
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me, 2.1);
+    });
+  });
 });

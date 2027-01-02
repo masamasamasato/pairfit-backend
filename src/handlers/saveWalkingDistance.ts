@@ -7,6 +7,7 @@ import { sharedAccountDeletionRepository } from "../repositories/inMemoryAccount
 import { sharedWalkingDistanceRepository } from "../repositories/inMemoryWalkingDistanceRepository";
 import { InMemoryPairRepository } from "../repositories/inMemoryPairRepository";
 import { sharedWalkRepository } from "../repositories/inMemoryWalkRepository";
+import { sharedTravelChallengeRepository } from "../repositories/inMemoryTravelChallengeRepository";
 import { sharedWeeklyResultRepository } from "../repositories/inMemoryWeeklyResultRepository";
 import { WalkingDistanceService } from "../services/walkingDistance/walkingDistanceService";
 
@@ -17,6 +18,7 @@ const controller = new WalkingDistanceController(new WalkingDistanceService(
   sharedWeeklyResultRepository,
   sharedWalkRepository,
   new InMemoryPairRepository(),
+  sharedTravelChallengeRepository,
 ));
 
 export async function handler(

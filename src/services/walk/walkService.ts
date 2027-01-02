@@ -6,6 +6,8 @@ import { sharedWalkingDistanceRepository } from "../../repositories/inMemoryWalk
 import { sharedWeeklyResultRepository } from "../../repositories/inMemoryWeeklyResultRepository";
 import type { PairRepository } from "../../repositories/pairRepository";
 import type { WalkRepository } from "../../repositories/walkRepository";
+import type { TravelChallengeRepository } from "../../repositories/travelChallengeRepository";
+import { sharedTravelChallengeRepository } from "../../repositories/inMemoryTravelChallengeRepository";
 import { runCreateWalkFlow } from "./flow/createWalkFlow";
 import { runDeleteWalkFlow } from "./flow/deleteWalkFlow";
 import { runGetWalkFlow } from "./flow/getWalkFlow";
@@ -22,6 +24,7 @@ export class WalkService {
     private readonly weeklyResultRepository = sharedWeeklyResultRepository,
     private readonly walkingDistanceRepository = sharedWalkingDistanceRepository,
     private readonly deletionRepository = sharedAccountDeletionRepository,
+    private readonly travelChallengeRepository: TravelChallengeRepository = sharedTravelChallengeRepository,
   ) {}
 
   async listWalks(input: ListWalksInput): Promise<ListWalksOutput> {
@@ -38,6 +41,7 @@ export class WalkService {
       this.walkingDistanceRepository,
       this.pairRepository,
       this.nowProvider(),
+      this.travelChallengeRepository,
     );
   }
 
@@ -54,6 +58,7 @@ export class WalkService {
       this.walkingDistanceRepository,
       this.pairRepository,
       this.nowProvider(),
+      this.travelChallengeRepository,
     );
   }
 }

@@ -2,6 +2,9 @@ import { ServiceError } from "../../../errors/errorDefinitions";
 import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
 import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { WalkRepository } from "../../../repositories/walkRepository";
+import type { TravelChallengeRepository } from "../../../repositories/travelChallengeRepository";
+import { sharedTravelChallengeRepository } from "../../../repositories/inMemoryTravelChallengeRepository";
+import { refreshTravelDistance } from "../../travelChallenge/flow/refreshTravelDistanceFlow";
 import type { PairRepository } from "../../../repositories/pairRepository";
 import type { WalkingDistanceRepository } from "../../../repositories/walkingDistanceRepository";
 import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
@@ -19,6 +22,7 @@ export async function runDeleteWalkFlow(
   walkingDistanceRepository: WalkingDistanceRepository = sharedWalkingDistanceRepository,
   pairRepository?: PairRepository,
   now: Date = new Date(),
+  travelChallengeRepository: TravelChallengeRepository = sharedTravelChallengeRepository,
 ): Promise<DeleteWalkFlowOutput> {
   // 1. 認証済みのユーザーIDと散歩IDを検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
@@ -50,4 +54,11 @@ export async function runDeleteWalkFlow(
   if (!deletedWalk) {
     throw new ServiceError("WALK_NOT_FOUND");
   }
+  await refreshTravelDistance({
+    userId,
+    scopeId,
+    travelChallengeRepository,
+    walkRepository: repository,
+    walkingDistanceRepository,
+  });
 }

@@ -172,7 +172,13 @@ export async function getHomeSummaryFlow(
   const challenge = me.pairId != null
     ? await repository.findDisplayedChallenge({ pairId: me.pairId })
     : null;
-  const travelChallenge = buildTravelProgress({ challenge, listMeWalkSessions, listPartnerWalkSessions });
+  const travelChallenge = buildTravelProgress({
+    challenge,
+    listMeWalkSessions,
+    listPartnerWalkSessions,
+    listMeWalkingDistances,
+    listPartnerWalkingDistances,
+  });
 
   // 11. ホーム用のデータを返す。生体重・BMI は含めない
   return toGetHomeSummaryFlowOutput({

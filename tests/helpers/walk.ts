@@ -2,6 +2,7 @@ import { WalkController } from "../../src/controllers/walkController";
 import { InMemoryMediaStorageRepository } from "../../src/repositories/inMemoryMediaStorageRepository";
 import { InMemoryPairRepository } from "../../src/repositories/inMemoryPairRepository";
 import { InMemoryWalkRepository, type InMemoryWalkSeed } from "../../src/repositories/inMemoryWalkRepository";
+import { InMemoryTravelChallengeRepository, type InMemoryTravelSeed } from "../../src/repositories/inMemoryTravelChallengeRepository";
 import { InMemoryWalkingDistanceRepository, type InMemoryWalkingDistanceSeed } from "../../src/repositories/inMemoryWalkingDistanceRepository";
 import { InMemoryWeeklyResultRepository, type InMemoryWeeklyResultSeed } from "../../src/repositories/inMemoryWeeklyResultRepository";
 import { WalkService } from "../../src/services/walk/walkService";
@@ -62,6 +63,25 @@ export interface WalkRequestInput {
   now?: Date;
   weeklySeed?: InMemoryWeeklyResultSeed;
   walkingSeed?: InMemoryWalkingDistanceSeed;
+  travelSeed?: InMemoryTravelSeed;
+}
+
+function defaultTravelSeed(): InMemoryTravelSeed {
+  return {
+    listUsers: [
+      { userId: "usr_me", name: "まさと", gender: "male", colorCode: "#3A668C", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" },
+    ],
+    mapTravelStatesByScopeId: {
+      pair_01: [{
+        scopeId: "pair_01",
+        courseId: "kanto",
+        status: "in_progress",
+        displayed: true,
+        startedAt: "2026-12-01T00:00:00+09:00",
+        mapDistanceKmByUserId: {},
+      }],
+    },
+  };
 }
 
 export async function requestListWalks(input: WalkRequestInput = {}) {
@@ -82,6 +102,7 @@ export async function requestCreateWalk(input: WalkRequestInput = {}) {
   const mediaStorage = new InMemoryMediaStorageRepository("https://cdn.example.com");
   const weeklyResultRepository = new InMemoryWeeklyResultRepository(input.weeklySeed);
   const walkingDistanceRepository = new InMemoryWalkingDistanceRepository(input.walkingSeed);
+  const travelChallengeRepository = new InMemoryTravelChallengeRepository(input.travelSeed ?? defaultTravelSeed());
   const pairRepository = new InMemoryPairRepository({
     listUsers: [
       { userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" },
@@ -97,6 +118,8 @@ export async function requestCreateWalk(input: WalkRequestInput = {}) {
     () => input.now ?? new Date("2026-12-28T09:00:00+09:00"),
     weeklyResultRepository,
     walkingDistanceRepository,
+    undefined,
+    travelChallengeRepository,
   ));
   const event = {
     requestContext: "userId" in input
@@ -105,7 +128,7 @@ export async function requestCreateWalk(input: WalkRequestInput = {}) {
     body: input.rawBody ?? (input.body !== undefined ? JSON.stringify(input.body) : undefined),
   } as Parameters<WalkController["createWalk"]>[0];
   const response = await controller.createWalk(event);
-  return { status: response.statusCode, body: JSON.parse(response.body), repository, weeklyResultRepository };
+  return { status: response.statusCode, body: JSON.parse(response.body), repository, weeklyResultRepository, travelChallengeRepository };
 }
 
 export async function requestGetWalk(input: WalkRequestInput = {}) {
@@ -128,6 +151,7 @@ export async function requestDeleteWalk(input: WalkRequestInput = {}) {
   const mediaStorage = new InMemoryMediaStorageRepository("https://cdn.example.com");
   const weeklyResultRepository = new InMemoryWeeklyResultRepository(input.weeklySeed);
   const walkingDistanceRepository = new InMemoryWalkingDistanceRepository(input.walkingSeed);
+  const travelChallengeRepository = new InMemoryTravelChallengeRepository(input.travelSeed ?? defaultTravelSeed());
   const pairRepository = new InMemoryPairRepository({
     listUsers: [
       { userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" },
@@ -143,6 +167,8 @@ export async function requestDeleteWalk(input: WalkRequestInput = {}) {
     () => input.now ?? new Date("2026-12-28T09:00:00+09:00"),
     weeklyResultRepository,
     walkingDistanceRepository,
+    undefined,
+    travelChallengeRepository,
   ));
   const event = {
     requestContext: "userId" in input
@@ -156,5 +182,6 @@ export async function requestDeleteWalk(input: WalkRequestInput = {}) {
     body: response.body ? JSON.parse(response.body) : undefined,
     repository,
     weeklyResultRepository,
+    travelChallengeRepository,
   };
 }
