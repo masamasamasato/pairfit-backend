@@ -122,6 +122,7 @@ export const SAMPLE_TRAVEL_CHALLENGE = {
   courseId: "kanto",
   courseName: "関東一周",
   displayed: true,
+  startedAt: "2026-11-01T20:15:00+09:00",
   totalDistanceKm: 520,
   checkpoints: [
     { name: "横浜", distanceKm: 60 },

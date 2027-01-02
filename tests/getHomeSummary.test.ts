@@ -1813,6 +1813,31 @@ describe("ホーム集計取得", () => {
       });
       assert.equal(body.travel_challenge?.me_total_distance_km, 4.2);
     });
+
+    it("ケース33：既定の開始日より前の散歩を旅の累計に含めないことを確認する", async () => {
+      const body = await home({
+        me: { listWalkSessions: [walk("2026-09-30T23:59:59.999+09:00", 5000), walk("2026-10-01T00:00:00+09:00", 1000)] },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 1);
+    });
+
+    it("ケース34：既定の開始日より前の歩行距離を旅の累計に含めないことを確認する", async () => {
+      const body = await home({
+        me: {
+          listWalkSessions: [],
+          listWalkingDistances: [walking("2026-09-30", 9), walking("2026-10-01", 2.5)],
+        },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 2.5);
+    });
+
+    it("ケース35：開始日の日本時間 0 時ちょうどの散歩を旅の累計に含めることを確認する", async () => {
+      const body = await home({
+        challenge: { startedAt: "2026-12-28T20:15:00+09:00" },
+        me: { listWalkSessions: [walk("2026-12-28T00:00:00.000+09:00", 1000)] },
+      });
+      assert.equal(body.travel_challenge?.me_total_distance_km, 1);
+    });
   });
 
   describe("パートナー未連携時のホーム", () => {

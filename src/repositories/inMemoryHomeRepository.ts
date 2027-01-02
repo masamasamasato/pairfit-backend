@@ -61,6 +61,7 @@ export class InMemoryHomeRepository implements HomeRepository {
   async findDisplayedChallenge(_challengeInput: FindChallengeInput): Promise<FindChallengeOutput> {
     return {
       ...SAMPLE_TRAVEL_CHALLENGE,
+      startedAt: SAMPLE_TRAVEL_CHALLENGE.startedAt,
       checkpoints: SAMPLE_TRAVEL_CHALLENGE.checkpoints.map((checkpoint) => ({ ...checkpoint })),
     };
   }

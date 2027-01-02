@@ -30,15 +30,17 @@ export function withComputedTravelDistance({
   listPartnerWalkingDistances: WalkingDistanceRecord[] | null;
 }): TravelChallengeStateRecord | undefined {
   if (!state || state.status === "not_started") return state;
+  const startedAt = state.startedAt;
+  if (!startedAt) return state;
   const mapDistanceKmByUserId = { ...state.mapDistanceKmByUserId };
   mapDistanceKmByUserId[meUserId] = calcTravelChallengeDistanceKm({
-    startedAt: state.startedAt,
+    startedAt,
     listWalkSessions: listMeWalkSessions,
     listWalkingDistances: listMeWalkingDistances,
   });
   if (partnerUserId) {
     mapDistanceKmByUserId[partnerUserId] = calcTravelChallengeDistanceKm({
-      startedAt: state.startedAt,
+      startedAt,
       listWalkSessions: listPartnerWalkSessions ?? [],
       listWalkingDistances: listPartnerWalkingDistances ?? [],
     });

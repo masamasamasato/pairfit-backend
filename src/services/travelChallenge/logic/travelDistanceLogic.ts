@@ -8,7 +8,7 @@ function jstDateOf(isoText: string): string {
 }
 
 export interface CalcTravelChallengeDistanceKmInput {
-  startedAt: string | null;
+  startedAt: string;
   listWalkSessions: WalkSessionRecord[];
   listWalkingDistances: WalkingDistanceRecord[];
 }
@@ -19,7 +19,6 @@ export function calcTravelChallengeDistanceKm({
   listWalkSessions,
   listWalkingDistances,
 }: CalcTravelChallengeDistanceKmInput): number {
-  if (!startedAt) return 0;
   const startDate = jstDateOf(startedAt);
   const mapWalkKmByDate = new Map<string, number>();
   for (const walkSession of listWalkSessions) {

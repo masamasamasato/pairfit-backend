@@ -11,7 +11,7 @@ export function buildTravelProgress({
   listPartnerWalkingDistances = null,
 }: BuildTravelProgressInput): BuildTravelProgressOutput {
   if (!challenge?.displayed) return null;
-  const startedAt = challenge.startedAt ?? "1970-01-01T00:00:00.000Z";
+  const startedAt = challenge.startedAt;
   const meTotalKm = round1(calcTravelChallengeDistanceKm({
     startedAt,
     listWalkSessions: listMeWalkSessions,
