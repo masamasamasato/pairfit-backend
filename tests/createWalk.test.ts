@@ -140,4 +140,111 @@ describe("散歩記録登録", () => {
       assert.equal(response.body.code, expectedOutput8.code);
     });
   });
+
+  describe("先週の確定後の登録拒否", () => {
+    const lastWeekWalk = {
+      ...VALID_WALK_BODY,
+      started_at: "2026-12-22T07:00:00+09:00",
+      ended_at: "2026-12-22T07:36:30+09:00",
+    };
+
+    it("ケース1：月曜 11:59 で前週の散歩を登録したとき、201 を返すことを確認する", async () => {
+      const response = await requestCreateWalk({
+        body: lastWeekWalk,
+        now: new Date("2026-12-28T02:59:00.000Z"),
+      });
+      assert.equal(response.status, 201);
+    });
+
+    it("ケース2：月曜 12:00 で前週の散歩を登録したとき、409 WEEKLY_RESULT_CLOSED を返すことを確認する", async () => {
+      const response = await requestCreateWalk({
+        body: lastWeekWalk,
+        now: new Date("2026-12-28T03:00:00.000Z"),
+      });
+      assert.equal(response.status, 409);
+      assert.equal(response.body.code, "WEEKLY_RESULT_CLOSED");
+    });
+
+    it("ケース3：勝敗が確定したあとで前週の散歩を登録したとき、409 WEEKLY_RESULT_CLOSED を返すことを確認する", async () => {
+      const response = await requestCreateWalk({
+        body: lastWeekWalk,
+        now: new Date("2026-12-28T02:00:00.000Z"),
+        weeklySeed: {
+          listResults: [{
+            userId: "usr_me",
+            partnerUserId: "usr_partner",
+            weekStartDate: "2026-12-21",
+            weekEndDate: "2026-12-27",
+            meDistanceKm: 5,
+            partnerDistanceKm: 3,
+            weeklyResult: "me",
+            listDistanceSeries: [],
+            confirmedAt: "2026-12-28T01:00:00.000Z",
+          }],
+        },
+      });
+      assert.equal(response.status, 409);
+      assert.equal(response.body.code, "WEEKLY_RESULT_CLOSED");
+    });
+
+    it("ケース4：1人だけ月曜の散歩を登録したとき、先週の勝敗を確定しないことを確認する", async () => {
+      const response = await requestCreateWalk({
+        body: VALID_WALK_BODY,
+        now: new Date("2026-12-28T02:00:00.000Z"),
+        weeklySeed: {
+          listMemberships: [{
+            userAId: "usr_me",
+            userBId: "usr_partner",
+            pairedAt: "2026-12-01T00:00:00.000Z",
+            unpairedAt: null,
+          }],
+        },
+      });
+      assert.equal(response.status, 201);
+      assert.equal(await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" }), null);
+    });
+
+    it("ケース5：2人目が月曜の散歩を登録したとき、先週の勝敗を確定して保存することを確認する", async () => {
+      const response = await requestCreateWalk({
+        body: VALID_WALK_BODY,
+        now: new Date("2026-12-28T02:00:00.000Z"),
+        weeklySeed: {
+          listMemberships: [{
+            userAId: "usr_me",
+            userBId: "usr_partner",
+            pairedAt: "2026-12-01T00:00:00.000Z",
+            unpairedAt: null,
+          }],
+        },
+        seed: createWalkSeed({
+          listUsers: [
+            { userId: "usr_me", name: "まさと", gender: "male", colorCode: "#3A668C", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" },
+            { userId: "usr_partner", name: "はるか", gender: "female", colorCode: "#B85572", heightCm: 158, targetWeightKg: 50, pairId: "pair_01" },
+          ],
+          mapWalkSessionsByUserId: {
+            usr_me: [{
+              walkId: "walk_last",
+              title: "前週",
+              startedAt: "2026-12-22T07:00:00+09:00",
+              endedAt: "2026-12-22T07:30:00+09:00",
+              distanceM: 5000,
+              durationSec: 1800,
+              routeGeojson: { type: "LineString", coordinates: [[139.75, 35.68], [139.76, 35.68]] },
+            }],
+            usr_partner: [{
+              walkId: "walk_partner_monday",
+              title: "月曜",
+              startedAt: "2026-12-28T07:00:00+09:00",
+              endedAt: "2026-12-28T07:20:00+09:00",
+              distanceM: 3000,
+              durationSec: 1200,
+              routeGeojson: { type: "LineString", coordinates: [[139.75, 35.68], [139.76, 35.68]] },
+            }],
+          },
+        }),
+      });
+      assert.equal(response.status, 201);
+      assert.equal((await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" }))?.weeklyResult, "me");
+    });
+  });
 });

@@ -19,6 +19,9 @@ export class WalkService {
     private readonly walkIdFactory: () => string = () => `${WALK_ID_PREFIX}${randomUUID().replace(/-/g, "").slice(0, 10)}`,
     private readonly pairRepository?: PairRepository,
     private readonly nowProvider: () => Date = () => new Date(),
+    private readonly weeklyResultRepository = sharedWeeklyResultRepository,
+    private readonly walkingDistanceRepository = sharedWalkingDistanceRepository,
+    private readonly deletionRepository = sharedAccountDeletionRepository,
   ) {}
 
   async listWalks(input: ListWalksInput): Promise<ListWalksOutput> {
@@ -30,9 +33,9 @@ export class WalkService {
       { ...input, walkIdFactory: this.walkIdFactory },
       this.repository,
       this.mediaStorage,
-      sharedAccountDeletionRepository,
-      sharedWeeklyResultRepository,
-      sharedWalkingDistanceRepository,
+      this.deletionRepository,
+      this.weeklyResultRepository,
+      this.walkingDistanceRepository,
       this.pairRepository,
       this.nowProvider(),
     );

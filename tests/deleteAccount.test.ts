@@ -609,4 +609,42 @@ describe("アカウント削除", () => {
       assert.equal(response.body.code, "ACCOUNT_DELETED");
     });
   });
+
+  describe("週ごとの結果", () => {
+    it("ケース1：アカウント削除したとき、退会者とパートナー側の週結果を消すことを確認する", async () => {
+      const response = await requestDeleteAccount({
+        userId: "usr_me",
+        requestKey: VALID_REQUEST_KEY,
+        weeklySeed: {
+          listResults: [
+            {
+              userId: "usr_me",
+              partnerUserId: "usr_partner",
+              weekStartDate: "2026-12-21",
+              weekEndDate: "2026-12-27",
+              meDistanceKm: 5,
+              partnerDistanceKm: 3,
+              weeklyResult: "me",
+              listDistanceSeries: [],
+              confirmedAt: "2026-12-28T03:00:00.000Z",
+            },
+            {
+              userId: "usr_partner",
+              partnerUserId: "usr_me",
+              weekStartDate: "2026-12-21",
+              weekEndDate: "2026-12-27",
+              meDistanceKm: 3,
+              partnerDistanceKm: 5,
+              weeklyResult: "partner",
+              listDistanceSeries: [],
+              confirmedAt: "2026-12-28T03:00:00.000Z",
+            },
+          ],
+        },
+      });
+      assert.equal(response.status, 202);
+      assert.equal(await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" }), null);
+      assert.equal(await response.weeklyResultRepository.findResult({ userId: "usr_partner", weekStartDate: "2026-12-21" }), null);
+    });
+  });
 });

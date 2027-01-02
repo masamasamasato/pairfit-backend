@@ -28,7 +28,7 @@ import { DEFAULT_PERIOD, MAP_PERIOD_BY_NAME } from "../../../constants";
 import type { PairRepository } from "../../../repositories/pairRepository";
 import type { WalkRepository } from "../../../repositories/walkRepository";
 import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
-import { confirmLastWeekIfReady } from "../weeklyResultConfirm";
+import { confirmLastWeekIfReady } from "./confirmWeeklyResultFlow";
 import { lastWeekRange } from "../logic/weeklyResultLogic";
 
 export async function getHomeSummaryFlow(

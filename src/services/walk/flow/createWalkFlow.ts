@@ -9,7 +9,7 @@ import type { WalkingDistanceRepository } from "../../../repositories/walkingDis
 import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
 import { sharedWalkingDistanceRepository } from "../../../repositories/inMemoryWalkingDistanceRepository";
 import { sharedWeeklyResultRepository } from "../../../repositories/inMemoryWeeklyResultRepository";
-import { confirmLastWeekIfReady, isWeeklyWriteClosed } from "../../home/weeklyResultConfirm";
+import { confirmLastWeekIfReady, isWeeklyWriteClosed } from "../../home/flow/confirmWeeklyResultFlow";
 import { jstDateOf } from "../../home/logic/weeklyResultLogic";
 import { todayInJst } from "../../home/logic/periodDiffLogic";
 import { assertAccountWritable } from "../../account/accountAccess";

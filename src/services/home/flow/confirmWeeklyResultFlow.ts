@@ -1,9 +1,9 @@
-import type { PairRepository } from "../../repositories/pairRepository";
-import type { WalkRepository } from "../../repositories/walkRepository";
-import type { WalkingDistanceRepository } from "../../repositories/walkingDistanceRepository";
-import type { WeeklyResultRepository } from "../../repositories/weeklyResultRepository";
-import type { WeeklyResultRecord } from "../../repositories/models";
-import { buildDistanceSeries } from "./logic/periodDiffLogic";
+import type { PairRepository } from "../../../repositories/pairRepository";
+import type { WalkRepository } from "../../../repositories/walkRepository";
+import type { WalkingDistanceRepository } from "../../../repositories/walkingDistanceRepository";
+import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
+import type { WeeklyResultRecord } from "../../../repositories/models";
+import { buildDistanceSeries } from "../logic/periodDiffLogic";
 import {
   confirmationMonday,
   decideWeeklyResult,
@@ -13,7 +13,7 @@ import {
   wasPairedWholeWeek,
   weekDistanceKm,
   weekRangeOf,
-} from "./logic/weeklyResultLogic";
+} from "../logic/weeklyResultLogic";
 
 export async function confirmLastWeekIfReady(
   userId: string,

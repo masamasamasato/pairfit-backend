@@ -6,7 +6,7 @@ import type { PairRepository } from "../../../repositories/pairRepository";
 import type { WalkRepository } from "../../../repositories/walkRepository";
 import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
 import { sharedWeeklyResultRepository } from "../../../repositories/inMemoryWeeklyResultRepository";
-import { confirmLastWeekIfReady, isWeeklyWriteClosed } from "../../home/weeklyResultConfirm";
+import { confirmLastWeekIfReady, isWeeklyWriteClosed } from "../../home/flow/confirmWeeklyResultFlow";
 import { jstDateOf } from "../../home/logic/weeklyResultLogic";
 import { assertAccountWritable } from "../../account/accountAccess";
 import { isValidCalendarDate } from "../../weight/logic/weightLogic";

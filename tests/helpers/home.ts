@@ -43,6 +43,13 @@ export interface HomeInput extends RequestOptions {
   paired?: boolean;
   challenge?: (Partial<TravelChallengeRecord> & { weight_kg?: number }) | null;
   failure?: { error: unknown };
+  weekly?: {
+    weeklyResultRepository: import("../../src/repositories/weeklyResultRepository").WeeklyResultRepository;
+    pairRepository: import("../../src/repositories/pairRepository").PairRepository;
+    walkRepository: import("../../src/repositories/walkRepository").WalkRepository;
+    walkingDistanceRepository?: import("../../src/repositories/walkingDistanceRepository").WalkingDistanceRepository;
+    now?: Date;
+  };
 }
 
 export type HomeResponse = components["schemas"]["HomeSummary"] & { code?: string; message?: string };
@@ -140,7 +147,19 @@ export async function request(input: HomeInput = {}) {
     requestContext: { authorizer: { jwt: { claims: { sub: user } } } },
     queryStringParameters: "period" in input ? { period: input.period } : undefined,
   };
-  const service = new HomeSummaryService(repository, input.now ? undefined : () => input.today ?? "2026-12-30");
+  const service = new HomeSummaryService(
+    repository,
+    input.now ? undefined : () => input.today ?? "2026-12-30",
+    input.weekly
+      ? {
+          weeklyResultRepository: input.weekly.weeklyResultRepository,
+          pairRepository: input.weekly.pairRepository,
+          walkRepository: input.weekly.walkRepository,
+          walkingDistanceRepository: input.weekly.walkingDistanceRepository,
+          nowProvider: () => input.weekly?.now ?? new Date(input.now ?? "2026-12-28T03:00:00.000Z"),
+        }
+      : undefined,
+  );
   if (input.now) mock.timers.enable({ apis: ["Date"], now: new Date(input.now) });
   try {
     const response = await new HomeSummaryController(service).getHomeSummary(event as GetHomeSummaryControllerInput);
