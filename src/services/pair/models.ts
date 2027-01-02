@@ -30,7 +30,7 @@ export interface DeletePairInput {
 export interface DeletePairOutput {
   pairStatus: "none";
 }
-export type DeletePairFlowInput = DeletePairInput;
+export type DeletePairFlowInput = DeletePairInput & { now: Date };
 export type DeletePairFlowOutput = DeletePairOutput;
 
 export interface CreatePairInviteInput {

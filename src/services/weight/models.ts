@@ -7,7 +7,7 @@ export interface ListWeightsInput {
 }
 
 export interface ListWeightsOutput {
-  period: Period;
+  period: Exclude<Period, "last_week">;
   latestWeightKg: number | null;
   changeKg: number | null;
   targetWeightKg: number | null;

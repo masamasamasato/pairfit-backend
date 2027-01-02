@@ -25,6 +25,10 @@ export const MAP_PERIOD_BY_NAME = {
   MONTH: "month",
   START: "start",
 } as const;
+// ホーム集計の先週確定期間
+export const LAST_WEEK_PERIOD = "last_week";
+// 先週の勝敗を確定する月曜の時刻（日本時間の時）
+export const WEEKLY_RESULT_CUTOFF_HOUR = 12;
 // 期間を省略したときに使う集計期間
 export const DEFAULT_PERIOD = MAP_PERIOD_BY_NAME.WEEK;
 

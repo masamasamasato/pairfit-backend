@@ -25,12 +25,23 @@ import {
   type HomeMember,
 } from "../models";
 import { DEFAULT_PERIOD, MAP_PERIOD_BY_NAME } from "../../../constants";
+import type { PairRepository } from "../../../repositories/pairRepository";
+import type { WalkRepository } from "../../../repositories/walkRepository";
+import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
+import { confirmLastWeekIfReady } from "../weeklyResultConfirm";
+import { lastWeekRange } from "../logic/weeklyResultLogic";
 
 export async function getHomeSummaryFlow(
   repository: HomeRepository,
   homeInput: GetHomeSummaryFlowInput,
   deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
   walkingDistanceRepository: WalkingDistanceRepository = sharedWalkingDistanceRepository,
+  weeklyDeps?: {
+    now: Date;
+    weeklyResultRepository: WeeklyResultRepository;
+    pairRepository: PairRepository;
+    walkRepository: WalkRepository;
+  },
 ): Promise<GetHomeSummaryFlowOutput> {
   // 1. 認証情報と期間を検証する。期間の省略時は week
   const { userId, today } = homeInput;
@@ -39,8 +50,25 @@ export async function getHomeSummaryFlow(
   }
   await assertAccountReadable(userId, deletionRepository, new Date().toISOString());
   const period = homeInput.period ?? DEFAULT_PERIOD;
-  if (period !== MAP_PERIOD_BY_NAME.WEEK && period !== MAP_PERIOD_BY_NAME.MONTH && period !== MAP_PERIOD_BY_NAME.START) {
+  if (
+    period !== MAP_PERIOD_BY_NAME.WEEK
+    && period !== MAP_PERIOD_BY_NAME.MONTH
+    && period !== MAP_PERIOD_BY_NAME.START
+    && period !== "last_week"
+  ) {
     throw new ServiceError("INVALID_PERIOD");
+  }
+
+  if (weeklyDeps) {
+    await confirmLastWeekIfReady(
+      userId,
+      today,
+      weeklyDeps.now,
+      weeklyDeps.weeklyResultRepository,
+      weeklyDeps.pairRepository,
+      weeklyDeps.walkRepository,
+      walkingDistanceRepository,
+    );
   }
 
   // 2. 自分のプロフィールを取得する。登録がなければここで終了する
@@ -103,17 +131,42 @@ export async function getHomeSummaryFlow(
 
   // 8. 体重変化と距離のリード差を求める
   const weightRank = weightLead({ meChange: meMember.weightChangeKg, partnerChange: partnerMember?.weightChangeKg ?? null });
-  const distanceRank = distanceLead({ meKm: meMember.distanceKm, partnerKm: partnerMember?.distanceKm ?? null });
+  let weeklyResult: GetHomeSummaryFlowOutput["weeklyResult"] = null;
+  let distanceRank = distanceLead({ meKm: meMember.distanceKm, partnerKm: partnerMember?.distanceKm ?? null });
+  if (period === "last_week") {
+    const saved = weeklyDeps
+      ? await weeklyDeps.weeklyResultRepository.findResult({ userId, weekStartDate: lastWeekRange(today).startDate })
+      : null;
+    if (saved) {
+      weeklyResult = saved.weeklyResult;
+      meMember.distanceKm = saved.meDistanceKm;
+      if (partnerMember && saved.partnerDistanceKm != null) partnerMember.distanceKm = saved.partnerDistanceKm;
+      distanceRank = saved.partnerDistanceKm == null
+        ? null
+        : {
+            leader: saved.weeklyResult === "me" || saved.weeklyResult === "partner" ? saved.weeklyResult : null,
+            diffKm: Math.round(Math.abs(saved.meDistanceKm - saved.partnerDistanceKm) * 10) / 10,
+          };
+    } else {
+      distanceRank = partnerMember
+        ? { leader: null, diffKm: Math.round(Math.abs(meMember.distanceKm - partnerMember.distanceKm) * 10) / 10 }
+        : null;
+    }
+  }
 
   // 9. グラフ用の系列（体重変化の差分、距離の累計）を作る
   const listWeightSeries = buildWeightSeries({ listMeWeightLogs, listPartnerWeightLogs, range });
-  const listDistanceSeries = buildDistanceSeries({
+  let listDistanceSeries = buildDistanceSeries({
     listMeWalkSessions,
     listPartnerWalkSessions,
     listMeWalkingDistances,
     listPartnerWalkingDistances,
     range,
   });
+  if (period === "last_week" && weeklyDeps) {
+    const savedSeries = await weeklyDeps.weeklyResultRepository.findResult({ userId, weekStartDate: lastWeekRange(today).startDate });
+    if (savedSeries) listDistanceSeries = savedSeries.listDistanceSeries;
+  }
 
   // 10. ホームのミニマップに表示中の旅チャレンジ概要を作る
   const challenge = me.pairId != null
@@ -132,5 +185,6 @@ export async function getHomeSummaryFlow(
     listWeightSeries,
     listDistanceSeries,
     travelChallenge,
+    weeklyResult,
   });
 }

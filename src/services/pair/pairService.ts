@@ -30,7 +30,7 @@ export class PairService {
   }
 
   async deletePair(input: DeletePairInput): Promise<DeletePairOutput> {
-    return runDeletePairFlow(input, this.repository);
+    return runDeletePairFlow({ ...input, now: this.nowProvider() }, this.repository);
   }
 
   async createPairInvite(input: CreatePairInviteInput): Promise<CreatePairInviteOutput> {

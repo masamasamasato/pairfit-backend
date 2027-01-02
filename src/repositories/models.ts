@@ -94,6 +94,40 @@ export type SaveWalkingDistanceOutput = WalkingDistanceRecord;
 export interface DeleteAllWalkingDistancesInput { userId: string }
 export type DeleteAllWalkingDistancesOutput = number;
 
+export type WeeklyResultName = "me" | "partner" | "tie" | "none";
+
+export interface WeeklyResultRecord {
+  userId: string;
+  partnerUserId: string | null;
+  weekStartDate: string;
+  weekEndDate: string;
+  meDistanceKm: number;
+  partnerDistanceKm: number | null;
+  weeklyResult: WeeklyResultName;
+  listDistanceSeries: { date: string; meDistanceKm: number; partnerDistanceKm: number | null }[];
+  confirmedAt: string;
+}
+
+export interface PairMembershipRecord {
+  userAId: string;
+  userBId: string;
+  pairedAt: string;
+  unpairedAt: string | null;
+}
+
+export interface FindWeeklyResultInput { userId: string; weekStartDate: string }
+export type FindWeeklyResultOutput = WeeklyResultRecord | null;
+export interface SaveWeeklyResultInput { result: WeeklyResultRecord }
+export type SaveWeeklyResultOutput = WeeklyResultRecord;
+export interface DeleteWeeklyResultsByUserInput { userId: string }
+export type DeleteWeeklyResultsByUserOutput = void;
+export interface ListPairMembershipsInput { userId: string }
+export type ListPairMembershipsOutput = PairMembershipRecord[];
+export interface SavePairMembershipInput { membership: PairMembershipRecord }
+export type SavePairMembershipOutput = PairMembershipRecord;
+export interface ClosePairMembershipInput { userId: string; unpairedAt: string }
+export type ClosePairMembershipOutput = void;
+
 export interface FindChallengeInput { pairId: string }
 export type FindChallengeOutput = TravelChallengeRecord | null;
 

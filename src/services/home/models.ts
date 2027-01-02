@@ -36,7 +36,7 @@ export interface GetHomeSummaryOutput extends WithoutPrivateBodyData {
   listWeightSeries: WeightSeriesPoint[];
   listDistanceSeries: DistanceSeriesPoint[];
   travelChallenge: HomeTravelChallenge | null;
-  weeklyResult: null;
+  weeklyResult: "me" | "partner" | "tie" | "none" | null;
 }
 
 export interface GetHomeSummaryFlowInput extends GetHomeSummaryInput {
@@ -70,8 +70,9 @@ export interface ToGetHomeSummaryFlowOutputInput
   range: DateRange;
   weightRank: WeightLeadOutput;
   distanceRank: DistanceLeadOutput;
+  weeklyResult: GetHomeSummaryOutput["weeklyResult"];
 }
-export function toGetHomeSummaryFlowOutput({ range, weightRank, distanceRank, ...homeFields }: ToGetHomeSummaryFlowOutputInput): GetHomeSummaryFlowOutput {
+export function toGetHomeSummaryFlowOutput({ range, weightRank, distanceRank, weeklyResult, ...homeFields }: ToGetHomeSummaryFlowOutputInput): GetHomeSummaryFlowOutput {
   const lead: GetHomeSummaryOutput["lead"] = {};
   if (weightRank) lead.weight = weightRank;
   if (distanceRank) lead.distance = distanceRank;
@@ -85,6 +86,6 @@ export function toGetHomeSummaryFlowOutput({ range, weightRank, distanceRank, ..
     listWeightSeries: homeFields.listWeightSeries,
     listDistanceSeries: homeFields.listDistanceSeries,
     travelChallenge: homeFields.travelChallenge,
-    weeklyResult: null,
+    weeklyResult,
   };
 }

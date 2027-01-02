@@ -3,6 +3,8 @@ import { ServiceError } from "../../../errors/errorDefinitions";
 import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
 import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { PairRepository } from "../../../repositories/pairRepository";
+import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
+import { sharedWeeklyResultRepository } from "../../../repositories/inMemoryWeeklyResultRepository";
 import { assertAccountWritable } from "../../account/accountAccess";
 import { calculateBodyStage } from "../../home/logic/bodyStageLogic";
 import { latestWeight } from "../../home/logic/periodDiffLogic";
@@ -14,6 +16,7 @@ export async function runJoinPairFlow(
   input: JoinPairFlowInput,
   repository: PairRepository,
   deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
+  weeklyResultRepository: WeeklyResultRepository = sharedWeeklyResultRepository,
 ): Promise<JoinPairFlowOutput> {
   // 1. 認証済みのユーザーIDと招待コードの形式を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
@@ -61,6 +64,14 @@ export async function runJoinPairFlow(
     repository.updateUserPairId({ userId: linkedPair.userAId, pairId: linkedPair.pairId }),
     repository.updateUserPairId({ userId, pairId: linkedPair.pairId }),
   ]);
+  await weeklyResultRepository.saveMembership({
+    membership: {
+      userAId: linkedPair.userAId,
+      userBId: userId,
+      pairedAt: input.now.toISOString(),
+      unpairedAt: null,
+    },
+  });
 
   // 5. パートナーの公開プロフィールを組み立てて返す（生体重・BMI・身長は含めない）
   const [partner, listPartnerWeights] = await Promise.all([
