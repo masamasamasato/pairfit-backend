@@ -1,7 +1,10 @@
 import { MAX_WALK_TITLE_LENGTH } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
 import type { MediaStorageRepository } from "../../../repositories/mediaStorageRepository";
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { WalkRepository } from "../../../repositories/walkRepository";
+import { assertAccountWritable } from "../../account/accountAccess";
 import { calcAveragePaceSecPerKm, isValidGeoJsonLineString, isValidRfc3339DateTime } from "../logic/walkLogic";
 import { toCreateWalkFlowOutput, type CreateWalkFlowInput, type CreateWalkFlowOutput } from "../models";
 
@@ -9,11 +12,13 @@ export async function runCreateWalkFlow(
   input: CreateWalkFlowInput,
   repository: WalkRepository,
   mediaStorage: MediaStorageRepository,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<CreateWalkFlowOutput> {
   // 1. 認証済みのユーザーIDとリクエスト本文を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
+  await assertAccountWritable(input.userId, deletionRepository, new Date().toISOString());
   if (!input.isValidBody) {
     throw new ServiceError("INVALID_REQUEST");
   }

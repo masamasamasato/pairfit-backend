@@ -1,4 +1,7 @@
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { HomeRepository } from "../../../repositories/homeRepository";
+import { assertAccountReadable } from "../../account/accountAccess";
 import { ServiceError } from "../../../errors/errorDefinitions";
 import { calculateBodyStage } from "../logic/bodyStageLogic";
 import {
@@ -24,12 +27,14 @@ import { DEFAULT_PERIOD, MAP_PERIOD_BY_NAME } from "../../../constants";
 export async function getHomeSummaryFlow(
   repository: HomeRepository,
   homeInput: GetHomeSummaryFlowInput,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<GetHomeSummaryFlowOutput> {
   // 1. 認証情報と期間を検証する。期間の省略時は week
   const { userId, today } = homeInput;
   if (typeof userId !== "string" || userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
+  await assertAccountReadable(userId, deletionRepository, new Date().toISOString());
   const period = homeInput.period ?? DEFAULT_PERIOD;
   if (period !== MAP_PERIOD_BY_NAME.WEEK && period !== MAP_PERIOD_BY_NAME.MONTH && period !== MAP_PERIOD_BY_NAME.START) {
     throw new ServiceError("INVALID_PERIOD");

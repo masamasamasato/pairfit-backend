@@ -9,8 +9,12 @@ import type { CreateWalkInput, CreateWalkOutput, DeleteWalkInput, GetWalkInput, 
 import type { CreateSpotInput, CreateSpotOutput, DeleteSpotInput, ListSpotsInput, ListSpotsOutput, SpotOutput, UpdateSpotInput, UpdateSpotOutput } from "../services/spot/models";
 import type { CreatePresignedUploadInput, CreatePresignedUploadOutput } from "../services/media/models";
 import type { ListTravelChallengesInput, ListTravelChallengesOutput, SelectTravelChallengeInput, SelectTravelChallengeOutput, TravelChallengeOutput } from "../services/travelChallenge/models";
+import type { DeleteAccountInput, DeleteAccountOutput, GetAccountDeletionInput, GetAccountDeletionOutput } from "../services/account/models";
 import {
   CONTENT_TYPE_HEADER,
+  CACHE_CONTROL_HEADER,
+  CACHE_CONTROL_NO_STORE,
+  HTTP_STATUS_ACCEPTED,
   HTTP_STATUS_CREATED,
   HTTP_STATUS_NO_CONTENT,
   HTTP_STATUS_OK,
@@ -20,7 +24,7 @@ import {
 
 interface JsonResponse extends APIGatewayProxyStructuredResultV2 {
   statusCode: number;
-  headers: Record<typeof CONTENT_TYPE_HEADER, typeof JSON_CONTENT_TYPE>;
+  headers: Record<string, string>;
   body: string;
 }
 
@@ -68,6 +72,7 @@ export function toGetHomeSummaryControllerOutput(summary: GetHomeSummaryOutput):
       partner_distance_km: point.partnerDistanceKm,
     })),
     travel_challenge: toTravelChallengeResponse(summary.travelChallenge),
+    weekly_result: summary.weeklyResult,
   };
   if (summary.lead.weight) {
     response.lead.weight = { leader: summary.lead.weight.leader, diff_kg: summary.lead.weight.diffKg };
@@ -627,7 +632,7 @@ export function toCreatePresignedUploadControllerOutput(
     method: upload.method,
     headers: upload.headers,
     s3_key: upload.s3Key,
-    expires_in_sec: upload.expiresInSec,
+    expires_in_sec: 900,
   };
   return toCreatedJsonResponse(response);
 }
@@ -711,4 +716,60 @@ export function toSelectTravelChallengeControllerOutput(
   course: SelectTravelChallengeOutput,
 ): SelectTravelChallengeControllerOutput {
   return toJsonResponse(HTTP_STATUS_OK, toTravelChallengeItemResponse(course));
+}
+
+// アカウント削除
+export type DeleteAccountControllerInput = ApiControllerInput;
+export type DeleteAccountControllerOutput = JsonResponse;
+export type GetAccountDeletionControllerInput = ApiControllerInput;
+export type GetAccountDeletionControllerOutput = JsonResponse;
+
+function readHeader(event: ApiControllerInput, name: string): unknown {
+  const headers = event.headers ?? {};
+  return headers[name] ?? headers[name.toLowerCase()];
+}
+
+export function toDeleteAccountServiceInput(event: DeleteAccountControllerInput): DeleteAccountInput {
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    authorization: readHeader(event, "authorization"),
+    requestKey: readHeader(event, "Deletion-Request-Key"),
+    appleAuthorizationCode: readHeader(event, "Apple-Authorization-Code"),
+  };
+}
+
+export function toDeleteAccountControllerOutput(job: DeleteAccountOutput): DeleteAccountControllerOutput {
+  return toJsonResponse(HTTP_STATUS_ACCEPTED, {
+    deletion_id: job.deletionId,
+    deletion_receipt: job.deletionReceipt,
+    status: job.status,
+    deletion_started: job.deletionStarted,
+  });
+}
+
+export function toGetAccountDeletionServiceInput(event: GetAccountDeletionControllerInput): GetAccountDeletionInput {
+  const deletionReceipt = readHeader(event, "Deletion-Receipt");
+  return {
+    userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    authorization: readHeader(event, "authorization"),
+    deletionReceipt,
+    hasDeletionReceipt: deletionReceipt !== undefined,
+  };
+}
+
+export function toGetAccountDeletionControllerOutput(
+  job: GetAccountDeletionOutput,
+): GetAccountDeletionControllerOutput {
+  return {
+    statusCode: HTTP_STATUS_OK,
+    headers: {
+      [CONTENT_TYPE_HEADER]: JSON_CONTENT_TYPE,
+      [CACHE_CONTROL_HEADER]: CACHE_CONTROL_NO_STORE,
+    },
+    body: JSON.stringify({
+      deletion_id: job.deletionId,
+      status: job.status,
+      deletion_started: job.deletionStarted,
+    }),
+  };
 }

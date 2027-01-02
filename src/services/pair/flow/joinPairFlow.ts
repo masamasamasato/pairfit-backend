@@ -1,6 +1,9 @@
 import { MAP_PAIR_STATUS_BY_NAME } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { PairRepository } from "../../../repositories/pairRepository";
+import { assertAccountWritable } from "../../account/accountAccess";
 import { calculateBodyStage } from "../../home/logic/bodyStageLogic";
 import { latestWeight } from "../../home/logic/periodDiffLogic";
 import { isProfileRegistered } from "../../me/logic/meLogic";
@@ -10,11 +13,13 @@ import { toJoinPairFlowOutput, toPartnerProfileOutput, type JoinPairFlowInput, t
 export async function runJoinPairFlow(
   input: JoinPairFlowInput,
   repository: PairRepository,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<JoinPairFlowOutput> {
   // 1. 認証済みのユーザーIDと招待コードの形式を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
+  await assertAccountWritable(input.userId, deletionRepository, input.now.toISOString());
   if (!input.isValidBody || !isValidInviteCode({ inviteCode: input.inviteCode })) {
     throw new ServiceError("INVALID_INVITE_CODE");
   }

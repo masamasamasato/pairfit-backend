@@ -15,6 +15,8 @@ export interface UserRecord {
   heightCm: number | null;
   targetWeightKg: number | null;
   pairId: string | null;
+  usesAppleSignIn?: boolean;
+  appleSubject?: string | null;
 }
 
 /** Pairs テーブルの1件 */
@@ -252,3 +254,77 @@ export interface ActivateTravelChallengeInput {
   now: string;
 }
 export type ActivateTravelChallengeOutput = TravelChallengeStateRecord;
+
+export type AccountDeletionStatusName = "pending" | "completed" | "failed";
+
+/** アカウント削除ジョブ */
+export interface AccountDeletionJobRecord {
+  deletionId: string;
+  userId: string;
+  deletionReceipt: string;
+  status: AccountDeletionStatusName;
+  deletionStarted: boolean;
+  listRequestKeys: string[];
+  appleRefreshToken: string | null;
+  appleRevoked: boolean;
+  startedAt: string | null;
+  completedAt: string | null;
+  lastUploadExpiresAt: string | null;
+  dataDeleted?: boolean;
+}
+
+export interface DeletedAccountRecord {
+  userId: string;
+  completedAt: string;
+}
+
+export interface FindAccountDeletionByUserInput { userId: string }
+export type FindAccountDeletionByUserOutput = AccountDeletionJobRecord | null;
+export interface FindAccountDeletionByRequestKeyInput { requestKey: string }
+export type FindAccountDeletionByRequestKeyOutput = AccountDeletionJobRecord | null;
+export interface FindAccountDeletionByReceiptInput { deletionReceipt: string }
+export type FindAccountDeletionByReceiptOutput = AccountDeletionJobRecord | null;
+export interface SaveAccountDeletionInput { job: AccountDeletionJobRecord }
+export type SaveAccountDeletionOutput = AccountDeletionJobRecord;
+export interface FindDeletedAccountInput { userId: string }
+export type FindDeletedAccountOutput = DeletedAccountRecord | null;
+export interface SaveDeletedAccountInput { account: DeletedAccountRecord }
+export type SaveDeletedAccountOutput = DeletedAccountRecord;
+export interface IsPhotoKeyBlockedInput { s3Key: string }
+export type IsPhotoKeyBlockedOutput = boolean;
+export interface SavePhotoKeyBlockInput { s3Key: string; deletionId: string }
+export type SavePhotoKeyBlockOutput = void;
+
+export interface ExchangeAppleAuthorizationCodeInput { authorizationCode: string }
+export type ExchangeAppleAuthorizationCodeOutput = { appleSubject: string; refreshToken: string } | null;
+export interface RevokeAppleTokenInput { refreshToken: string }
+export type RevokeAppleTokenOutput = boolean;
+
+export interface DeleteUserInput { userId: string }
+export type DeleteUserOutput = boolean;
+
+export interface JsonWebKeyRecord {
+  kid: string;
+  kty: string;
+  n: string;
+  e: string;
+}
+
+export interface VerifyCognitoJwtInput {
+  token: string;
+  now: Date;
+}
+export type VerifyCognitoJwtOutput = { userId: string; expired: boolean } | null;
+
+export interface SavePhotoKeyOwnerInput { s3Key: string; userId: string }
+export type SavePhotoKeyOwnerOutput = void;
+export interface FindPhotoKeyOwnerInput { s3Key: string }
+export type FindPhotoKeyOwnerOutput = string | null;
+export interface ListPhotoKeysByUserInput { userId: string }
+export type ListPhotoKeysByUserOutput = string[];
+
+export interface MoveSpotsToScopeInput {
+  fromScopeId: string;
+  toScopeId: string;
+}
+export type MoveSpotsToScopeOutput = void;

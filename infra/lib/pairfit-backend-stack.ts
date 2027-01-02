@@ -133,6 +133,14 @@ const MAP_PERMISSIONS_BY_OPERATION: Record<ApiRoute["operationId"], RoutePermiss
     listReadTables: ["users", "pairs"],
     listReadWriteTables: ["travelChallenges"],
   },
+  deleteAccount: {
+    listReadTables: ["users", "pairs", "spots"],
+    listReadWriteTables: ["users", "pairs", "weightLogs", "walkSessions", "spots", "travelChallenges"],
+  },
+  getAccountDeletion: {
+    listReadTables: ["users"],
+    listReadWriteTables: [],
+  },
 };
 
 const REPO_ROOT = path.join(__dirname, "..", "..");
@@ -280,6 +288,8 @@ export class PairfitBackendStack extends cdk.Stack {
           SPOTS_TABLE: spots.tableName,
           TRAVEL_CHALLENGES_TABLE: travelChallenges.tableName,
           MEDIA_BUCKET: mediaBucket.bucketName,
+          COGNITO_ISSUER: `https://cognito-idp.${this.region}.amazonaws.com/${userPool.userPoolId}`,
+          COGNITO_CLIENT_ID: userPoolClient.userPoolClientId,
         },
         bundling: {
           format: OutputFormat.CJS,

@@ -403,7 +403,7 @@ describe("ホーム集計取得", () => {
 
     const invalidPeriodResponse = {
       code: "INVALID_PERIOD",
-      message: "period は week、month、start のいずれかを指定してください。",
+      message: "period は week、month、start、last_week のいずれかを指定してください。",
     };
 
     const inputData22 = { period: "" };
@@ -1958,7 +1958,7 @@ describe("ホーム集計取得", () => {
   // 公開を許可する項目。これ以外の項目が入れ子にあっても不合格にする
   const setAllowedKeys = new Set([
     "period", "period_start_date", "period_end_date", "me", "partner", "lead",
-    "weight_series", "distance_series", "travel_challenge",
+    "weight_series", "distance_series", "travel_challenge", "weekly_result",
     "user_id", "name", "gender", "color_code", "body_stage", "weight_change_kg", "distance_km",
     "weight", "distance", "leader", "diff_kg", "diff_km",
     "date", "me_change_kg", "partner_change_kg", "me_distance_km", "partner_distance_km",

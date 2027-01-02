@@ -36,6 +36,7 @@ export interface GetHomeSummaryOutput extends WithoutPrivateBodyData {
   listWeightSeries: WeightSeriesPoint[];
   listDistanceSeries: DistanceSeriesPoint[];
   travelChallenge: HomeTravelChallenge | null;
+  weeklyResult: null;
 }
 
 export interface GetHomeSummaryFlowInput extends GetHomeSummaryInput {
@@ -65,7 +66,7 @@ export function toHomeMember({ user, bodyStage, weightChangeKg, distanceKm }: To
 }
 
 export interface ToGetHomeSummaryFlowOutputInput
-  extends Omit<GetHomeSummaryFlowOutput, "periodStartDate" | "periodEndDate" | "lead"> {
+  extends Omit<GetHomeSummaryFlowOutput, "periodStartDate" | "periodEndDate" | "lead" | "weeklyResult"> {
   range: DateRange;
   weightRank: WeightLeadOutput;
   distanceRank: DistanceLeadOutput;
@@ -84,5 +85,6 @@ export function toGetHomeSummaryFlowOutput({ range, weightRank, distanceRank, ..
     listWeightSeries: homeFields.listWeightSeries,
     listDistanceSeries: homeFields.listDistanceSeries,
     travelChallenge: homeFields.travelChallenge,
+    weeklyResult: null,
   };
 }

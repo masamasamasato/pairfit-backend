@@ -16,6 +16,8 @@ import type {
   SaveUserOutput,
   SaveWeightLogInput,
   SaveWeightLogOutput,
+  DeleteUserInput,
+  DeleteUserOutput,
 } from "./models";
 
 export interface MeRepository {
@@ -27,4 +29,5 @@ export interface MeRepository {
   deleteAllWeightLogs(input: DeleteAllWeightLogsInput): Promise<DeleteAllWeightLogsOutput>;
   deleteAllWalkSessions(input: DeleteAllWalkSessionsInput): Promise<DeleteAllWalkSessionsOutput>;
   resetTravelChallenges(input: ResetTravelChallengesInput): Promise<ResetTravelChallengesOutput>;
+  deleteUser(input: DeleteUserInput): Promise<DeleteUserOutput>;
 }

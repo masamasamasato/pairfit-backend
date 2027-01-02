@@ -2,7 +2,10 @@ import { MAX_SPOT_MEMO_LENGTH, MAX_SPOT_NAME_LENGTH } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
 import type { MediaStorageRepository } from "../../../repositories/mediaStorageRepository";
 import type { UpdateSpotByScopeInput } from "../../../repositories/models";
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { SpotRepository } from "../../../repositories/spotRepository";
+import { assertAccountWritable, assertPhotoKeysWritable } from "../../account/accountAccess";
 import { isValidSpotS3Key } from "../logic/spotLogic";
 import { toSpotOutput, toUpdateSpotFlowOutput, type UpdateSpotFlowInput, type UpdateSpotFlowOutput } from "../models";
 
@@ -10,11 +13,13 @@ export async function runUpdateSpotFlow(
   input: UpdateSpotFlowInput,
   repository: SpotRepository,
   mediaStorage: MediaStorageRepository,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<UpdateSpotFlowOutput> {
   // 1. 認証済みのユーザーID・スポットID・本文を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
+  await assertAccountWritable(input.userId, deletionRepository, new Date().toISOString());
   if (typeof input.spotId !== "string" || input.spotId.trim().length === 0 || !input.isValidBody) {
     throw new ServiceError("INVALID_REQUEST");
   }
@@ -47,13 +52,17 @@ export async function runUpdateSpotFlow(
   }
 
   if (input.hasPhotoS3Keys && input.listPhotoS3Keys !== undefined) {
+    const current = await repository.findSpotByScope({ scopeId, spotId });
     if (
       !Array.isArray(input.listPhotoS3Keys)
-      || !input.listPhotoS3Keys.every((s3Key) => isValidSpotS3Key({ s3Key, scopeId }))
+      || !input.listPhotoS3Keys.every((s3Key) =>
+        current?.listPhotoS3Keys.includes(s3Key) === true || isValidSpotS3Key({ s3Key, scopeId }),
+      )
     ) {
       throw new ServiceError("INVALID_REQUEST");
     }
     patch.listPhotoS3Keys = [...input.listPhotoS3Keys];
+    await assertPhotoKeysWritable(patch.listPhotoS3Keys, deletionRepository);
   }
 
   // 3. 送信項目だけを原子的に部分更新する（他ペアや未存在は 404）

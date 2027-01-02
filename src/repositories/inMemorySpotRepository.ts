@@ -14,6 +14,10 @@ import type {
   SpotRecord,
   UpdateSpotByScopeInput,
   UpdateSpotByScopeOutput,
+  UpdateUserPairIdInput,
+  UpdateUserPairIdOutput,
+  MoveSpotsToScopeInput,
+  MoveSpotsToScopeOutput,
   UserRecord,
 } from "./models";
 import type { SpotRepository } from "./spotRepository";
@@ -79,6 +83,20 @@ export class InMemorySpotRepository implements SpotRepository {
     listSpots[index] = updated;
     this.mapSpotsByScopeId.set(scopeId, listSpots);
     return { ...updated, listPhotoS3Keys: [...updated.listPhotoS3Keys] };
+  }
+
+  async updateUserPairId({ userId, pairId }: UpdateUserPairIdInput): Promise<UpdateUserPairIdOutput> {
+    const user = this.mapUserById.get(userId);
+    if (!user) return;
+    this.mapUserById.set(userId, { ...user, pairId });
+  }
+
+  async moveSpotsToScope({ fromScopeId, toScopeId }: MoveSpotsToScopeInput): Promise<MoveSpotsToScopeOutput> {
+    if (fromScopeId === toScopeId) return;
+    const listFrom = this.mapSpotsByScopeId.get(fromScopeId) ?? [];
+    const listTo = this.mapSpotsByScopeId.get(toScopeId) ?? [];
+    this.mapSpotsByScopeId.set(toScopeId, [...listTo, ...listFrom.map((spot) => ({ ...spot, pairId: toScopeId, listPhotoS3Keys: [...spot.listPhotoS3Keys] }))]);
+    this.mapSpotsByScopeId.delete(fromScopeId);
   }
 
   async deleteSpotByScope({ scopeId, spotId }: DeleteSpotByScopeInput): Promise<DeleteSpotByScopeOutput> {

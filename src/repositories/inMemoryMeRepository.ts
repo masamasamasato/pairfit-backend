@@ -5,6 +5,8 @@ import type {
   DeleteAllWalkSessionsOutput,
   DeleteAllWeightLogsInput,
   DeleteAllWeightLogsOutput,
+  DeleteUserInput,
+  DeleteUserOutput,
   FindPairByUserInput,
   FindPairByUserOutput,
   FindUserInput,
@@ -154,6 +156,10 @@ export class InMemoryMeRepository implements MeRepository {
       this.mapTravelStatesByScopeId.set(scopeId, listUpdatedStates);
     }
     return wasReset;
+  }
+
+  async deleteUser({ userId }: DeleteUserInput): Promise<DeleteUserOutput> {
+    return this.mapUserById.delete(userId);
   }
 }
 

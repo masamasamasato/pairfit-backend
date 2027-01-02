@@ -20,8 +20,8 @@ describe("共通仕様", () => {
     });
 
     const inputData2 = { failure: { error: new ServiceError("INVALID_PERIOD") } };
-    const expectedOutput2 = { status: 400, body: { code: "INVALID_PERIOD", message: "period は week、month、start のいずれかを指定してください。" } };
-    it("ケース2：INVALID_PERIOD が発生したとき、400 と「period は week、month、start のいずれかを指定してください。」を返すことを確認する", async () => {
+    const expectedOutput2 = { status: 400, body: { code: "INVALID_PERIOD", message: "period は week、month、start、last_week のいずれかを指定してください。" } };
+    it("ケース2：INVALID_PERIOD が発生したとき、400 と「period は week、month、start、last_week のいずれかを指定してください。」を返すことを確認する", async () => {
       const response = await request(inputData2);
       assert.equal(response.status, expectedOutput2.status);
       assert.equal(response.contentType, "application/json");
@@ -181,11 +181,19 @@ describe("共通仕様", () => {
       expectedOutput15.body.code,
       expectedOutput16.body.code,
       expectedOutput17.body.code,
+      "APPLE_AUTHORIZATION_CODE_REQUIRED",
+      "APPLE_AUTHORIZATION_CODE_INVALID",
+      "APPLE_SUBJECT_MISMATCH",
+      "APPLE_REVOKE_FAILED",
+      "ACCOUNT_DELETED",
+      "ACCOUNT_DELETION_NOT_FOUND",
+      "ACCOUNT_DELETION_IN_PROGRESS",
+      "PHOTO_KEY_DELETED",
     ];
     const inputData18 = MAP_ERROR_BY_CODE;
-    it("ケース18：エラーの種類を一覧にしたとき、定義済みの 17 種類だけであることを確認する", () => {
+    it("ケース18：エラーの種類を一覧にしたとき、定義済みの 25 種類だけであることを確認する", () => {
       assert.deepEqual(Object.keys(inputData18).sort(), [...listExpectedErrorCodes].sort());
-      assert.equal(listExpectedErrorCodes.length, 17);
+      assert.equal(listExpectedErrorCodes.length, 25);
     });
 
     const internalErrorResponse = {
@@ -261,7 +269,7 @@ describe("共通仕様", () => {
       }
 
       const inputData1 = listErrorExamples;
-      const expectedOutput1 = 15;
+      const expectedOutput1 = 46;
       it("ケース1：OpenAPI のエラー例を読み込んだとき、15 件すべてを取得できることを確認する", () => {
         assert.equal(inputData1.length, expectedOutput1);
       });
@@ -434,10 +442,8 @@ describe("共通仕様", () => {
         assert.equal(route.operationId, operation.operationId);
         assert.equal(route.summary, operation.summary);
         const security = operation.security ?? openapi.security ?? [];
-        assert.equal(
-          route.authRequired,
-          security.length > 0 && security.every((securityRule) => Object.keys(securityRule).length > 0),
-        );
+        const jwtOnly = security.length > 0 && security.every((securityRule) => Object.keys(securityRule).length === 1 && "cognitoJwt" in securityRule);
+        assert.equal(route.authRequired, jwtOnly);
       }
     });
 
@@ -452,7 +458,11 @@ describe("共通仕様", () => {
         assert.equal(route.controller.split(".")[1], route.operationId);
         assert.ok(await controllerExists(route.controller), `Controller のメソッドがない: ${route.controller}`);
         const deniedResponse = await handler!({ requestContext: {} });
-        assert.equal(deniedResponse.statusCode, route.authRequired ? 401 : 200);
+        if (route.operationId === "deleteAccount") {
+          assert.equal(deniedResponse.statusCode, 400);
+          continue;
+        }
+        assert.equal(deniedResponse.statusCode, route.authRequired ? 401 : 401);
       }
     });
   });

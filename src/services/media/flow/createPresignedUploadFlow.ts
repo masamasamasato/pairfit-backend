@@ -6,7 +6,10 @@ import {
 } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
 import type { MediaStorageRepository } from "../../../repositories/mediaStorageRepository";
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { SpotRepository } from "../../../repositories/spotRepository";
+import { assertAccountWritable } from "../../account/accountAccess";
 import { buildUploadS3Key, isAllowedMediaContentType } from "../logic/mediaLogic";
 import {
   toCreatePresignedUploadFlowOutput,
@@ -18,11 +21,13 @@ export async function runCreatePresignedUploadFlow(
   input: CreatePresignedUploadFlowInput,
   spotRepository: SpotRepository,
   mediaStorage: MediaStorageRepository,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<CreatePresignedUploadFlowOutput> {
   // 1. 認証済みのユーザーIDとリクエスト本文を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
+  await assertAccountWritable(input.userId, deletionRepository, new Date().toISOString());
   if (!input.isValidBody) {
     throw new ServiceError("INVALID_REQUEST");
   }
@@ -55,6 +60,7 @@ export async function runCreatePresignedUploadFlow(
   });
 
   // 3. Content-Type と有効期限を制限した署名付き PUT URL を発行して返す
+  await deletionRepository.savePhotoKeyOwner({ s3Key, userId });
   const uploadUrl = await mediaStorage.createPresignedUploadUrl({
     s3Key,
     contentType: input.contentType,

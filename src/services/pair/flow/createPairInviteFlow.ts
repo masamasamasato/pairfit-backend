@@ -1,18 +1,23 @@
 import { MAX_INVITE_CODE_ATTEMPTS } from "../../../constants";
 import { ServiceError } from "../../../errors/errorDefinitions";
+import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
+import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { PairRepository } from "../../../repositories/pairRepository";
+import { assertAccountWritable } from "../../account/accountAccess";
 import { calcInviteExpiresAt, isInviteActive } from "../logic/pairLogic";
 import { toCreatePairInviteFlowOutput, type CreatePairInviteFlowInput, type CreatePairInviteFlowOutput } from "../models";
 
 export async function runCreatePairInviteFlow(
   input: CreatePairInviteFlowInput,
   repository: PairRepository,
+  deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
 ): Promise<CreatePairInviteFlowOutput> {
   // 1. 認証済みのユーザーIDがあるかを検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
     throw new ServiceError("UNAUTHORIZED");
   }
   const userId = input.userId;
+  await assertAccountWritable(userId, deletionRepository, input.now.toISOString());
   const nowMs = input.now.getTime();
 
   // 2. すでに連携済みならエラー、有効な未使用コードがあれば再利用して返す
