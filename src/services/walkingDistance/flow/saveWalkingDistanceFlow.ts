@@ -2,6 +2,9 @@ import { ServiceError } from "../../../errors/errorDefinitions";
 import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
 import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { WalkingDistanceRepository } from "../../../repositories/walkingDistanceRepository";
+import type { TravelChallengeRepository } from "../../../repositories/travelChallengeRepository";
+import { sharedTravelChallengeRepository } from "../../../repositories/inMemoryTravelChallengeRepository";
+import { refreshTravelDistance } from "../../travelChallenge/flow/refreshTravelDistanceFlow";
 import type { PairRepository } from "../../../repositories/pairRepository";
 import type { WalkRepository } from "../../../repositories/walkRepository";
 import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
@@ -20,6 +23,7 @@ export async function runSaveWalkingDistanceFlow(
   weeklyResultRepository: WeeklyResultRepository = sharedWeeklyResultRepository,
   walkRepository?: WalkRepository,
   pairRepository?: PairRepository,
+  travelChallengeRepository: TravelChallengeRepository = sharedTravelChallengeRepository,
 ): Promise<SaveWalkingDistanceFlowOutput> {
   // 1. 認証済みのユーザーIDとリクエスト本文を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
@@ -66,6 +70,17 @@ export async function runSaveWalkingDistanceFlow(
         repository,
       );
     }
+  }
+
+  if (walkRepository) {
+    const user = await walkRepository.findUser({ userId: input.userId });
+    await refreshTravelDistance({
+      userId: input.userId,
+      scopeId: user?.pairId ?? input.userId,
+      travelChallengeRepository,
+      walkRepository,
+      walkingDistanceRepository: repository,
+    });
   }
 
   // 3. 保存した歩行距離を返す

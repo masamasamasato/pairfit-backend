@@ -22,6 +22,7 @@ export class HomeSummaryService {
     private readonly repository: HomeRepository,
     private readonly today: () => string = todayInJst,
     private readonly weeklyDeps?: HomeWeeklyDeps,
+    private readonly walkingDistanceRepository: WalkingDistanceRepository = sharedWalkingDistanceRepository,
   ) {}
 
   async getHomeSummary(homeInput: GetHomeSummaryInput): Promise<GetHomeSummaryOutput> {
@@ -30,7 +31,7 @@ export class HomeSummaryService {
       this.repository,
       { ...homeInput, today: this.today() },
       sharedAccountDeletionRepository,
-      this.weeklyDeps?.walkingDistanceRepository ?? sharedWalkingDistanceRepository,
+      this.weeklyDeps?.walkingDistanceRepository ?? this.walkingDistanceRepository,
       this.weeklyDeps
         ? {
             now,

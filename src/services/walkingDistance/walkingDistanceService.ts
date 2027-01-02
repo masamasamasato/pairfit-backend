@@ -3,6 +3,8 @@ import { sharedAccountDeletionRepository } from "../../repositories/inMemoryAcco
 import type { WalkingDistanceRepository } from "../../repositories/walkingDistanceRepository";
 import type { PairRepository } from "../../repositories/pairRepository";
 import type { WalkRepository } from "../../repositories/walkRepository";
+import type { TravelChallengeRepository } from "../../repositories/travelChallengeRepository";
+import { sharedTravelChallengeRepository } from "../../repositories/inMemoryTravelChallengeRepository";
 import type { WeeklyResultRepository } from "../../repositories/weeklyResultRepository";
 import { sharedWeeklyResultRepository } from "../../repositories/inMemoryWeeklyResultRepository";
 import { todayInJst } from "../home/logic/periodDiffLogic";
@@ -17,6 +19,7 @@ export class WalkingDistanceService {
     private readonly weeklyResultRepository: WeeklyResultRepository = sharedWeeklyResultRepository,
     private readonly walkRepository?: WalkRepository,
     private readonly pairRepository?: PairRepository,
+    private readonly travelChallengeRepository: TravelChallengeRepository = sharedTravelChallengeRepository,
   ) {}
 
   async saveWalkingDistance(input: SaveWalkingDistanceInput): Promise<SaveWalkingDistanceOutput> {
@@ -28,6 +31,7 @@ export class WalkingDistanceService {
       this.weeklyResultRepository,
       this.walkRepository,
       this.pairRepository,
+      this.travelChallengeRepository,
     );
   }
 }

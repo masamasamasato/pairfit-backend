@@ -1,10 +1,17 @@
 import { TravelChallengeController } from "../controllers/travelChallengeController";
 import type { ListTravelChallengesControllerInput, ListTravelChallengesControllerOutput } from "../controllers/models";
-import { InMemoryTravelChallengeRepository } from "../repositories/inMemoryTravelChallengeRepository";
+import { sharedTravelChallengeRepository } from "../repositories/inMemoryTravelChallengeRepository";
+import { sharedWalkRepository } from "../repositories/inMemoryWalkRepository";
+import { sharedWalkingDistanceRepository } from "../repositories/inMemoryWalkingDistanceRepository";
 import { TravelChallengeService } from "../services/travelChallenge/travelChallengeService";
 
 const controller = new TravelChallengeController(
-  new TravelChallengeService(new InMemoryTravelChallengeRepository()),
+  new TravelChallengeService(
+    sharedTravelChallengeRepository,
+    undefined,
+    sharedWalkRepository,
+    sharedWalkingDistanceRepository,
+  ),
 );
 
 export async function handler(

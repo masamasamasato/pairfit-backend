@@ -101,6 +101,8 @@ export class InMemoryTravelChallengeRepository implements TravelChallengeReposit
   }
 }
 
+export const sharedTravelChallengeRepository = new InMemoryTravelChallengeRepository();
+
 function createDefaultTravelSeed(): InMemoryTravelSeed {
   return {
     listUsers: [{ ...SAMPLE_ME }, { ...SAMPLE_PARTNER }],

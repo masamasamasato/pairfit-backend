@@ -106,5 +106,7 @@ export interface BuildTravelProgressInput {
   challenge: TravelChallengeRecord | null;
   listMeWalkSessions: WalkSessionRecord[];
   listPartnerWalkSessions: WalkSessionRecord[] | null;
+  listMeWalkingDistances?: WalkingDistanceRecord[];
+  listPartnerWalkingDistances?: WalkingDistanceRecord[] | null;
 }
 export type BuildTravelProgressOutput = HomeTravelChallenge | null;

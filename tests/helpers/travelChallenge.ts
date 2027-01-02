@@ -3,6 +3,12 @@ import {
   InMemoryTravelChallengeRepository,
   type InMemoryTravelSeed,
 } from "../../src/repositories/inMemoryTravelChallengeRepository";
+import { InMemoryWalkRepository, type InMemoryWalkSeed } from "../../src/repositories/inMemoryWalkRepository";
+import {
+  InMemoryWalkingDistanceRepository,
+  type InMemoryWalkingDistanceSeed,
+} from "../../src/repositories/inMemoryWalkingDistanceRepository";
+import type { WalkSessionRecord } from "../../src/repositories/models";
 import { TravelChallengeService } from "../../src/services/travelChallenge/travelChallengeService";
 
 export function createTravelSeed(overrides: Partial<InMemoryTravelSeed> = {}): InMemoryTravelSeed {
@@ -36,15 +42,49 @@ export function createTravelSeed(overrides: Partial<InMemoryTravelSeed> = {}): I
   };
 }
 
+function walkSeedFromStored(seed: InMemoryTravelSeed): InMemoryWalkSeed {
+  const mapWalkSessionsByUserId: Record<string, WalkSessionRecord[]> = {};
+  const mapSeen = new Map<string, Set<string>>();
+  for (const listStates of Object.values(seed.mapTravelStatesByScopeId ?? {})) {
+    for (const state of listStates) {
+      if (!state.startedAt || state.status === "not_started") continue;
+      for (const [userId, distanceKm] of Object.entries(state.mapDistanceKmByUserId)) {
+        if (distanceKm <= 0) continue;
+        const key = `${state.startedAt}:${distanceKm}`;
+        const seen = mapSeen.get(userId) ?? new Set<string>();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        mapSeen.set(userId, seen);
+        const listWalks = mapWalkSessionsByUserId[userId] ?? [];
+        listWalks.push({ startedAt: state.startedAt, distanceM: Math.round(distanceKm * 1000) });
+        mapWalkSessionsByUserId[userId] = listWalks;
+      }
+    }
+  }
+  return { listUsers: seed.listUsers, mapWalkSessionsByUserId };
+}
+
 export interface TravelRequestInput {
   userId?: unknown;
   courseId?: string;
   seed?: InMemoryTravelSeed;
+  walkSeed?: InMemoryWalkSeed;
+  walkingSeed?: InMemoryWalkingDistanceSeed;
+}
+
+function createTravelController(input: TravelRequestInput, nowProvider?: () => Date) {
+  const seed = input.seed ?? createTravelSeed();
+  const repository = new InMemoryTravelChallengeRepository(seed);
+  const walkRepository = new InMemoryWalkRepository(input.walkSeed ?? walkSeedFromStored(seed));
+  const walkingDistanceRepository = new InMemoryWalkingDistanceRepository(input.walkingSeed);
+  const service = nowProvider
+    ? new TravelChallengeService(repository, nowProvider, walkRepository, walkingDistanceRepository)
+    : new TravelChallengeService(repository, undefined, walkRepository, walkingDistanceRepository);
+  return { repository, walkRepository, walkingDistanceRepository, controller: new TravelChallengeController(service) };
 }
 
 export async function requestListTravelChallenges(input: TravelRequestInput = {}) {
-  const repository = new InMemoryTravelChallengeRepository(input.seed ?? createTravelSeed());
-  const controller = new TravelChallengeController(new TravelChallengeService(repository));
+  const { repository, controller } = createTravelController(input);
   const event = {
     requestContext: "userId" in input
       ? (input.userId === undefined ? {} : { authorizer: { jwt: { claims: { sub: input.userId } } } })
@@ -57,10 +97,7 @@ export async function requestListTravelChallenges(input: TravelRequestInput = {}
 export const FIXED_TRAVEL_NOW = new Date("2026-12-28T09:00:00Z");
 
 export async function requestSelectTravelChallenge(input: TravelRequestInput = {}) {
-  const repository = new InMemoryTravelChallengeRepository(input.seed ?? createTravelSeed());
-  const controller = new TravelChallengeController(
-    new TravelChallengeService(repository, () => FIXED_TRAVEL_NOW),
-  );
+  const { repository, controller } = createTravelController(input, () => FIXED_TRAVEL_NOW);
   const event = {
     requestContext: "userId" in input
       ? (input.userId === undefined ? {} : { authorizer: { jwt: { claims: { sub: input.userId } } } })

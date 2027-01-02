@@ -2,6 +2,7 @@ import { WalkingDistanceController } from "../../src/controllers/walkingDistance
 import { InMemoryAccountDeletionRepository, type InMemoryAccountDeletionSeed } from "../../src/repositories/inMemoryAccountDeletionRepository";
 import { InMemoryWalkingDistanceRepository, type InMemoryWalkingDistanceSeed } from "../../src/repositories/inMemoryWalkingDistanceRepository";
 import { InMemoryWalkRepository, type InMemoryWalkSeed } from "../../src/repositories/inMemoryWalkRepository";
+import { InMemoryTravelChallengeRepository, type InMemoryTravelSeed } from "../../src/repositories/inMemoryTravelChallengeRepository";
 import { InMemoryPairRepository } from "../../src/repositories/inMemoryPairRepository";
 import { InMemoryWeeklyResultRepository, type InMemoryWeeklyResultSeed } from "../../src/repositories/inMemoryWeeklyResultRepository";
 import { WalkingDistanceService } from "../../src/services/walkingDistance/walkingDistanceService";
@@ -19,13 +20,30 @@ export interface WalkingDistanceRequestInput {
   weeklySeed?: InMemoryWeeklyResultSeed;
   walkSeed?: InMemoryWalkSeed;
   pairCreatedAt?: string;
+  travelSeed?: InMemoryTravelSeed;
 }
 
 export async function requestSaveWalkingDistance(input: WalkingDistanceRequestInput = {}) {
   const repository = new InMemoryWalkingDistanceRepository(input.seed);
   const deletionRepository = new InMemoryAccountDeletionRepository(input.deletionSeed);
   const weeklyResultRepository = new InMemoryWeeklyResultRepository(input.weeklySeed);
-  const walkRepository = new InMemoryWalkRepository(input.walkSeed ?? { listUsers: [], mapWalkSessionsByUserId: {} });
+  const walkRepository = new InMemoryWalkRepository(input.walkSeed ?? {
+    listUsers: [{ userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" }],
+    mapWalkSessionsByUserId: {},
+  });
+  const travelChallengeRepository = new InMemoryTravelChallengeRepository(input.travelSeed ?? {
+    listUsers: [{ userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" }],
+    mapTravelStatesByScopeId: {
+      pair_01: [{
+        scopeId: "pair_01",
+        courseId: "kanto",
+        status: "in_progress",
+        displayed: true,
+        startedAt: "2026-12-01T00:00:00+09:00",
+        mapDistanceKmByUserId: {},
+      }],
+    },
+  });
   const pairRepository = new InMemoryPairRepository({
     listUsers: [
       { userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" },
@@ -48,6 +66,7 @@ export async function requestSaveWalkingDistance(input: WalkingDistanceRequestIn
       weeklyResultRepository,
       walkRepository,
       pairRepository,
+      travelChallengeRepository,
     ),
   );
   const event = {
@@ -58,5 +77,5 @@ export async function requestSaveWalkingDistance(input: WalkingDistanceRequestIn
     body: input.rawBody ?? (input.body !== undefined ? JSON.stringify(input.body) : undefined),
   } as unknown as Parameters<WalkingDistanceController["saveWalkingDistance"]>[0];
   const response = await controller.saveWalkingDistance(event);
-  return { status: response.statusCode, body: JSON.parse(response.body), repository, weeklyResultRepository };
+  return { status: response.statusCode, body: JSON.parse(response.body), repository, weeklyResultRepository, travelChallengeRepository };
 }

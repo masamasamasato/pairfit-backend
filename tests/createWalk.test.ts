@@ -247,4 +247,74 @@ describe("散歩記録登録", () => {
       assert.equal((await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" }))?.weeklyResult, "me");
     });
   });
+
+  describe("旅チャレンジの累計", () => {
+    const emptyWalkSeed = createWalkSeed({ mapWalkSessionsByUserId: { usr_me: [] } });
+    const startedTravel = {
+      listUsers: [{ userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" }],
+      mapTravelStatesByScopeId: {
+        pair_01: [{
+          scopeId: "pair_01",
+          courseId: "kanto" as const,
+          status: "in_progress" as const,
+          displayed: true,
+          startedAt: "2026-12-28T20:15:00+09:00",
+          mapDistanceKmByUserId: {},
+        }],
+      },
+    };
+
+    it("ケース1：同じ日の歩行距離が散歩より大きいとき、累計は歩行距離のままであることを確認する", async () => {
+      const response = await requestCreateWalk({
+        body: { ...VALID_WALK_BODY, distance_m: 3000, spot_ids: [] },
+        seed: emptyWalkSeed,
+        travelSeed: startedTravel,
+        walkingSeed: {
+          mapWalkingDistancesByUserId: {
+            usr_me: [{ recordedDate: "2026-12-28", distanceKm: 5, source: "healthkit", updatedAt: "2026-12-28T00:00:00.000Z" }],
+          },
+        },
+      });
+      assert.equal(response.status, 201);
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me, 5);
+    });
+
+    it("ケース2：同じ日の散歩が歩行距離より大きいとき、累計は散歩距離になることを確認する", async () => {
+      const response = await requestCreateWalk({
+        body: { ...VALID_WALK_BODY, distance_m: 5000, duration_sec: 3600, spot_ids: [] },
+        seed: emptyWalkSeed,
+        travelSeed: startedTravel,
+        walkingSeed: {
+          mapWalkingDistancesByUserId: {
+            usr_me: [{ recordedDate: "2026-12-28", distanceKm: 3, source: "healthkit", updatedAt: "2026-12-28T00:00:00.000Z" }],
+          },
+        },
+      });
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me, 5);
+    });
+
+    it("ケース3：開始日の日本時間 0 時の散歩を累計に含めることを確認する", async () => {
+      const response = await requestCreateWalk({
+        body: { ...VALID_WALK_BODY, started_at: "2026-12-28T00:00:00+09:00", ended_at: "2026-12-28T00:20:00+09:00", distance_m: 1000, duration_sec: 1200, spot_ids: [] },
+        seed: emptyWalkSeed,
+        travelSeed: startedTravel,
+      });
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me, 1);
+    });
+
+    it("ケース4：開始日前日の散歩は累計に含めないことを確認する", async () => {
+      const response = await requestCreateWalk({
+        body: { ...VALID_WALK_BODY, started_at: "2026-12-27T23:59:59.999+09:00", ended_at: "2026-12-28T00:10:00+09:00", distance_m: 1000, duration_sec: 600, spot_ids: [] },
+        seed: emptyWalkSeed,
+        travelSeed: startedTravel,
+        now: new Date("2026-12-28T09:00:00+09:00"),
+      });
+      assert.equal(response.status, 201);
+      const kanto = (await response.travelChallengeRepository.listTravelStatesByScope({ scopeId: "pair_01" }))[0];
+      assert.equal(kanto?.mapDistanceKmByUserId.usr_me, 0);
+    });
+  });
 });
