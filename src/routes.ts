@@ -133,6 +133,15 @@ export const listRoutes = [
     authRequired: true,
   },
   {
+    method: "PUT",
+    path: "/v1/walking-distances/{recorded_date}",
+    operationId: "saveWalkingDistance",
+    summary: "歩行距離保存",
+    controller: "WalkingDistanceController.saveWalkingDistance",
+    handler: { file: "src/handlers/saveWalkingDistance.ts", exportName: "handler" },
+    authRequired: true,
+  },
+  {
     method: "GET",
     path: "/v1/walks",
     operationId: "listWalks",

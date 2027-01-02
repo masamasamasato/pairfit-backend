@@ -27,6 +27,7 @@ import {
   SPOTS_TABLE,
   TRAVEL_TABLE,
   USERS_TABLE,
+  WALKING_TABLE,
   USER_CLIENT_NAME,
   USER_POOL_NAME,
   WALKS_TABLE,
@@ -34,7 +35,7 @@ import {
 } from "./constants";
 import { listRoutes, type ApiRoute } from "../../src/routes";
 
-type TableKey = "users" | "pairs" | "weightLogs" | "walkSessions" | "spots" | "travelChallenges";
+type TableKey = "users" | "pairs" | "weightLogs" | "walkSessions" | "spots" | "travelChallenges" | "walkingDistances";
 
 interface RoutePermissions {
   readonly listReadTables: readonly TableKey[];
@@ -45,7 +46,7 @@ interface RoutePermissions {
 // API ごとに必要最小限のテーブル権限・S3 権限だけを付与する
 const MAP_PERMISSIONS_BY_OPERATION: Record<ApiRoute["operationId"], RoutePermissions> = {
   getHomeSummary: {
-    listReadTables: ["users", "pairs", "weightLogs", "walkSessions", "travelChallenges"],
+    listReadTables: ["users", "pairs", "weightLogs", "walkSessions", "travelChallenges", "walkingDistances"],
     listReadWriteTables: [],
   },
   getMe: {
@@ -58,7 +59,7 @@ const MAP_PERMISSIONS_BY_OPERATION: Record<ApiRoute["operationId"], RoutePermiss
   },
   resetMyData: {
     listReadTables: ["users"],
-    listReadWriteTables: ["weightLogs", "walkSessions", "travelChallenges"],
+    listReadWriteTables: ["weightLogs", "walkSessions", "travelChallenges", "walkingDistances"],
   },
   getPair: {
     listReadTables: ["users", "pairs", "weightLogs"],
@@ -83,6 +84,10 @@ const MAP_PERMISSIONS_BY_OPERATION: Record<ApiRoute["operationId"], RoutePermiss
   saveWeight: {
     listReadTables: [],
     listReadWriteTables: ["weightLogs"],
+  },
+  saveWalkingDistance: {
+    listReadTables: [],
+    listReadWriteTables: ["walkingDistances"],
   },
   deleteWeight: {
     listReadTables: [],
@@ -135,7 +140,7 @@ const MAP_PERMISSIONS_BY_OPERATION: Record<ApiRoute["operationId"], RoutePermiss
   },
   deleteAccount: {
     listReadTables: ["users", "pairs", "spots"],
-    listReadWriteTables: ["users", "pairs", "weightLogs", "walkSessions", "spots", "travelChallenges"],
+    listReadWriteTables: ["users", "pairs", "weightLogs", "walkSessions", "spots", "travelChallenges", "walkingDistances"],
   },
   getAccountDeletion: {
     listReadTables: ["users"],
@@ -211,6 +216,12 @@ export class PairfitBackendStack extends cdk.Stack {
       partitionKey: stringKey("pair_id"),
       sortKey: stringKey("course_id"),
     });
+    const walkingDistances = new dynamodb.Table(this, "WalkingDistances", {
+      ...tableDefaults,
+      tableName: WALKING_TABLE,
+      partitionKey: stringKey("user_id"),
+      sortKey: stringKey("recorded_date"),
+    });
     const mapTableByKey: Record<TableKey, dynamodb.Table> = {
       users,
       pairs,
@@ -218,6 +229,7 @@ export class PairfitBackendStack extends cdk.Stack {
       walkSessions,
       spots,
       travelChallenges,
+      walkingDistances,
     };
 
     // ストレージ: スポット写真・動画の原本を置くプライベート S3 バケット

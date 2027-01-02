@@ -1,6 +1,8 @@
 import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
 import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { HomeRepository } from "../../../repositories/homeRepository";
+import type { WalkingDistanceRepository } from "../../../repositories/walkingDistanceRepository";
+import { sharedWalkingDistanceRepository } from "../../../repositories/inMemoryWalkingDistanceRepository";
 import { assertAccountReadable } from "../../account/accountAccess";
 import { ServiceError } from "../../../errors/errorDefinitions";
 import { calculateBodyStage } from "../logic/bodyStageLogic";
@@ -28,6 +30,7 @@ export async function getHomeSummaryFlow(
   repository: HomeRepository,
   homeInput: GetHomeSummaryFlowInput,
   deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
+  walkingDistanceRepository: WalkingDistanceRepository = sharedWalkingDistanceRepository,
 ): Promise<GetHomeSummaryFlowOutput> {
   // 1. 認証情報と期間を検証する。期間の省略時は week
   const { userId, today } = homeInput;
@@ -52,6 +55,10 @@ export async function getHomeSummaryFlow(
   const listMeWalkSessions = await repository.listWalkSessions({ userId: me.userId });
   const listPartnerWeightLogs = partner ? await repository.listWeightLogs({ userId: partner.userId }) : null;
   const listPartnerWalkSessions = partner ? await repository.listWalkSessions({ userId: partner.userId }) : null;
+  const listMeWalkingDistances = await walkingDistanceRepository.listWalkingDistances({ userId: me.userId });
+  const listPartnerWalkingDistances = partner
+    ? await walkingDistanceRepository.listWalkingDistances({ userId: partner.userId })
+    : null;
 
   // 5. 期間（先週比・先月比・スタート比）の開始日と終了日を決める
   const range = resolvePeriodRange({
@@ -69,7 +76,11 @@ export async function getHomeSummaryFlow(
       targetWeightKg: me.targetWeightKg,
     }),
     weightChangeKg: calcWeightChange({ listWeightLogs: listMeWeightLogs, range }),
-    distanceKm: calcPeriodDistance({ listWalkSessions: listMeWalkSessions, range }),
+    distanceKm: calcPeriodDistance({
+      listWalkSessions: listMeWalkSessions,
+      listWalkingDistances: listMeWalkingDistances,
+      range,
+    }),
   });
 
   // 7. パートナーがいれば、同じ情報を求める
@@ -82,7 +93,11 @@ export async function getHomeSummaryFlow(
           targetWeightKg: partner.targetWeightKg,
         }),
         weightChangeKg: calcWeightChange({ listWeightLogs: listPartnerWeightLogs ?? [], range }),
-        distanceKm: calcPeriodDistance({ listWalkSessions: listPartnerWalkSessions ?? [], range }),
+        distanceKm: calcPeriodDistance({
+          listWalkSessions: listPartnerWalkSessions ?? [],
+          listWalkingDistances: listPartnerWalkingDistances ?? [],
+          range,
+        }),
       })
     : null;
 
@@ -92,7 +107,13 @@ export async function getHomeSummaryFlow(
 
   // 9. グラフ用の系列（体重変化の差分、距離の累計）を作る
   const listWeightSeries = buildWeightSeries({ listMeWeightLogs, listPartnerWeightLogs, range });
-  const listDistanceSeries = buildDistanceSeries({ listMeWalkSessions, listPartnerWalkSessions, range });
+  const listDistanceSeries = buildDistanceSeries({
+    listMeWalkSessions,
+    listPartnerWalkSessions,
+    listMeWalkingDistances,
+    listPartnerWalkingDistances,
+    range,
+  });
 
   // 10. ホームのミニマップに表示中の旅チャレンジ概要を作る
   const challenge = me.pairId != null

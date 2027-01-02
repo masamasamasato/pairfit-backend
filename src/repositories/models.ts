@@ -76,6 +76,24 @@ export type ListWeightLogsOutput = WeightLogRecord[];
 export interface ListWalkSessionsInput { userId: string }
 export type ListWalkSessionsOutput = WalkSessionRecord[];
 
+/** 歩行距離の1件 */
+export interface WalkingDistanceRecord {
+  recordedDate: string;
+  distanceKm: number;
+  source: "healthkit";
+  updatedAt: string;
+}
+
+export interface ListWalkingDistancesInput { userId: string }
+export type ListWalkingDistancesOutput = WalkingDistanceRecord[];
+export interface SaveWalkingDistanceInput {
+  userId: string;
+  walkingDistance: WalkingDistanceRecord;
+}
+export type SaveWalkingDistanceOutput = WalkingDistanceRecord;
+export interface DeleteAllWalkingDistancesInput { userId: string }
+export type DeleteAllWalkingDistancesOutput = number;
+
 export interface FindChallengeInput { pairId: string }
 export type FindChallengeOutput = TravelChallengeRecord | null;
 

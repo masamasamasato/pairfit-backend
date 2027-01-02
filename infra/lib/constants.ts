@@ -24,6 +24,8 @@ export const WALKS_TABLE = "WalkSessions";
 export const SPOTS_TABLE = "Spots";
 // DynamoDB の旅チャレンジテーブル名
 export const TRAVEL_TABLE = "TravelChallenges";
+// DynamoDB の歩行距離テーブル名
+export const WALKING_TABLE = "WalkingDistances";
 
 // S3 と HTTP API の CORS で許可するオリジン（すべて許可）
 export const LIST_CORS_ORIGINS = ["*"];

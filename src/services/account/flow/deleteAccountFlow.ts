@@ -5,6 +5,7 @@ import type { AppleAuthRepository } from "../../../repositories/appleAuthReposit
 import type { MeRepository } from "../../../repositories/meRepository";
 import type { PairRepository } from "../../../repositories/pairRepository";
 import type { SpotRepository } from "../../../repositories/spotRepository";
+import type { WalkingDistanceRepository } from "../../../repositories/walkingDistanceRepository";
 import type { AccountDeletionJobRecord } from "../../../repositories/models";
 import { assertAccountReadable } from "../accountAccess";
 import { isDeletionWaitElapsed, isValidDeletionSecret } from "../logic/accountDeletionLogic";
@@ -17,6 +18,7 @@ export async function runDeleteAccountFlow(
   meRepository: MeRepository,
   pairRepository: PairRepository,
   spotRepository: SpotRepository,
+  walkingDistanceRepository: WalkingDistanceRepository,
 ): Promise<DeleteAccountFlowOutput> {
   // 1. 再試行キーの形式を認証より先に検証する
   if (!isValidDeletionSecret({ value: input.requestKey })) {
@@ -64,7 +66,7 @@ export async function runDeleteAccountFlow(
   if (job.deletionStarted) {
     try {
       if (job.dataDeleted !== true) {
-        await deleteOwnedData(job, meRepository, pairRepository, spotRepository, deletionRepository);
+        await deleteOwnedData(job, meRepository, pairRepository, spotRepository, deletionRepository, walkingDistanceRepository);
         job = { ...job, dataDeleted: true };
       }
       job = { ...job, status: MAP_DELETION_STATUS_BY_NAME.PENDING };
@@ -93,7 +95,7 @@ export async function runDeleteAccountFlow(
   };
   await deletionRepository.saveJob({ job });
   try {
-    await deleteOwnedData(job, meRepository, pairRepository, spotRepository, deletionRepository);
+    await deleteOwnedData(job, meRepository, pairRepository, spotRepository, deletionRepository, walkingDistanceRepository);
     job = { ...job, dataDeleted: true };
     job = await finishDeletionIfReady(job, input.now, deletionRepository, meRepository);
     await deletionRepository.saveJob({ job });
@@ -151,6 +153,7 @@ async function deleteOwnedData(
   pairRepository: PairRepository,
   spotRepository: SpotRepository,
   deletionRepository: AccountDeletionRepository,
+  walkingDistanceRepository: WalkingDistanceRepository,
 ): Promise<void> {
   const userId = job.userId;
   const user = await meRepository.findUser({ userId });
@@ -206,6 +209,7 @@ async function deleteOwnedData(
 
   await meRepository.deleteAllWeightLogs({ userId });
   await meRepository.deleteAllWalkSessions({ userId });
+  await walkingDistanceRepository.deleteAllWalkingDistances({ userId });
   await meRepository.resetTravelChallenges({ userId });
   if (pair) {
     if (pair.inviteCode && (pair.userAId === userId || pair.userBId === userId)) {

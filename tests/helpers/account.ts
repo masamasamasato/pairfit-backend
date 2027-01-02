@@ -6,6 +6,7 @@ import { InMemoryCognitoJwtRepository } from "../../src/repositories/inMemoryCog
 import { InMemoryMeRepository } from "../../src/repositories/inMemoryMeRepository";
 import { InMemoryPairRepository } from "../../src/repositories/inMemoryPairRepository";
 import { InMemorySpotRepository, type InMemorySpotSeed } from "../../src/repositories/inMemorySpotRepository";
+import { InMemoryWalkingDistanceRepository, type InMemoryWalkingDistanceSeed } from "../../src/repositories/inMemoryWalkingDistanceRepository";
 import type { SpotRepository } from "../../src/repositories/spotRepository";
 import { AccountDeletionService } from "../../src/services/account/accountDeletionService";
 import { createMeSeed } from "./me";
@@ -49,6 +50,7 @@ export interface AccountRequestInput {
   meSeed?: ReturnType<typeof createMeSeed>;
   spotSeed?: InMemorySpotSeed;
   spotRepository?: SpotRepository;
+  walkingSeed?: InMemoryWalkingDistanceSeed;
 }
 
 function createController(input: AccountRequestInput) {
@@ -77,6 +79,7 @@ function createController(input: AccountRequestInput) {
     listUsers: meSeed.listUsers,
     mapSpotsByScopeId: {},
   });
+  const walkingDistanceRepository = new InMemoryWalkingDistanceRepository(input.walkingSeed);
   const controller = new AccountController(
     new AccountDeletionService(
       deletionRepository,
@@ -87,6 +90,7 @@ function createController(input: AccountRequestInput) {
         listPairs: meSeed.listPairs,
       }),
       spotRepository,
+      walkingDistanceRepository,
       new InMemoryCognitoJwtRepository({
         issuer: TEST_JWT_ISSUER,
         audience: TEST_JWT_AUDIENCE,
@@ -97,7 +101,7 @@ function createController(input: AccountRequestInput) {
       () => "rcpt_7f3c9a1e5b8d2f4a6c0e9b1d3f5a7c9",
     ),
   );
-  return { controller, deletionRepository, spotRepository };
+  return { controller, deletionRepository, spotRepository, walkingDistanceRepository };
 }
 
 function authContext(userId: unknown) {
@@ -106,7 +110,7 @@ function authContext(userId: unknown) {
 }
 
 export async function requestDeleteAccount(input: AccountRequestInput = {}) {
-  const { controller, deletionRepository, spotRepository } = createController(input);
+  const { controller, deletionRepository, spotRepository, walkingDistanceRepository } = createController(input);
   const headers: Record<string, string> = {};
   if (input.requestKey !== undefined) headers["deletion-request-key"] = String(input.requestKey);
   if (typeof input.appleAuthorizationCode === "string") headers["apple-authorization-code"] = input.appleAuthorizationCode;
@@ -118,7 +122,7 @@ export async function requestDeleteAccount(input: AccountRequestInput = {}) {
       : ("userId" in input ? authContext(input.userId) : authContext("usr_me")),
   } as Parameters<AccountController["deleteAccount"]>[0];
   const response = await controller.deleteAccount(event);
-  return { status: response.statusCode, body: JSON.parse(response.body), deletionRepository, spotRepository };
+  return { status: response.statusCode, body: JSON.parse(response.body), deletionRepository, spotRepository, walkingDistanceRepository };
 }
 
 export async function requestGetAccountDeletion(input: AccountRequestInput = {}) {

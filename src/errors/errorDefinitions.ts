@@ -15,6 +15,7 @@ export const MAP_ERROR_BY_CODE = {
   INVALID_INVITE_CODE: { status: 400, message: "招待コードが正しくないか、有効期限が切れています。" },
   INVITE_CODE_NOT_FOUND: { status: 404, message: "招待コードが見つかりません。" },
   INVALID_WEIGHT: { status: 400, message: "体重は 0.1kg 単位で入力してください。" },
+  INVALID_WALKING_DISTANCE: { status: 400, message: "歩行距離は 0.1km 単位で入力してください。" },
   WEIGHT_LOG_NOT_FOUND: { status: 404, message: "指定した日の体重記録が見つかりません。" },
   WALK_NOT_FOUND: { status: 404, message: "散歩記録が見つかりません。" },
   SPOT_NOT_FOUND: { status: 404, message: "スポットが見つかりません。" },

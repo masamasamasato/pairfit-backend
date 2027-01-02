@@ -1,5 +1,6 @@
 import { MeController } from "../../src/controllers/meController";
 import { InMemoryMeRepository, type InMemoryMeSeed } from "../../src/repositories/inMemoryMeRepository";
+import { InMemoryWalkingDistanceRepository, type InMemoryWalkingDistanceSeed } from "../../src/repositories/inMemoryWalkingDistanceRepository";
 import { MeService } from "../../src/services/me/meService";
 
 export const FIXED_NOW = new Date("2026-12-28T09:00:00+09:00");
@@ -59,6 +60,7 @@ export interface MeRequestInput {
   body?: unknown;
   rawBody?: string;
   seed?: InMemoryMeSeed;
+  walkingSeed?: InMemoryWalkingDistanceSeed;
   now?: Date;
 }
 
@@ -89,12 +91,13 @@ export async function requestUpdateMe(input: MeRequestInput = {}) {
 
 export async function requestResetMyData(input: MeRequestInput = {}) {
   const repository = new InMemoryMeRepository(input.seed ?? createMeSeed());
-  const controller = new MeController(new MeService(repository, () => input.now ?? FIXED_NOW));
+  const walkingDistanceRepository = new InMemoryWalkingDistanceRepository(input.walkingSeed);
+  const controller = new MeController(new MeService(repository, () => input.now ?? FIXED_NOW, walkingDistanceRepository));
   const event = {
     requestContext: "userId" in input
       ? (input.userId === undefined ? {} : { authorizer: { jwt: { claims: { sub: input.userId } } } })
       : { authorizer: { jwt: { claims: { sub: "usr_me" } } } },
   } as Parameters<MeController["resetMyData"]>[0];
   const response = await controller.resetMyData(event);
-  return { status: response.statusCode, body: JSON.parse(response.body), repository };
+  return { status: response.statusCode, body: JSON.parse(response.body), repository, walkingDistanceRepository };
 }

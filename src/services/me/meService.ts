@@ -1,5 +1,8 @@
 import { ISO_DATE_LENGTH, JST_OFFSET_MS } from "../../constants";
 import type { MeRepository } from "../../repositories/meRepository";
+import type { WalkingDistanceRepository } from "../../repositories/walkingDistanceRepository";
+import { sharedWalkingDistanceRepository } from "../../repositories/inMemoryWalkingDistanceRepository";
+import { sharedAccountDeletionRepository } from "../../repositories/inMemoryAccountDeletionRepository";
 import { runGetMeFlow } from "./flow/getMeFlow";
 import { runResetMyDataFlow } from "./flow/resetMyDataFlow";
 import { runUpdateMeFlow } from "./flow/updateMeFlow";
@@ -16,6 +19,7 @@ export class MeService {
   constructor(
     private readonly repository: MeRepository,
     private readonly nowProvider: () => Date = () => new Date(),
+    private readonly walkingDistanceRepository: WalkingDistanceRepository = sharedWalkingDistanceRepository,
   ) {}
 
   async getMe(input: GetMeInput): Promise<GetMeOutput> {
@@ -30,6 +34,11 @@ export class MeService {
 
   async resetMyData(input: ResetMyDataInput): Promise<ResetMyDataOutput> {
     const now = this.nowProvider().toISOString();
-    return runResetMyDataFlow({ ...input, now }, this.repository);
+    return runResetMyDataFlow(
+      { ...input, now },
+      this.repository,
+      sharedAccountDeletionRepository,
+      this.walkingDistanceRepository,
+    );
   }
 }

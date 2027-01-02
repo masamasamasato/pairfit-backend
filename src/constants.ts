@@ -33,6 +33,18 @@ export const DEFAULT_PERIOD = MAP_PERIOD_BY_NAME.WEEK;
 export const LIST_BMI_LOWER_BOUNDS = [0, 18.5, 20, 21.5, 23, 25, 27.5, 30, 32.5, 35];
 // 体型ステージの最小値
 export const MIN_BODY_STAGE = 1;
+// 歩行距離
+// 歩行距離として受け付ける過去日数（日）
+export const WALKING_DISTANCE_MAX_PAST_DAYS = 7;
+// 歩行距離の下限（km）
+export const MIN_WALKING_DISTANCE_KM = 0;
+// 歩行距離の上限（km）
+export const MAX_WALKING_DISTANCE_KM = 200;
+// 歩行距離の刻み判定で使う倍率
+export const WALKING_DISTANCE_STEP_FACTOR = 10;
+// 歩行距離の刻み判定の許容誤差
+export const WALKING_DISTANCE_STEP_TOLERANCE = 1e-8;
+
 // 体重または身長からBMIを計算できないときの体型ステージ
 export const DEFAULT_BODY_STAGE = 5;
 // 1メートルあたりのセンチメートル（cm）
