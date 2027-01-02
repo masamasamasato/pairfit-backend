@@ -12,6 +12,10 @@ import type {
   SaveSpotOutput,
   UpdateSpotByScopeInput,
   UpdateSpotByScopeOutput,
+  UpdateUserPairIdInput,
+  UpdateUserPairIdOutput,
+  MoveSpotsToScopeInput,
+  MoveSpotsToScopeOutput,
 } from "./models";
 
 export interface SpotRepository {
@@ -22,4 +26,6 @@ export interface SpotRepository {
   updateSpotByScope(input: UpdateSpotByScopeInput): Promise<UpdateSpotByScopeOutput>;
 
   deleteSpotByScope(input: DeleteSpotByScopeInput): Promise<DeleteSpotByScopeOutput>;
+  updateUserPairId(input: UpdateUserPairIdInput): Promise<UpdateUserPairIdOutput>;
+  moveSpotsToScope(input: MoveSpotsToScopeInput): Promise<MoveSpotsToScopeOutput>;
 }

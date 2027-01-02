@@ -8,7 +8,10 @@ import type { AccountDeletionRepository } from "../../repositories/accountDeleti
 import type { AppleAuthRepository } from "../../repositories/appleAuthRepository";
 import type { MeRepository } from "../../repositories/meRepository";
 import type { PairRepository } from "../../repositories/pairRepository";
+import type { CognitoJwtRepository } from "../../repositories/cognitoJwtRepository";
+import { sharedCognitoJwtRepository } from "../../repositories/cognitoJwksRepository";
 import type { SpotRepository } from "../../repositories/spotRepository";
+import { ServiceError } from "../../errors/errorDefinitions";
 import { runDeleteAccountFlow } from "./flow/deleteAccountFlow";
 import { runGetAccountDeletionFlow } from "./flow/getAccountDeletionFlow";
 import type {
@@ -25,15 +28,18 @@ export class AccountDeletionService {
     private readonly meRepository: MeRepository,
     private readonly pairRepository: PairRepository,
     private readonly spotRepository: SpotRepository,
+    private readonly jwtRepository: CognitoJwtRepository = sharedCognitoJwtRepository,
     private readonly nowProvider: () => Date = () => new Date(),
     private readonly deletionIdFactory: () => string = () => `${DELETION_ID_PREFIX}${randomBytes(DELETION_SECRET_BYTES).toString("hex")}`,
     private readonly deletionReceiptFactory: () => string = () => `${DELETION_RECEIPT_PREFIX}${randomBytes(DELETION_SECRET_BYTES).toString("base64url")}`,
   ) {}
 
   async deleteAccount(input: DeleteAccountInput): Promise<DeleteAccountOutput> {
+    const userId = await resolveVerifiedUserId(input.authorization, input.userId, this.jwtRepository, this.nowProvider());
     return runDeleteAccountFlow(
       {
         ...input,
+        userId,
         now: this.nowProvider().toISOString(),
         deletionIdFactory: this.deletionIdFactory,
         deletionReceiptFactory: this.deletionReceiptFactory,
@@ -47,10 +53,30 @@ export class AccountDeletionService {
   }
 
   async getAccountDeletion(input: GetAccountDeletionInput): Promise<GetAccountDeletionOutput> {
+    const userId = input.hasDeletionReceipt
+      ? input.userId
+      : await resolveVerifiedUserId(input.authorization, input.userId, this.jwtRepository, this.nowProvider());
     return runGetAccountDeletionFlow(
-      { ...input, now: this.nowProvider().toISOString() },
+      { ...input, userId, now: this.nowProvider().toISOString() },
       this.deletionRepository,
       this.meRepository,
     );
   }
+}
+
+async function resolveVerifiedUserId(
+  authorization: unknown,
+  fallbackUserId: unknown,
+  jwtRepository: CognitoJwtRepository,
+  now: Date,
+): Promise<unknown> {
+  if (typeof authorization !== "string" || authorization.length === 0) {
+    return fallbackUserId;
+  }
+  const token = authorization.startsWith("Bearer ") ? authorization.slice("Bearer ".length) : authorization;
+  const verified = await jwtRepository.verifyJwt({ token, now });
+  if (!verified) {
+    throw new ServiceError("UNAUTHORIZED");
+  }
+  return verified.userId;
 }

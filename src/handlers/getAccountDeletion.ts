@@ -4,6 +4,7 @@ import { sharedAccountDeletionRepository } from "../repositories/inMemoryAccount
 import { sharedAppleAuthRepository } from "../repositories/inMemoryAppleAuthRepository";
 import { InMemoryMeRepository } from "../repositories/inMemoryMeRepository";
 import { InMemoryPairRepository } from "../repositories/inMemoryPairRepository";
+import { sharedCognitoJwtRepository } from "../repositories/cognitoJwksRepository";
 import { InMemorySpotRepository } from "../repositories/inMemorySpotRepository";
 import { AccountDeletionService } from "../services/account/accountDeletionService";
 
@@ -14,6 +15,7 @@ const controller = new AccountController(
     new InMemoryMeRepository(),
     new InMemoryPairRepository(),
     new InMemorySpotRepository(),
+    sharedCognitoJwtRepository,
   ),
 );
 

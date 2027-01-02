@@ -288,6 +288,8 @@ export class PairfitBackendStack extends cdk.Stack {
           SPOTS_TABLE: spots.tableName,
           TRAVEL_CHALLENGES_TABLE: travelChallenges.tableName,
           MEDIA_BUCKET: mediaBucket.bucketName,
+          COGNITO_ISSUER: `https://cognito-idp.${this.region}.amazonaws.com/${userPool.userPoolId}`,
+          COGNITO_CLIENT_ID: userPoolClient.userPoolClientId,
         },
         bundling: {
           format: OutputFormat.CJS,

@@ -732,6 +732,7 @@ function readHeader(event: ApiControllerInput, name: string): unknown {
 export function toDeleteAccountServiceInput(event: DeleteAccountControllerInput): DeleteAccountInput {
   return {
     userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    authorization: readHeader(event, "authorization"),
     requestKey: readHeader(event, "Deletion-Request-Key"),
     appleAuthorizationCode: readHeader(event, "Apple-Authorization-Code"),
   };
@@ -750,6 +751,7 @@ export function toGetAccountDeletionServiceInput(event: GetAccountDeletionContro
   const deletionReceipt = readHeader(event, "Deletion-Receipt");
   return {
     userId: event.requestContext?.authorizer?.jwt?.claims?.sub,
+    authorization: readHeader(event, "authorization"),
     deletionReceipt,
     hasDeletionReceipt: deletionReceipt !== undefined,
   };

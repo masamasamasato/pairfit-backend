@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { requestGetAccountDeletion } from "./helpers/account";
+import { requestGetAccountDeletion, validTestJwt } from "./helpers/account";
 
 const pendingJob = {
   deletionId: "del_fixed",
@@ -111,6 +111,16 @@ describe("アカウント削除の状態取得", () => {
       const response = await requestGetAccountDeletion(inputData6);
       assert.equal(response.status, 401);
       assert.equal(response.body.code, "ACCOUNT_DELETED");
+    });
+
+    const inputData7 = {
+      authorization: `Bearer ${validTestJwt()}`,
+      seed: { listJobs: [pendingJob] },
+    };
+    it("ケース7：API Gateway の認証がなくても、正しい JWT なら削除状態を返すことを確認する", async () => {
+      const response = await requestGetAccountDeletion(inputData7);
+      assert.equal(response.status, 200);
+      assert.equal(response.body.deletion_id, "del_fixed");
     });
   });
 });

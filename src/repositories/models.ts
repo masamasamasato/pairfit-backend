@@ -270,6 +270,7 @@ export interface AccountDeletionJobRecord {
   startedAt: string | null;
   completedAt: string | null;
   lastUploadExpiresAt: string | null;
+  dataDeleted?: boolean;
 }
 
 export interface DeletedAccountRecord {
@@ -291,7 +292,7 @@ export interface SaveDeletedAccountInput { account: DeletedAccountRecord }
 export type SaveDeletedAccountOutput = DeletedAccountRecord;
 export interface IsPhotoKeyBlockedInput { s3Key: string }
 export type IsPhotoKeyBlockedOutput = boolean;
-export interface SavePhotoKeyBlockInput { s3Key: string }
+export interface SavePhotoKeyBlockInput { s3Key: string; deletionId: string }
 export type SavePhotoKeyBlockOutput = void;
 
 export interface ExchangeAppleAuthorizationCodeInput { authorizationCode: string }
@@ -301,3 +302,22 @@ export type RevokeAppleTokenOutput = boolean;
 
 export interface DeleteUserInput { userId: string }
 export type DeleteUserOutput = boolean;
+
+export interface JsonWebKeyRecord {
+  kid: string;
+  kty: string;
+  n: string;
+  e: string;
+}
+
+export interface VerifyCognitoJwtInput {
+  token: string;
+  now: Date;
+}
+export type VerifyCognitoJwtOutput = { userId: string } | null;
+
+export interface MoveSpotsToScopeInput {
+  fromScopeId: string;
+  toScopeId: string;
+}
+export type MoveSpotsToScopeOutput = void;

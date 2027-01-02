@@ -30,7 +30,7 @@ export interface InMemoryAccountDeletionSeed {
 export class InMemoryAccountDeletionRepository implements AccountDeletionRepository {
   private readonly mapJobById = new Map<string, AccountDeletionJobRecord>();
   private readonly mapDeletedByUserId = new Map<string, DeletedAccountRecord>();
-  private readonly setBlockedPhotoKeys = new Set<string>();
+  private readonly mapDeletionIdByPhotoKey = new Map<string, string>();
 
   constructor(seed: InMemoryAccountDeletionSeed = {}) {
     for (const job of seed.listJobs ?? []) {
@@ -40,7 +40,7 @@ export class InMemoryAccountDeletionRepository implements AccountDeletionReposit
       this.mapDeletedByUserId.set(account.userId, { ...account });
     }
     for (const s3Key of seed.listBlockedPhotoKeys ?? []) {
-      this.setBlockedPhotoKeys.add(s3Key);
+      this.mapDeletionIdByPhotoKey.set(s3Key, "");
     }
   }
 
@@ -77,16 +77,18 @@ export class InMemoryAccountDeletionRepository implements AccountDeletionReposit
   }
 
   async isPhotoKeyBlocked({ s3Key }: IsPhotoKeyBlockedInput): Promise<IsPhotoKeyBlockedOutput> {
-    return this.setBlockedPhotoKeys.has(s3Key);
+    return this.mapDeletionIdByPhotoKey.has(s3Key);
   }
 
   async isPhotoKeyDeletionInProgress({ s3Key }: IsPhotoKeyBlockedInput): Promise<IsPhotoKeyBlockedOutput> {
-    if (!this.setBlockedPhotoKeys.has(s3Key)) return false;
-    return [...this.mapJobById.values()].some((job) => job.deletionStarted && job.status !== "completed");
+    const deletionId = this.mapDeletionIdByPhotoKey.get(s3Key);
+    if (!deletionId) return false;
+    const job = this.mapJobById.get(deletionId);
+    return job?.deletionStarted === true && job.status !== "completed";
   }
 
-  async savePhotoKeyBlock({ s3Key }: SavePhotoKeyBlockInput): Promise<SavePhotoKeyBlockOutput> {
-    this.setBlockedPhotoKeys.add(s3Key);
+  async savePhotoKeyBlock({ s3Key, deletionId }: SavePhotoKeyBlockInput): Promise<SavePhotoKeyBlockOutput> {
+    this.mapDeletionIdByPhotoKey.set(s3Key, deletionId);
   }
 }
 

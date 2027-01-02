@@ -53,17 +53,30 @@ export async function runDeleteAccountFlow(
       startedAt: null,
       completedAt: null,
       lastUploadExpiresAt: null,
+      dataDeleted: false,
     };
   }
   if (!job.listRequestKeys.includes(requestKey)) {
     job = { ...job, listRequestKeys: [...job.listRequestKeys, requestKey] };
   }
 
-  // 3. すでに受け付けたジョブは、待ちが終わっていれば完了させて同じ結果を返す
-  if (job.deletionStarted && job.status !== MAP_DELETION_STATUS_BY_NAME.FAILED) {
-    job = await finishDeletionIfReady(job, input.now, deletionRepository, meRepository);
-    await deletionRepository.saveJob({ job });
-    return toDeleteAccountFlowOutput(job);
+  // 3. 削除開始後は、失敗していても残りの削除から再開する
+  if (job.deletionStarted) {
+    try {
+      if (job.dataDeleted !== true) {
+        await deleteOwnedData(job, meRepository, pairRepository, spotRepository, deletionRepository);
+        job = { ...job, dataDeleted: true };
+      }
+      job = { ...job, status: MAP_DELETION_STATUS_BY_NAME.PENDING };
+      job = await finishDeletionIfReady(job, input.now, deletionRepository, meRepository);
+      await deletionRepository.saveJob({ job });
+      return toDeleteAccountFlowOutput(job);
+    } catch (error) {
+      await deletionRepository.saveJob({
+        job: { ...job, status: MAP_DELETION_STATUS_BY_NAME.FAILED, deletionStarted: true },
+      });
+      throw error;
+    }
   }
 
   // 4. Apple の取り消しが必要なら、202 の前に済ませる
@@ -76,12 +89,21 @@ export async function runDeleteAccountFlow(
     status: MAP_DELETION_STATUS_BY_NAME.PENDING,
     deletionStarted: true,
     startedAt: job.startedAt ?? input.now,
+    dataDeleted: false,
   };
   await deletionRepository.saveJob({ job });
-  await deleteOwnedData(job.userId, meRepository, pairRepository, spotRepository, deletionRepository);
-  job = await finishDeletionIfReady(job, input.now, deletionRepository, meRepository);
-  await deletionRepository.saveJob({ job });
-  return toDeleteAccountFlowOutput(job);
+  try {
+    await deleteOwnedData(job, meRepository, pairRepository, spotRepository, deletionRepository);
+    job = { ...job, dataDeleted: true };
+    job = await finishDeletionIfReady(job, input.now, deletionRepository, meRepository);
+    await deletionRepository.saveJob({ job });
+    return toDeleteAccountFlowOutput(job);
+  } catch (error) {
+    await deletionRepository.saveJob({
+      job: { ...job, status: MAP_DELETION_STATUS_BY_NAME.FAILED, deletionStarted: true },
+    });
+    throw error;
+  }
 }
 
 async function revokeAppleIfNeeded(
@@ -124,36 +146,104 @@ async function revokeAppleIfNeeded(
 }
 
 async function deleteOwnedData(
-  userId: string,
+  job: AccountDeletionJobRecord,
   meRepository: MeRepository,
   pairRepository: PairRepository,
   spotRepository: SpotRepository,
   deletionRepository: AccountDeletionRepository,
 ): Promise<void> {
+  const userId = job.userId;
   const user = await meRepository.findUser({ userId });
   const pair = await pairRepository.findPairByUser({ userId });
   const scopeId = user?.pairId ?? pair?.pairId ?? userId;
+  const partnerId = pair ? (pair.userAId === userId ? pair.userBId : pair.userAId) : null;
   const listSpots = await spotRepository.listSpotsByScope({ scopeId });
+  const partnerJob = partnerId ? await deletionRepository.findJobByUser({ userId: partnerId }) : null;
+  const partnerDeleted = partnerId ? await deletionRepository.findDeletedAccount({ userId: partnerId }) : null;
+  const partnerLeaving = partnerJob?.deletionStarted === true || partnerDeleted != null;
+
   for (const spot of listSpots) {
-    if (spot.createdByUserId !== userId) continue;
-    for (const s3Key of spot.listPhotoS3Keys) {
-      await deletionRepository.savePhotoKeyBlock({ s3Key });
+    if (spot.createdByUserId === userId) {
+      const listOwnKeys = spot.listPhotoS3Keys.filter((s3Key) => isOwnedPhotoKey(s3Key, userId, spot.createdByUserId));
+      const listPartnerKeys = spot.listPhotoS3Keys.filter((s3Key) => !listOwnKeys.includes(s3Key));
+      for (const s3Key of listOwnKeys) {
+        await deletionRepository.savePhotoKeyBlock({ s3Key, deletionId: job.deletionId });
+      }
+      if (partnerId && !partnerLeaving && listPartnerKeys.length > 0) {
+        await handOverPartnerMedia(spot, partnerId, listPartnerKeys, spotRepository, scopeId);
+      }
+      await spotRepository.deleteSpotByScope({ scopeId, spotId: spot.spotId });
+      continue;
     }
-    await spotRepository.deleteSpotByScope({ scopeId, spotId: spot.spotId });
+    const current = await spotRepository.findSpotByScope({ scopeId, spotId: spot.spotId });
+    if (!current) continue;
+    const listKeptKeys = current.listPhotoS3Keys.filter((s3Key) => !isOwnedPhotoKey(s3Key, userId, current.createdByUserId));
+    if (listKeptKeys.length !== current.listPhotoS3Keys.length) {
+      await spotRepository.updateSpotByScope({
+        scopeId,
+        spotId: current.spotId,
+        patch: { listPhotoS3Keys: listKeptKeys },
+      });
+    }
   }
+
   await meRepository.deleteAllWeightLogs({ userId });
   await meRepository.deleteAllWalkSessions({ userId });
   await meRepository.resetTravelChallenges({ userId });
   if (pair) {
-    if (pair.userAId === userId && pair.inviteCode) {
+    if (pair.inviteCode && (pair.userAId === userId || pair.userBId === userId)) {
       await pairRepository.savePair({ pair: { ...pair, inviteCode: null, expiresAt: null } });
     }
-    const partnerId = pair.userAId === userId ? pair.userBId : pair.userAId;
     if (partnerId) {
       await pairRepository.updateUserPairId({ userId: partnerId, pairId: null });
+      await spotRepository.updateUserPairId({ userId: partnerId, pairId: null });
+      await spotRepository.moveSpotsToScope({ fromScopeId: scopeId, toScopeId: partnerId });
     }
     await pairRepository.deletePair({ pairId: pair.pairId });
   }
+}
+
+function isOwnedPhotoKey(s3Key: string, userId: string, createdByUserId: string): boolean {
+  if (s3Key.includes(`/users/${userId}/`)) return true;
+  if (s3Key.includes("/users/")) return false;
+  return createdByUserId === userId;
+}
+
+async function handOverPartnerMedia(
+  spot: { spotId: string; lat: number; lng: number; name: string; createdAt: string },
+  partnerId: string,
+  listPartnerKeys: string[],
+  spotRepository: SpotRepository,
+  scopeId: string,
+): Promise<void> {
+  const listCurrent = await spotRepository.listSpotsByScope({ scopeId });
+  const remaining = listCurrent.find((item) =>
+    item.createdByUserId === partnerId && item.lat === spot.lat && item.lng === spot.lng,
+  );
+  if (remaining) {
+    const setKeys = new Set([...remaining.listPhotoS3Keys, ...listPartnerKeys]);
+    await spotRepository.updateSpotByScope({
+      scopeId,
+      spotId: remaining.spotId,
+      patch: { listPhotoS3Keys: [...setKeys] },
+    });
+    return;
+  }
+  await spotRepository.saveSpot({
+    scopeId,
+    spot: {
+      spotId: `spot_handover_${spot.spotId}`,
+      pairId: scopeId,
+      createdByUserId: partnerId,
+      name: spot.name,
+      lat: spot.lat,
+      lng: spot.lng,
+      memo: null,
+      walkId: null,
+      createdAt: spot.createdAt,
+      listPhotoS3Keys: listPartnerKeys,
+    },
+  });
 }
 
 async function finishDeletionIfReady(

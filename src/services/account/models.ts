@@ -2,6 +2,7 @@ import type { AccountDeletionJobRecord, AccountDeletionStatusName } from "../../
 
 export interface DeleteAccountInput {
   userId: unknown;
+  authorization: unknown;
   requestKey: unknown;
   appleAuthorizationCode: unknown;
 }
@@ -15,6 +16,7 @@ export interface DeleteAccountOutput {
 
 export interface GetAccountDeletionInput {
   userId: unknown;
+  authorization: unknown;
   deletionReceipt: unknown;
   hasDeletionReceipt: boolean;
 }
