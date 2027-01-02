@@ -7,6 +7,9 @@ import type { PairRepository } from "../../../repositories/pairRepository";
 import type { SpotRepository } from "../../../repositories/spotRepository";
 import type { WalkingDistanceRepository } from "../../../repositories/walkingDistanceRepository";
 import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
+import type { WalkRepository } from "../../../repositories/walkRepository";
+import { sharedWalkRepository } from "../../../repositories/inMemoryWalkRepository";
+import { confirmLastWeekBeforeChange } from "../../home/flow/confirmWeeklyResultFlow";
 import type { AccountDeletionJobRecord } from "../../../repositories/models";
 import { assertAccountReadable } from "../accountAccess";
 import { isDeletionWaitElapsed, isValidDeletionSecret } from "../logic/accountDeletionLogic";
@@ -21,6 +24,7 @@ export async function runDeleteAccountFlow(
   spotRepository: SpotRepository,
   walkingDistanceRepository: WalkingDistanceRepository,
   weeklyResultRepository: WeeklyResultRepository,
+  walkRepository: WalkRepository = sharedWalkRepository,
 ): Promise<DeleteAccountFlowOutput> {
   // 1. 再試行キーの形式を認証より先に検証する
   if (!isValidDeletionSecret({ value: input.requestKey })) {
@@ -68,7 +72,7 @@ export async function runDeleteAccountFlow(
   if (job.deletionStarted) {
     try {
       if (job.dataDeleted !== true) {
-        await deleteOwnedData(job, meRepository, pairRepository, spotRepository, deletionRepository, walkingDistanceRepository, weeklyResultRepository);
+        await deleteOwnedData(job, meRepository, pairRepository, spotRepository, deletionRepository, walkingDistanceRepository, weeklyResultRepository, walkRepository, input.now);
         job = { ...job, dataDeleted: true };
       }
       job = { ...job, status: MAP_DELETION_STATUS_BY_NAME.PENDING };
@@ -97,7 +101,7 @@ export async function runDeleteAccountFlow(
   };
   await deletionRepository.saveJob({ job });
   try {
-    await deleteOwnedData(job, meRepository, pairRepository, spotRepository, deletionRepository, walkingDistanceRepository, weeklyResultRepository);
+    await deleteOwnedData(job, meRepository, pairRepository, spotRepository, deletionRepository, walkingDistanceRepository, weeklyResultRepository, walkRepository, input.now);
     job = { ...job, dataDeleted: true };
     job = await finishDeletionIfReady(job, input.now, deletionRepository, meRepository);
     await deletionRepository.saveJob({ job });
@@ -157,8 +161,18 @@ async function deleteOwnedData(
   deletionRepository: AccountDeletionRepository,
   walkingDistanceRepository: WalkingDistanceRepository,
   weeklyResultRepository: WeeklyResultRepository,
+  walkRepository: WalkRepository,
+  now: string,
 ): Promise<void> {
   const userId = job.userId;
+  await confirmLastWeekBeforeChange(
+    userId,
+    new Date(now),
+    weeklyResultRepository,
+    pairRepository,
+    walkRepository,
+    walkingDistanceRepository,
+  );
   const user = await meRepository.findUser({ userId });
   const pair = await pairRepository.findPairByUser({ userId });
   const scopeId = user?.pairId ?? userId;

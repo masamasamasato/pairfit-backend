@@ -8,6 +8,7 @@ import { sharedCognitoJwtRepository } from "../repositories/cognitoJwksRepositor
 import { InMemorySpotRepository } from "../repositories/inMemorySpotRepository";
 import { sharedWalkingDistanceRepository } from "../repositories/inMemoryWalkingDistanceRepository";
 import { sharedWeeklyResultRepository } from "../repositories/inMemoryWeeklyResultRepository";
+import { sharedWalkRepository } from "../repositories/inMemoryWalkRepository";
 import { AccountDeletionService } from "../services/account/accountDeletionService";
 
 const controller = new AccountController(
@@ -20,6 +21,10 @@ const controller = new AccountController(
     sharedWalkingDistanceRepository,
     sharedWeeklyResultRepository,
     sharedCognitoJwtRepository,
+    undefined,
+    undefined,
+    undefined,
+    sharedWalkRepository,
   ),
 );
 

@@ -137,11 +137,37 @@ describe("散歩記録削除", () => {
     });
 
     it("ケース2：月曜 12:00 以降で誰もホームを開いていなくても、前週の散歩削除は成功することを確認する", async () => {
-      const response = await requestDeleteWalk({ walkId: "walk_new" });
+      const response = await requestDeleteWalk({
+        walkId: "walk_new",
+        now: new Date("2026-12-28T03:00:00.000Z"),
+      });
       assert.equal(response.status, 204);
-      assert.equal(await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" }), null);
       const listWalks = await response.repository.listWalkSessions({ userId: "usr_me" });
       assert.equal(listWalks.some((walk) => walk.walkId === "walk_new"), false);
+    });
+
+    it("ケース3：月曜 12:00 以降でホームを開く前に前週の散歩を削除したとき、削除前の距離で勝敗を保存することを確認する", async () => {
+      const response = await requestDeleteWalk({
+        walkId: "walk_new",
+        now: new Date("2026-12-28T03:00:00.000Z"),
+        weeklySeed: {
+          listMemberships: [{
+            userAId: "usr_me",
+            userBId: "usr_partner",
+            pairedAt: "2026-12-01T00:00:00.000Z",
+            unpairedAt: null,
+          }],
+        },
+        walkingSeed: {
+          mapWalkingDistancesByUserId: {
+            usr_partner: [{ recordedDate: "2026-12-22", distanceKm: 3, source: "healthkit", updatedAt: "2026-12-22T00:00:00.000Z" }],
+          },
+        },
+      });
+      assert.equal(response.status, 204);
+      const saved = await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" });
+      assert.equal(saved?.weeklyResult, "me");
+      assert.equal(saved?.meDistanceKm, 3.5);
     });
   });
 });

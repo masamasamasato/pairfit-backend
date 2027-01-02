@@ -1,6 +1,9 @@
 import { PairController } from "../../src/controllers/pairController";
 import { InMemoryPairRepository, type InMemoryPairSeed } from "../../src/repositories/inMemoryPairRepository";
 import { PairService } from "../../src/services/pair/pairService";
+import { InMemoryWeeklyResultRepository, type InMemoryWeeklyResultSeed } from "../../src/repositories/inMemoryWeeklyResultRepository";
+import { InMemoryWalkRepository, type InMemoryWalkSeed } from "../../src/repositories/inMemoryWalkRepository";
+import { InMemoryWalkingDistanceRepository, type InMemoryWalkingDistanceSeed } from "../../src/repositories/inMemoryWalkingDistanceRepository";
 
 export const FIXED_PAIR_NOW = new Date("2026-12-28T09:00:00Z");
 
@@ -35,6 +38,9 @@ export interface PairRequestInput {
   seed?: InMemoryPairSeed;
   now?: Date;
   listInviteCodes?: string[];
+  weeklySeed?: InMemoryWeeklyResultSeed;
+  walkSeed?: InMemoryWalkSeed;
+  walkingSeed?: InMemoryWalkingDistanceSeed;
 }
 
 function buildPairEvent(input: PairRequestInput) {
@@ -55,8 +61,19 @@ function createPairController(input: PairRequestInput) {
     inviteIndex += 1;
     return inviteCode;
   };
-  const service = new PairService(repository, () => input.now ?? FIXED_PAIR_NOW, createInviteCode, () => "pair_new01");
-  return { controller: new PairController(service), repository };
+  const weeklyResultRepository = new InMemoryWeeklyResultRepository(input.weeklySeed);
+  const walkRepository = new InMemoryWalkRepository(input.walkSeed ?? { listUsers: [], mapWalkSessionsByUserId: {} });
+  const walkingDistanceRepository = new InMemoryWalkingDistanceRepository(input.walkingSeed);
+  const service = new PairService(
+    repository,
+    () => input.now ?? FIXED_PAIR_NOW,
+    createInviteCode,
+    () => "pair_new01",
+    weeklyResultRepository,
+    walkRepository,
+    walkingDistanceRepository,
+  );
+  return { controller: new PairController(service), repository, weeklyResultRepository };
 }
 
 export async function requestGetPair(input: PairRequestInput = {}) {
@@ -66,9 +83,9 @@ export async function requestGetPair(input: PairRequestInput = {}) {
 }
 
 export async function requestDeletePair(input: PairRequestInput = {}) {
-  const { controller, repository } = createPairController(input);
+  const { controller, repository, weeklyResultRepository } = createPairController(input);
   const response = await controller.deletePair(buildPairEvent(input) as Parameters<PairController["deletePair"]>[0]);
-  return { status: response.statusCode, body: JSON.parse(response.body), repository };
+  return { status: response.statusCode, body: JSON.parse(response.body), repository, weeklyResultRepository };
 }
 
 export async function requestCreatePairInvite(input: PairRequestInput = {}) {

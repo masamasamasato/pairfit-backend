@@ -46,6 +46,14 @@ export class WalkService {
   }
 
   async deleteWalk(input: DeleteWalkInput): Promise<DeleteWalkOutput> {
-    return runDeleteWalkFlow(input, this.repository);
+    return runDeleteWalkFlow(
+      input,
+      this.repository,
+      this.deletionRepository,
+      this.weeklyResultRepository,
+      this.walkingDistanceRepository,
+      this.pairRepository,
+      this.nowProvider(),
+    );
   }
 }

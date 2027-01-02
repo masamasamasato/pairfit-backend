@@ -127,7 +127,23 @@ export async function requestDeleteWalk(input: WalkRequestInput = {}) {
   repository.mapTravelDeltaMByUserId.set("usr_me", 5000);
   const mediaStorage = new InMemoryMediaStorageRepository("https://cdn.example.com");
   const weeklyResultRepository = new InMemoryWeeklyResultRepository(input.weeklySeed);
-  const controller = new WalkController(new WalkService(repository, mediaStorage));
+  const walkingDistanceRepository = new InMemoryWalkingDistanceRepository(input.walkingSeed);
+  const pairRepository = new InMemoryPairRepository({
+    listUsers: [
+      { userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" },
+      { userId: "usr_partner", heightCm: 158, targetWeightKg: 50, pairId: "pair_01" },
+    ],
+    listPairs: [{ pairId: "pair_01", userAId: "usr_me", userBId: "usr_partner", inviteCode: null, expiresAt: null, createdAt: "2026-12-01T00:00:00.000Z" }],
+  });
+  const controller = new WalkController(new WalkService(
+    repository,
+    mediaStorage,
+    undefined,
+    pairRepository,
+    () => input.now ?? new Date("2026-12-28T09:00:00+09:00"),
+    weeklyResultRepository,
+    walkingDistanceRepository,
+  ));
   const event = {
     requestContext: "userId" in input
       ? (input.userId === undefined ? {} : { authorizer: { jwt: { claims: { sub: input.userId } } } })

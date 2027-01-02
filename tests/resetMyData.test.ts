@@ -287,7 +287,33 @@ describe("記録リセット", () => {
       });
       assert.equal(response.status, 200);
       assert.deepEqual(await response.walkingDistanceRepository.listWalkingDistances({ userId: "usr_me" }), []);
-      assert.equal(await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" }), null);
+      assert.equal((await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" }))?.meDistanceKm, 5);
+    });
+
+    it("ケース3：月曜 12:00 以降でホームを開く前にリセットしたとき、リセット前の距離で勝敗を保存することを確認する", async () => {
+      const response = await requestResetMyData({
+        userId: "usr_me",
+        now: new Date("2026-12-28T03:00:00.000Z"),
+        weeklySeed: {
+          listMemberships: [{
+            userAId: "usr_me",
+            userBId: "usr_partner",
+            pairedAt: "2026-12-01T00:00:00.000Z",
+            unpairedAt: null,
+          }],
+        },
+        walkingSeed: {
+          mapWalkingDistancesByUserId: {
+            usr_me: [{ recordedDate: "2026-12-22", distanceKm: 5, source: "healthkit", updatedAt: "2026-12-22T00:00:00.000Z" }],
+            usr_partner: [{ recordedDate: "2026-12-22", distanceKm: 3, source: "healthkit", updatedAt: "2026-12-22T00:00:00.000Z" }],
+          },
+        },
+      });
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.walkingDistanceRepository.listWalkingDistances({ userId: "usr_me" }), []);
+      const saved = await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" });
+      assert.equal(saved?.weeklyResult, "me");
+      assert.equal(saved?.meDistanceKm, 5);
     });
   });
 });

@@ -65,14 +65,20 @@ export function wasPairedWholeWeek(
   listMemberships: PairMembershipRecord[],
   pairCreatedAt: string | null,
 ): boolean {
-  const membership = listMemberships.find((item) =>
+  const matched = listMemberships.filter((item) =>
     (item.userAId === userId && item.userBId === partnerUserId)
     || (item.userBId === userId && item.userAId === partnerUserId),
   );
-  const pairedAt = membership?.pairedAt ?? pairCreatedAt;
-  if (!pairedAt) return false;
+  if (matched.some((membership) => coversWholeWeek(membership.pairedAt, membership.unpairedAt, range))) {
+    return true;
+  }
+  if (matched.length > 0) return false;
+  return pairCreatedAt != null && coversWholeWeek(pairCreatedAt, null, range);
+}
+
+function coversWholeWeek(pairedAt: string, unpairedAt: string | null, range: DateRange): boolean {
   if (jstDateOf(pairedAt) > range.startDate) return false;
-  if (membership?.unpairedAt && jstDateOf(membership.unpairedAt) <= range.endDate) return false;
+  if (unpairedAt && jstDateOf(unpairedAt) <= range.endDate) return false;
   return true;
 }
 

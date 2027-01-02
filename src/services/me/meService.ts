@@ -3,6 +3,12 @@ import type { MeRepository } from "../../repositories/meRepository";
 import type { WalkingDistanceRepository } from "../../repositories/walkingDistanceRepository";
 import { sharedWalkingDistanceRepository } from "../../repositories/inMemoryWalkingDistanceRepository";
 import { sharedAccountDeletionRepository } from "../../repositories/inMemoryAccountDeletionRepository";
+import type { PairRepository } from "../../repositories/pairRepository";
+import type { WalkRepository } from "../../repositories/walkRepository";
+import type { WeeklyResultRepository } from "../../repositories/weeklyResultRepository";
+import { InMemoryPairRepository } from "../../repositories/inMemoryPairRepository";
+import { sharedWalkRepository } from "../../repositories/inMemoryWalkRepository";
+import { sharedWeeklyResultRepository } from "../../repositories/inMemoryWeeklyResultRepository";
 import { runGetMeFlow } from "./flow/getMeFlow";
 import { runResetMyDataFlow } from "./flow/resetMyDataFlow";
 import { runUpdateMeFlow } from "./flow/updateMeFlow";
@@ -20,6 +26,9 @@ export class MeService {
     private readonly repository: MeRepository,
     private readonly nowProvider: () => Date = () => new Date(),
     private readonly walkingDistanceRepository: WalkingDistanceRepository = sharedWalkingDistanceRepository,
+    private readonly weeklyResultRepository: WeeklyResultRepository = sharedWeeklyResultRepository,
+    private readonly pairRepository: PairRepository = new InMemoryPairRepository(),
+    private readonly walkRepository: WalkRepository = sharedWalkRepository,
   ) {}
 
   async getMe(input: GetMeInput): Promise<GetMeOutput> {
@@ -39,6 +48,9 @@ export class MeService {
       this.repository,
       sharedAccountDeletionRepository,
       this.walkingDistanceRepository,
+      this.weeklyResultRepository,
+      this.pairRepository,
+      this.walkRepository,
     );
   }
 }

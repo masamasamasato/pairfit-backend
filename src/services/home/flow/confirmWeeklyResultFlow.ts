@@ -3,7 +3,7 @@ import type { WalkRepository } from "../../../repositories/walkRepository";
 import type { WalkingDistanceRepository } from "../../../repositories/walkingDistanceRepository";
 import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
 import type { WeeklyResultRecord } from "../../../repositories/models";
-import { buildDistanceSeries } from "../logic/periodDiffLogic";
+import { buildDistanceSeries, todayInJst } from "../logic/periodDiffLogic";
 import {
   confirmationMonday,
   decideWeeklyResult,
@@ -94,6 +94,25 @@ export async function confirmLastWeekIfReady(
     });
   }
   return mine;
+}
+
+export async function confirmLastWeekBeforeChange(
+  userId: string,
+  now: Date,
+  weeklyResultRepository: WeeklyResultRepository,
+  pairRepository: PairRepository,
+  walkRepository: WalkRepository,
+  walkingDistanceRepository: WalkingDistanceRepository,
+): Promise<void> {
+  await confirmLastWeekIfReady(
+    userId,
+    todayInJst({ now }),
+    now,
+    weeklyResultRepository,
+    pairRepository,
+    walkRepository,
+    walkingDistanceRepository,
+  );
 }
 
 export async function isWeeklyWriteClosed(
