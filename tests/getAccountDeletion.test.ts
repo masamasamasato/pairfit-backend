@@ -14,6 +14,7 @@ const pendingJob = {
   startedAt: "2026-12-28T00:00:00.000Z",
   completedAt: null,
   lastUploadExpiresAt: null,
+  dataDeleted: true,
 };
 
 describe("アカウント削除の状態取得", () => {
@@ -121,6 +122,43 @@ describe("アカウント削除の状態取得", () => {
       const response = await requestGetAccountDeletion(inputData7);
       assert.equal(response.status, 200);
       assert.equal(response.body.deletion_id, "del_fixed");
+    });
+
+    const inputData8 = {
+      userId: "usr_me",
+      now: new Date("2026-12-28T00:30:00.000Z"),
+      seed: {
+        listJobs: [{
+          ...pendingJob,
+          status: "failed" as const,
+          dataDeleted: false,
+        }],
+      },
+    };
+    it("ケース8：データ削除が済んでいない failed ジョブを 30 分後に照会したとき、completed にしないことを確認する", async () => {
+      const response = await requestGetAccountDeletion(inputData8);
+      assert.equal(response.status, 200);
+      assert.equal(response.body.status, "failed");
+    });
+
+    const inputData9 = {
+      authorization: `Bearer ${validTestJwt("usr_me", { exp: Math.floor(new Date("2026-12-28T09:00:00+09:00").getTime() / 1000) - 1 })}`,
+      seed: { listDeletedAccounts: [{ userId: "usr_me", completedAt: "2026-12-28T00:30:00.000Z" }] },
+    };
+    it("ケース9：削除済みアカウントを期限切れでも署名が正しい JWT で照会したとき、401 ACCOUNT_DELETED を返すことを確認する", async () => {
+      const response = await requestGetAccountDeletion(inputData9);
+      assert.equal(response.status, 401);
+      assert.equal(response.body.code, "ACCOUNT_DELETED");
+    });
+
+    const inputData10 = {
+      authorization: `Bearer ${validTestJwt("usr_me", { exp: Math.floor(new Date("2026-12-28T09:00:00+09:00").getTime() / 1000) - 1 })}`,
+      seed: { listJobs: [pendingJob] },
+    };
+    it("ケース10：未削除の利用者を期限切れ JWT で照会したとき、401 UNAUTHORIZED を返すことを確認する", async () => {
+      const response = await requestGetAccountDeletion(inputData10);
+      assert.equal(response.status, 401);
+      assert.equal(response.body.code, "UNAUTHORIZED");
     });
   });
 });

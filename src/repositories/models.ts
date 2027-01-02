@@ -314,7 +314,14 @@ export interface VerifyCognitoJwtInput {
   token: string;
   now: Date;
 }
-export type VerifyCognitoJwtOutput = { userId: string } | null;
+export type VerifyCognitoJwtOutput = { userId: string; expired: boolean } | null;
+
+export interface SavePhotoKeyOwnerInput { s3Key: string; userId: string }
+export type SavePhotoKeyOwnerOutput = void;
+export interface FindPhotoKeyOwnerInput { s3Key: string }
+export type FindPhotoKeyOwnerOutput = string | null;
+export interface ListPhotoKeysByUserInput { userId: string }
+export type ListPhotoKeysByUserOutput = string[];
 
 export interface MoveSpotsToScopeInput {
   fromScopeId: string;

@@ -52,9 +52,12 @@ export async function runUpdateSpotFlow(
   }
 
   if (input.hasPhotoS3Keys && input.listPhotoS3Keys !== undefined) {
+    const current = await repository.findSpotByScope({ scopeId, spotId });
     if (
       !Array.isArray(input.listPhotoS3Keys)
-      || !input.listPhotoS3Keys.every((s3Key) => isValidSpotS3Key({ s3Key, scopeId }))
+      || !input.listPhotoS3Keys.every((s3Key) =>
+        current?.listPhotoS3Keys.includes(s3Key) === true || isValidSpotS3Key({ s3Key, scopeId }),
+      )
     ) {
       throw new ServiceError("INVALID_REQUEST");
     }

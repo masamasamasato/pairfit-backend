@@ -30,6 +30,7 @@ describe("メディアアップロード用URL発行", () => {
       assert.equal(response.body.expires_in_sec, expectedOutput1.expires_in_sec);
       assert.equal(response.body.headers["Content-Type"], "image/jpeg");
       assert.equal(response.body.upload_url, expectedOutput1.upload_url);
+      assert.equal(await response.deletionRepository.findPhotoKeyOwner({ s3Key: expectedOutput1.s3_key }), "usr_me");
     });
 
     const inputData2 = { body: { media_type: "video", content_type: "video/mp4" } }; // spot_id 省略

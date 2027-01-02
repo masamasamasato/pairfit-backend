@@ -14,6 +14,7 @@ import { SpotController } from "../src/controllers/spotController";
 import { InMemoryMediaStorageRepository } from "../src/repositories/inMemoryMediaStorageRepository";
 import { SpotService } from "../src/services/spot/spotService";
 import { InMemoryAccountDeletionRepository } from "../src/repositories/inMemoryAccountDeletionRepository";
+import { createMeSeed } from "./helpers/me";
 
 describe("アカウント削除", () => {
   describe("再試行キー", () => {
@@ -300,7 +301,7 @@ describe("アカウント削除", () => {
             memo: null,
             walkId: null,
             createdAt: "2026-12-27T06:58:00+09:00",
-            listPhotoS3Keys: ["spots/users/usr_me/pair_01/spot_me/photo.jpg"],
+            listPhotoS3Keys: ["spots/pair_01/spot_me/photo_me.jpg"],
           }],
         },
       });
@@ -317,6 +318,7 @@ describe("アカウント削除", () => {
         userId: "usr_me",
         requestKey: VALID_REQUEST_KEY,
         spotRepository,
+        seed: { mapPhotoKeyOwnerByS3Key: { "spots/pair_01/spot_me/photo_me.jpg": "usr_me" } },
       });
       assert.equal(first.status, 500);
       const failedJob = await first.deletionRepository.findJobByUser({ userId: "usr_me" });
@@ -328,7 +330,10 @@ describe("アカウント削除", () => {
         userId: "usr_me",
         requestKey: VALID_REQUEST_KEY,
         spotRepository,
-        seed: { listJobs: failedJob ? [failedJob] : [] },
+        seed: {
+          listJobs: failedJob ? [failedJob] : [],
+          mapPhotoKeyOwnerByS3Key: { "spots/pair_01/spot_me/photo_me.jpg": "usr_me" },
+        },
       });
       assert.equal(second.status, 202);
       const resumed = await second.deletionRepository.findJobByUser({ userId: "usr_me" });
@@ -359,8 +364,8 @@ describe("アカウント削除", () => {
               walkId: null,
               createdAt: "2026-12-27T06:58:00+09:00",
               listPhotoS3Keys: [
-                "spots/users/usr_me/pair_01/spot_me/photo.jpg",
-                "spots/users/usr_partner/pair_01/spot_me/photo.jpg",
+                "spots/pair_01/spot_me/photo_me.jpg",
+                "spots/pair_01/spot_me/photo_partner.jpg",
               ],
             },
             {
@@ -373,7 +378,7 @@ describe("アカウント削除", () => {
               memo: null,
               walkId: null,
               createdAt: "2026-12-27T07:00:00+09:00",
-              listPhotoS3Keys: ["spots/users/usr_partner/pair_01/spot_partner/photo.jpg"],
+              listPhotoS3Keys: ["spots/pair_01/spot_partner/photo_partner.jpg"],
             },
           ],
         },
@@ -382,13 +387,20 @@ describe("アカウント削除", () => {
         userId: "usr_me",
         requestKey: VALID_REQUEST_KEY,
         spotRepository,
+        seed: {
+          mapPhotoKeyOwnerByS3Key: {
+            "spots/pair_01/spot_me/photo_me.jpg": "usr_me",
+            "spots/pair_01/spot_me/photo_partner.jpg": "usr_partner",
+            "spots/pair_01/spot_partner/photo_partner.jpg": "usr_partner",
+          },
+        },
       });
       assert.equal(response.status, 202);
       const partnerSpot = await spotRepository.findSpotByScope({ scopeId: "usr_partner", spotId: "spot_partner" });
       assert.ok(partnerSpot);
-      assert.equal(partnerSpot?.listPhotoS3Keys.includes("spots/users/usr_partner/pair_01/spot_me/photo.jpg"), true);
-      assert.equal(await response.deletionRepository.isPhotoKeyBlocked({ s3Key: "spots/users/usr_me/pair_01/spot_me/photo.jpg" }), true);
-      assert.equal(await response.deletionRepository.isPhotoKeyBlocked({ s3Key: "spots/users/usr_partner/pair_01/spot_me/photo.jpg" }), false);
+      assert.equal(partnerSpot?.listPhotoS3Keys.includes("spots/pair_01/spot_me/photo_partner.jpg"), true);
+      assert.equal(await response.deletionRepository.isPhotoKeyBlocked({ s3Key: "spots/pair_01/spot_me/photo_me.jpg" }), true);
+      assert.equal(await response.deletionRepository.isPhotoKeyBlocked({ s3Key: "spots/pair_01/spot_me/photo_partner.jpg" }), false);
 
       const mediaStorage = new InMemoryMediaStorageRepository("https://cdn.example.com");
       const controller = new SpotController(new SpotService(spotRepository, mediaStorage));
@@ -418,8 +430,8 @@ describe("アカウント削除", () => {
               walkId: null,
               createdAt: "2026-12-27T06:58:00+09:00",
               listPhotoS3Keys: [
-                "spots/users/usr_me/pair_01/spot_me/photo.jpg",
-                "spots/users/usr_partner/pair_01/spot_me/photo.jpg",
+                "spots/pair_01/spot_me/photo_me.jpg",
+                "spots/pair_01/spot_me/photo_partner.jpg",
               ],
             },
             {
@@ -433,8 +445,8 @@ describe("アカウント削除", () => {
               walkId: null,
               createdAt: "2026-12-27T07:00:00+09:00",
               listPhotoS3Keys: [
-                "spots/users/usr_partner/pair_01/spot_partner/photo.jpg",
-                "spots/users/usr_me/pair_01/spot_partner/photo.jpg",
+                "spots/pair_01/spot_partner/photo_partner.jpg",
+                "spots/pair_01/spot_partner/photo_me.jpg",
               ],
             },
           ],
@@ -444,12 +456,20 @@ describe("アカウント削除", () => {
         userId: "usr_me",
         requestKey: VALID_REQUEST_KEY,
         spotRepository,
+        seed: {
+          mapPhotoKeyOwnerByS3Key: {
+            "spots/pair_01/spot_me/photo_me.jpg": "usr_me",
+            "spots/pair_01/spot_me/photo_partner.jpg": "usr_partner",
+            "spots/pair_01/spot_partner/photo_partner.jpg": "usr_partner",
+            "spots/pair_01/spot_partner/photo_me.jpg": "usr_me",
+          },
+        },
       });
       assert.equal(response.status, 202);
       const partnerSpot = await spotRepository.findSpotByScope({ scopeId: "usr_partner", spotId: "spot_partner" });
       assert.deepEqual(partnerSpot?.listPhotoS3Keys, [
-        "spots/users/usr_partner/pair_01/spot_partner/photo.jpg",
-        "spots/users/usr_partner/pair_01/spot_me/photo.jpg",
+        "spots/pair_01/spot_partner/photo_partner.jpg",
+        "spots/pair_01/spot_me/photo_partner.jpg",
       ]);
     });
   });
@@ -488,8 +508,105 @@ describe("アカウント削除", () => {
           },
         ],
       });
-      await deletionRepository.savePhotoKeyBlock({ s3Key: "spots/users/usr_me/photo.jpg", deletionId: "del_me" });
-      assert.equal(await deletionRepository.isPhotoKeyDeletionInProgress({ s3Key: "spots/users/usr_me/photo.jpg" }), false);
+      await deletionRepository.savePhotoKeyBlock({ s3Key: "spots/pair_01/spot_me/photo_me.jpg", deletionId: "del_me" });
+      assert.equal(await deletionRepository.isPhotoKeyDeletionInProgress({ s3Key: "spots/pair_01/spot_me/photo_me.jpg" }), false);
+    });
+  });
+
+  describe("実際の写真キーと招待中のスポット", () => {
+    it("ケース1：実際のキー形式でも、記録した追加者の写真だけを消すことを確認する", async () => {
+      const spotRepository = new InMemorySpotRepository({
+        listUsers: [
+          { userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: "pair_01" },
+          { userId: "usr_partner", heightCm: 158, targetWeightKg: 50, pairId: "pair_01" },
+        ],
+        mapSpotsByScopeId: {
+          pair_01: [{
+            spotId: "spot_me",
+            pairId: "pair_01",
+            createdByUserId: "usr_me",
+            name: "本人のスポット",
+            lat: 35.68,
+            lng: 139.76,
+            memo: null,
+            walkId: null,
+            createdAt: "2026-12-27T06:58:00+09:00",
+            listPhotoS3Keys: [
+              "spots/pair_01/spot_me/photo_me.jpg",
+              "spots/pair_01/spot_me/photo_partner.jpg",
+            ],
+          }],
+        },
+      });
+      const response = await requestDeleteAccount({
+        userId: "usr_me",
+        requestKey: VALID_REQUEST_KEY,
+        spotRepository,
+        seed: {
+          mapPhotoKeyOwnerByS3Key: {
+            "spots/pair_01/spot_me/photo_me.jpg": "usr_me",
+            "spots/pair_01/spot_me/photo_partner.jpg": "usr_partner",
+            "spots/pair_01/temp/photo_unlinked.jpg": "usr_me",
+          },
+        },
+      });
+      assert.equal(response.status, 202);
+      assert.equal(await response.deletionRepository.isPhotoKeyBlocked({ s3Key: "spots/pair_01/spot_me/photo_me.jpg" }), true);
+      assert.equal(await response.deletionRepository.isPhotoKeyBlocked({ s3Key: "spots/pair_01/temp/photo_unlinked.jpg" }), true);
+      assert.equal(await response.deletionRepository.isPhotoKeyBlocked({ s3Key: "spots/pair_01/spot_me/photo_partner.jpg" }), false);
+      const handover = await spotRepository.findSpotByScope({ scopeId: "usr_partner", spotId: "spot_handover_spot_me" });
+      assert.deepEqual(handover?.listPhotoS3Keys, ["spots/pair_01/spot_me/photo_partner.jpg"]);
+    });
+
+    it("ケース2：招待を出して未参加の人が退会したとき、本人範囲のスポットを消すことを確認する", async () => {
+      const spotRepository = new InMemorySpotRepository({
+        listUsers: [{ userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: null }],
+        mapSpotsByScopeId: {
+          usr_me: [{
+            spotId: "spot_invite",
+            pairId: "usr_me",
+            createdByUserId: "usr_me",
+            name: "招待中のスポット",
+            lat: 35.68,
+            lng: 139.76,
+            memo: null,
+            walkId: null,
+            createdAt: "2026-12-27T06:58:00+09:00",
+            listPhotoS3Keys: ["spots/usr_me/spot_invite/photo_01.jpg"],
+          }],
+        },
+      });
+      const response = await requestDeleteAccount({
+        userId: "usr_me",
+        requestKey: VALID_REQUEST_KEY,
+        spotRepository,
+        meSeed: createMeSeed({
+          listUsers: [{ userId: "usr_me", heightCm: 170, targetWeightKg: 60, pairId: null }],
+          listPairs: [{
+            pairId: "pair_invite",
+            userAId: "usr_me",
+            userBId: null,
+            inviteCode: "ABCD1234",
+            expiresAt: "2026-12-29T09:00:00+09:00",
+            createdAt: "2026-12-28T09:00:00+09:00",
+          }],
+        }),
+        seed: { mapPhotoKeyOwnerByS3Key: { "spots/usr_me/spot_invite/photo_01.jpg": "usr_me" } },
+      });
+      assert.equal(response.status, 202);
+      assert.deepEqual(await spotRepository.listSpotsByScope({ scopeId: "usr_me" }), []);
+    });
+  });
+
+  describe("期限切れ JWT と削除済みアカウント", () => {
+    it("ケース1：削除済みアカウントの期限切れ JWT で削除したとき、401 ACCOUNT_DELETED を返すことを確認する", async () => {
+      const response = await requestDeleteAccount({
+        authorization: `Bearer ${validTestJwt("usr_me", { exp: Math.floor(new Date("2026-12-28T09:00:00+09:00").getTime() / 1000) - 1 })}`,
+        requestKey: VALID_REQUEST_KEY,
+        seed: { listDeletedAccounts: [{ userId: "usr_me", completedAt: "2026-12-28T00:30:00.000Z" }] },
+      });
+      assert.equal(response.status, 401);
+      assert.equal(response.body.code, "ACCOUNT_DELETED");
     });
   });
 });

@@ -57,6 +57,7 @@ async function finishIfReady(
 ) {
   if (job.status === MAP_DELETION_STATUS_BY_NAME.COMPLETED) return job;
   if (!job.deletionStarted) return job;
+  if (job.dataDeleted !== true) return job;
   if (!isDeletionWaitElapsed({ startedAt: job.startedAt, lastUploadExpiresAt: job.lastUploadExpiresAt, now })) {
     return job;
   }

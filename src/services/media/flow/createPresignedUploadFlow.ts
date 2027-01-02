@@ -60,6 +60,7 @@ export async function runCreatePresignedUploadFlow(
   });
 
   // 3. Content-Type と有効期限を制限した署名付き PUT URL を発行して返す
+  await deletionRepository.savePhotoKeyOwner({ s3Key, userId });
   const uploadUrl = await mediaStorage.createPresignedUploadUrl({
     s3Key,
     contentType: input.contentType,

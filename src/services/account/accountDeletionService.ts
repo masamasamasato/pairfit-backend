@@ -12,6 +12,7 @@ import type { CognitoJwtRepository } from "../../repositories/cognitoJwtReposito
 import { sharedCognitoJwtRepository } from "../../repositories/cognitoJwksRepository";
 import type { SpotRepository } from "../../repositories/spotRepository";
 import { ServiceError } from "../../errors/errorDefinitions";
+import { isReceiptExpired } from "./logic/accountDeletionLogic";
 import { runDeleteAccountFlow } from "./flow/deleteAccountFlow";
 import { runGetAccountDeletionFlow } from "./flow/getAccountDeletionFlow";
 import type {
@@ -35,7 +36,13 @@ export class AccountDeletionService {
   ) {}
 
   async deleteAccount(input: DeleteAccountInput): Promise<DeleteAccountOutput> {
-    const userId = await resolveVerifiedUserId(input.authorization, input.userId, this.jwtRepository, this.nowProvider());
+    const userId = await resolveVerifiedUserId(
+      input.authorization,
+      input.userId,
+      this.jwtRepository,
+      this.deletionRepository,
+      this.nowProvider(),
+    );
     return runDeleteAccountFlow(
       {
         ...input,
@@ -55,7 +62,13 @@ export class AccountDeletionService {
   async getAccountDeletion(input: GetAccountDeletionInput): Promise<GetAccountDeletionOutput> {
     const userId = input.hasDeletionReceipt
       ? input.userId
-      : await resolveVerifiedUserId(input.authorization, input.userId, this.jwtRepository, this.nowProvider());
+      : await resolveVerifiedUserId(
+        input.authorization,
+        input.userId,
+        this.jwtRepository,
+        this.deletionRepository,
+        this.nowProvider(),
+      );
     return runGetAccountDeletionFlow(
       { ...input, userId, now: this.nowProvider().toISOString() },
       this.deletionRepository,
@@ -68,6 +81,7 @@ async function resolveVerifiedUserId(
   authorization: unknown,
   fallbackUserId: unknown,
   jwtRepository: CognitoJwtRepository,
+  deletionRepository: AccountDeletionRepository,
   now: Date,
 ): Promise<unknown> {
   if (typeof authorization !== "string" || authorization.length === 0) {
@@ -76,6 +90,13 @@ async function resolveVerifiedUserId(
   const token = authorization.startsWith("Bearer ") ? authorization.slice("Bearer ".length) : authorization;
   const verified = await jwtRepository.verifyJwt({ token, now });
   if (!verified) {
+    throw new ServiceError("UNAUTHORIZED");
+  }
+  if (verified.expired) {
+    const deleted = await deletionRepository.findDeletedAccount({ userId: verified.userId });
+    if (deleted && !isReceiptExpired({ completedAt: deleted.completedAt, now: now.toISOString() })) {
+      throw new ServiceError("ACCOUNT_DELETED");
+    }
     throw new ServiceError("UNAUTHORIZED");
   }
   return verified.userId;

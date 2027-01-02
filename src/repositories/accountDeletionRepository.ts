@@ -16,6 +16,12 @@ import type {
   SaveDeletedAccountOutput,
   SavePhotoKeyBlockInput,
   SavePhotoKeyBlockOutput,
+  SavePhotoKeyOwnerInput,
+  SavePhotoKeyOwnerOutput,
+  FindPhotoKeyOwnerInput,
+  FindPhotoKeyOwnerOutput,
+  ListPhotoKeysByUserInput,
+  ListPhotoKeysByUserOutput,
 } from "./models";
 
 export interface AccountDeletionRepository {
@@ -28,4 +34,7 @@ export interface AccountDeletionRepository {
   isPhotoKeyBlocked(input: IsPhotoKeyBlockedInput): Promise<IsPhotoKeyBlockedOutput>;
   isPhotoKeyDeletionInProgress(input: IsPhotoKeyBlockedInput): Promise<IsPhotoKeyBlockedOutput>;
   savePhotoKeyBlock(input: SavePhotoKeyBlockInput): Promise<SavePhotoKeyBlockOutput>;
+  savePhotoKeyOwner(input: SavePhotoKeyOwnerInput): Promise<SavePhotoKeyOwnerOutput>;
+  findPhotoKeyOwner(input: FindPhotoKeyOwnerInput): Promise<FindPhotoKeyOwnerOutput>;
+  listPhotoKeysByUser(input: ListPhotoKeysByUserInput): Promise<ListPhotoKeysByUserOutput>;
 }

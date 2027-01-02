@@ -29,9 +29,9 @@ export class InMemoryCognitoJwtRepository implements CognitoJwtRepository {
     if (!verify("RSA-SHA256", signed, publicKey, signature)) return null;
     if (payload.iss !== this.seed.issuer) return null;
     if (payload.aud !== this.seed.audience && payload.client_id !== this.seed.audience) return null;
-    if (typeof payload.exp !== "number" || payload.exp * 1000 <= now.getTime()) return null;
+    if (typeof payload.exp !== "number") return null;
     if (typeof payload.sub !== "string" || payload.sub.length === 0) return null;
-    return { userId: payload.sub };
+    return { userId: payload.sub, expired: payload.exp * 1000 <= now.getTime() };
   }
 }
 

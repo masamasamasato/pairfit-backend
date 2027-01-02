@@ -155,17 +155,29 @@ async function deleteOwnedData(
   const userId = job.userId;
   const user = await meRepository.findUser({ userId });
   const pair = await pairRepository.findPairByUser({ userId });
-  const scopeId = user?.pairId ?? pair?.pairId ?? userId;
+  const scopeId = user?.pairId ?? userId;
   const partnerId = pair ? (pair.userAId === userId ? pair.userBId : pair.userAId) : null;
   const listSpots = await spotRepository.listSpotsByScope({ scopeId });
   const partnerJob = partnerId ? await deletionRepository.findJobByUser({ userId: partnerId }) : null;
   const partnerDeleted = partnerId ? await deletionRepository.findDeletedAccount({ userId: partnerId }) : null;
   const partnerLeaving = partnerJob?.deletionStarted === true || partnerDeleted != null;
 
+  const listIssuedKeys = await deletionRepository.listPhotoKeysByUser({ userId });
+  for (const s3Key of listIssuedKeys) {
+    await deletionRepository.savePhotoKeyBlock({ s3Key, deletionId: job.deletionId });
+  }
+
   for (const spot of listSpots) {
     if (spot.createdByUserId === userId) {
-      const listOwnKeys = spot.listPhotoS3Keys.filter((s3Key) => isOwnedPhotoKey(s3Key, userId, spot.createdByUserId));
-      const listPartnerKeys = spot.listPhotoS3Keys.filter((s3Key) => !listOwnKeys.includes(s3Key));
+      const listOwnKeys: string[] = [];
+      const listPartnerKeys: string[] = [];
+      for (const s3Key of spot.listPhotoS3Keys) {
+        if (await isOwnedPhotoKey(s3Key, userId, spot.createdByUserId, deletionRepository)) {
+          listOwnKeys.push(s3Key);
+        } else {
+          listPartnerKeys.push(s3Key);
+        }
+      }
       for (const s3Key of listOwnKeys) {
         await deletionRepository.savePhotoKeyBlock({ s3Key, deletionId: job.deletionId });
       }
@@ -177,7 +189,12 @@ async function deleteOwnedData(
     }
     const current = await spotRepository.findSpotByScope({ scopeId, spotId: spot.spotId });
     if (!current) continue;
-    const listKeptKeys = current.listPhotoS3Keys.filter((s3Key) => !isOwnedPhotoKey(s3Key, userId, current.createdByUserId));
+    const listKeptKeys: string[] = [];
+    for (const s3Key of current.listPhotoS3Keys) {
+      if (!(await isOwnedPhotoKey(s3Key, userId, current.createdByUserId, deletionRepository))) {
+        listKeptKeys.push(s3Key);
+      }
+    }
     if (listKeptKeys.length !== current.listPhotoS3Keys.length) {
       await spotRepository.updateSpotByScope({
         scopeId,
@@ -203,9 +220,14 @@ async function deleteOwnedData(
   }
 }
 
-function isOwnedPhotoKey(s3Key: string, userId: string, createdByUserId: string): boolean {
-  if (s3Key.includes(`/users/${userId}/`)) return true;
-  if (s3Key.includes("/users/")) return false;
+async function isOwnedPhotoKey(
+  s3Key: string,
+  userId: string,
+  createdByUserId: string,
+  deletionRepository: AccountDeletionRepository,
+): Promise<boolean> {
+  const ownerId = await deletionRepository.findPhotoKeyOwner({ s3Key });
+  if (ownerId) return ownerId === userId;
   return createdByUserId === userId;
 }
 
@@ -252,6 +274,7 @@ async function finishDeletionIfReady(
   deletionRepository: AccountDeletionRepository,
   meRepository: MeRepository,
 ): Promise<AccountDeletionJobRecord> {
+  if (job.dataDeleted !== true) return job;
   if (!isDeletionWaitElapsed({ startedAt: job.startedAt, lastUploadExpiresAt: job.lastUploadExpiresAt, now })) {
     return job;
   }

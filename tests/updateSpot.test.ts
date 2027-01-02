@@ -37,6 +37,35 @@ describe("スポット更新", () => {
       assert.equal(response.body.media.length, expectedOutput2.mediaCount);
       assert.equal(response.body.media[0].s3_key, "spots/pair_01/spot_new/photo_02.jpg");
     });
+
+    const inputData3 = {
+      userId: "usr_partner",
+      spotId: "spot_handover",
+      body: { photo_s3_keys: ["spots/pair_01/spot_me/photo_partner.jpg"], name: "引き継ぎ後" },
+      seed: {
+        listUsers: [{ userId: "usr_partner", heightCm: 158, targetWeightKg: 50, pairId: null }],
+        mapSpotsByScopeId: {
+          usr_partner: [{
+            spotId: "spot_handover",
+            pairId: "usr_partner",
+            createdByUserId: "usr_partner",
+            name: "引き継ぎスポット",
+            lat: 35.68,
+            lng: 139.76,
+            memo: null,
+            walkId: null,
+            createdAt: "2026-12-27T06:58:00+09:00",
+            listPhotoS3Keys: ["spots/pair_01/spot_me/photo_partner.jpg"],
+          }],
+        },
+      },
+    };
+    it("ケース3：ペア解除後でも、引き継いだスポットに登録済みの写真キーで更新できることを確認する", async () => {
+      const response = await requestUpdateSpot(inputData3);
+      assert.equal(response.status, 200);
+      assert.equal(response.body.name, "引き継ぎ後");
+      assert.equal(response.body.media[0].s3_key, "spots/pair_01/spot_me/photo_partner.jpg");
+    });
   });
 
   describe("認可と不正値", () => {

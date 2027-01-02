@@ -19,18 +19,26 @@ import type {
   SaveDeletedAccountOutput,
   SavePhotoKeyBlockInput,
   SavePhotoKeyBlockOutput,
+  SavePhotoKeyOwnerInput,
+  SavePhotoKeyOwnerOutput,
+  FindPhotoKeyOwnerInput,
+  FindPhotoKeyOwnerOutput,
+  ListPhotoKeysByUserInput,
+  ListPhotoKeysByUserOutput,
 } from "./models";
 
 export interface InMemoryAccountDeletionSeed {
   listJobs?: AccountDeletionJobRecord[];
   listDeletedAccounts?: DeletedAccountRecord[];
   listBlockedPhotoKeys?: string[];
+  mapPhotoKeyOwnerByS3Key?: Record<string, string>;
 }
 
 export class InMemoryAccountDeletionRepository implements AccountDeletionRepository {
   private readonly mapJobById = new Map<string, AccountDeletionJobRecord>();
   private readonly mapDeletedByUserId = new Map<string, DeletedAccountRecord>();
   private readonly mapDeletionIdByPhotoKey = new Map<string, string>();
+  private readonly mapOwnerByPhotoKey = new Map<string, string>();
 
   constructor(seed: InMemoryAccountDeletionSeed = {}) {
     for (const job of seed.listJobs ?? []) {
@@ -41,6 +49,9 @@ export class InMemoryAccountDeletionRepository implements AccountDeletionReposit
     }
     for (const s3Key of seed.listBlockedPhotoKeys ?? []) {
       this.mapDeletionIdByPhotoKey.set(s3Key, "");
+    }
+    for (const [s3Key, userId] of Object.entries(seed.mapPhotoKeyOwnerByS3Key ?? {})) {
+      this.mapOwnerByPhotoKey.set(s3Key, userId);
     }
   }
 
@@ -89,6 +100,20 @@ export class InMemoryAccountDeletionRepository implements AccountDeletionReposit
 
   async savePhotoKeyBlock({ s3Key, deletionId }: SavePhotoKeyBlockInput): Promise<SavePhotoKeyBlockOutput> {
     this.mapDeletionIdByPhotoKey.set(s3Key, deletionId);
+  }
+
+  async savePhotoKeyOwner({ s3Key, userId }: SavePhotoKeyOwnerInput): Promise<SavePhotoKeyOwnerOutput> {
+    this.mapOwnerByPhotoKey.set(s3Key, userId);
+  }
+
+  async findPhotoKeyOwner({ s3Key }: FindPhotoKeyOwnerInput): Promise<FindPhotoKeyOwnerOutput> {
+    return this.mapOwnerByPhotoKey.get(s3Key) ?? null;
+  }
+
+  async listPhotoKeysByUser({ userId }: ListPhotoKeysByUserInput): Promise<ListPhotoKeysByUserOutput> {
+    return [...this.mapOwnerByPhotoKey.entries()]
+      .filter(([, ownerId]) => ownerId === userId)
+      .map(([s3Key]) => s3Key);
   }
 }
 
