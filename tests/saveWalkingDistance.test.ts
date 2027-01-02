@@ -157,4 +157,89 @@ describe("歩行距離保存", () => {
       assert.equal((await response.walkingDistanceRepository.listWalkingDistances({ userId: "usr_partner" })).length, 1);
     });
   });
+
+  describe("先週の確定", () => {
+    const mondayMembership = {
+      listMemberships: [{
+        userAId: "usr_me",
+        userBId: "usr_partner",
+        pairedAt: "2026-12-01T00:00:00.000Z",
+        unpairedAt: null,
+      }],
+    };
+
+    it("ケース1：月曜 11:59 で前週の歩行距離を保存したとき、200 で保存することを確認する", async () => {
+      const response = await requestSaveWalkingDistance({
+        recordedDate: "2026-12-22",
+        body: validBody,
+        now: new Date("2026-12-28T02:59:00.000Z"),
+      });
+      assert.equal(response.status, 200);
+    });
+
+    it("ケース2：月曜 12:00 で前週の歩行距離を保存したとき、409 WEEKLY_RESULT_CLOSED を返すことを確認する", async () => {
+      const response = await requestSaveWalkingDistance({
+        recordedDate: "2026-12-22",
+        body: validBody,
+        now: new Date("2026-12-28T03:00:00.000Z"),
+      });
+      assert.equal(response.status, 409);
+      assert.equal(response.body.code, "WEEKLY_RESULT_CLOSED");
+    });
+
+    it("ケース3：1人だけ月曜の距離を送ったとき、先週の勝敗を確定しないことを確認する", async () => {
+      const response = await requestSaveWalkingDistance({
+        recordedDate: "2026-12-28",
+        body: validBody,
+        now: new Date("2026-12-28T02:00:00.000Z"),
+        weeklySeed: mondayMembership,
+      });
+      assert.equal(response.status, 200);
+      assert.equal(await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" }), null);
+    });
+
+    it("ケース4：2人目が月曜の距離を送ったとき、先週の勝敗を確定して保存することを確認する", async () => {
+      const response = await requestSaveWalkingDistance({
+        recordedDate: "2026-12-28",
+        body: validBody,
+        now: new Date("2026-12-28T02:00:00.000Z"),
+        weeklySeed: mondayMembership,
+        seed: {
+          mapWalkingDistancesByUserId: {
+            usr_me: [{ recordedDate: "2026-12-22", distanceKm: 5, source: "healthkit", updatedAt: "2026-12-22T00:00:00.000Z" }],
+            usr_partner: [
+              { recordedDate: "2026-12-22", distanceKm: 3, source: "healthkit", updatedAt: "2026-12-22T00:00:00.000Z" },
+              { recordedDate: "2026-12-28", distanceKm: 1, source: "healthkit", updatedAt: "2026-12-28T00:00:00.000Z" },
+            ],
+          },
+        },
+      });
+      assert.equal(response.status, 200);
+      assert.equal((await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" }))?.weeklyResult, "me");
+      assert.equal((await response.weeklyResultRepository.findResult({ userId: "usr_partner", weekStartDate: "2026-12-21" }))?.weeklyResult, "partner");
+    });
+
+    it("ケース5：勝敗が確定したあと 12:00 前でも前週の歩行距離を保存したとき、409 WEEKLY_RESULT_CLOSED を返すことを確認する", async () => {
+      const response = await requestSaveWalkingDistance({
+        recordedDate: "2026-12-22",
+        body: validBody,
+        now: new Date("2026-12-28T02:00:00.000Z"),
+        weeklySeed: {
+          listResults: [{
+            userId: "usr_me",
+            partnerUserId: "usr_partner",
+            weekStartDate: "2026-12-21",
+            weekEndDate: "2026-12-27",
+            meDistanceKm: 5,
+            partnerDistanceKm: 3,
+            weeklyResult: "me",
+            listDistanceSeries: [],
+            confirmedAt: "2026-12-28T01:00:00.000Z",
+          }],
+        },
+      });
+      assert.equal(response.status, 409);
+      assert.equal(response.body.code, "WEEKLY_RESULT_CLOSED");
+    });
+  });
 });

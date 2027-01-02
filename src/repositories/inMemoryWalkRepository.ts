@@ -137,6 +137,8 @@ export class InMemoryWalkRepository implements WalkRepository {
   }
 }
 
+export const sharedWalkRepository = new InMemoryWalkRepository();
+
 function createDefaultWalkSeed(): InMemoryWalkSeed {
   return {
     listUsers: [{ ...SAMPLE_ME }],

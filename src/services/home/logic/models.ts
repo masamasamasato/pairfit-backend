@@ -11,7 +11,7 @@ export type WithoutPrivateBodyData = Partial<Record<
   never
 >>;
 
-export type Period = (typeof MAP_PERIOD_BY_NAME)[keyof typeof MAP_PERIOD_BY_NAME];
+export type Period = (typeof MAP_PERIOD_BY_NAME)[keyof typeof MAP_PERIOD_BY_NAME] | "last_week";
 export type Leader = (typeof MAP_LEADER_BY_NAME)[keyof typeof MAP_LEADER_BY_NAME];
 
 export interface DateRange {
@@ -83,7 +83,7 @@ export interface WeightLeadInput { meChange: number | null; partnerChange: numbe
 export type WeightLeadOutput = ({ leader: Leader; diffKg: number } & WithoutPrivateBodyData) | null;
 
 export interface DistanceLeadInput { meKm: number; partnerKm: number | null }
-export type DistanceLeadOutput = ({ leader: Leader; diffKm: number } & WithoutPrivateBodyData) | null;
+export type DistanceLeadOutput = ({ leader: Leader | null; diffKm: number } & WithoutPrivateBodyData) | null;
 
 export interface BuildWeightSeriesInput {
   listMeWeightLogs: WeightLogRecord[];

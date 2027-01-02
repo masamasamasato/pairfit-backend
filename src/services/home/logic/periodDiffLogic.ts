@@ -74,6 +74,11 @@ function walkDateJst(startedAt: string): string {
  * - start: ふたりの最初の体重記録の日から（記録がなければ今日）
  */
 export function resolvePeriodRange({ period, today, listFirstDates }: ResolvePeriodRangeInput): ResolvePeriodRangeOutput {
+  if (period === "last_week") {
+    const weekday = new Date(`${today}${UTC_MIDNIGHT_SUFFIX}`).getUTCDay();
+    const thisMonday = addDays(today, -((weekday - WEEK_START_DAY + DAYS_PER_WEEK) % DAYS_PER_WEEK));
+    return { startDate: addDays(thisMonday, -DAYS_PER_WEEK), endDate: addDays(thisMonday, -1) };
+  }
   if (period === MAP_PERIOD_BY_NAME.WEEK) {
     const weekday = new Date(`${today}${UTC_MIDNIGHT_SUFFIX}`).getUTCDay(); // 0=日曜
     return { startDate: addDays(today, -((weekday - WEEK_START_DAY + DAYS_PER_WEEK) % DAYS_PER_WEEK)), endDate: today };

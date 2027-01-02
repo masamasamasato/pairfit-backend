@@ -21,7 +21,7 @@ export async function runListWeightsFlow(
     throw new ServiceError("INVALID_PERIOD");
   }
   const userId = input.userId;
-  const period = rawPeriod as Period;
+  const period = rawPeriod as Exclude<Period, "last_week">;
 
   // 2. 本人のプロフィールと体重記録を取得する
   const [user, listWeightLogs] = await Promise.all([

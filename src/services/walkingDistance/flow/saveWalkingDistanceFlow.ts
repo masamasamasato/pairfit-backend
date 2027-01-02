@@ -2,6 +2,12 @@ import { ServiceError } from "../../../errors/errorDefinitions";
 import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
 import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { WalkingDistanceRepository } from "../../../repositories/walkingDistanceRepository";
+import type { PairRepository } from "../../../repositories/pairRepository";
+import type { WalkRepository } from "../../../repositories/walkRepository";
+import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
+import { sharedWeeklyResultRepository } from "../../../repositories/inMemoryWeeklyResultRepository";
+import { confirmLastWeekIfReady, isWeeklyWriteClosed } from "../../home/flow/confirmWeeklyResultFlow";
+import { jstDateOf } from "../../home/logic/weeklyResultLogic";
 import { assertAccountWritable } from "../../account/accountAccess";
 import { isValidCalendarDate } from "../../weight/logic/weightLogic";
 import { isValidWalkingDistanceKm, isWalkingDistanceDateAllowed } from "../logic/walkingDistanceLogic";
@@ -11,6 +17,9 @@ export async function runSaveWalkingDistanceFlow(
   input: SaveWalkingDistanceFlowInput,
   repository: WalkingDistanceRepository,
   deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
+  weeklyResultRepository: WeeklyResultRepository = sharedWeeklyResultRepository,
+  walkRepository?: WalkRepository,
+  pairRepository?: PairRepository,
 ): Promise<SaveWalkingDistanceFlowOutput> {
   // 1. 認証済みのユーザーIDとリクエスト本文を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
@@ -29,6 +38,9 @@ export async function runSaveWalkingDistanceFlow(
   if (!isValidWalkingDistanceKm(input.distanceKm)) {
     throw new ServiceError("INVALID_WALKING_DISTANCE");
   }
+  if (await isWeeklyWriteClosed(input.userId, input.recordedDate as string, input.today, new Date(input.now), weeklyResultRepository)) {
+    throw new ServiceError("WEEKLY_RESULT_CLOSED");
+  }
 
   // 2. 同じ日付があれば上書きして保存する
   const saved = await repository.saveWalkingDistance({
@@ -40,6 +52,21 @@ export async function runSaveWalkingDistanceFlow(
       updatedAt: input.now,
     },
   });
+
+  if (walkRepository && pairRepository && input.recordedDate === input.today && jstDateOf(input.now) === input.today) {
+    const weekday = new Date(`${input.today}T00:00:00Z`).getUTCDay();
+    if (weekday === 1) {
+      await confirmLastWeekIfReady(
+        input.userId,
+        input.today,
+        new Date(input.now),
+        weeklyResultRepository,
+        pairRepository,
+        walkRepository,
+        repository,
+      );
+    }
+  }
 
   // 3. 保存した歩行距離を返す
   return {

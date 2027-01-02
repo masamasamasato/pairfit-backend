@@ -1,6 +1,10 @@
 import type { AccountDeletionRepository } from "../../repositories/accountDeletionRepository";
 import { sharedAccountDeletionRepository } from "../../repositories/inMemoryAccountDeletionRepository";
 import type { WalkingDistanceRepository } from "../../repositories/walkingDistanceRepository";
+import type { PairRepository } from "../../repositories/pairRepository";
+import type { WalkRepository } from "../../repositories/walkRepository";
+import type { WeeklyResultRepository } from "../../repositories/weeklyResultRepository";
+import { sharedWeeklyResultRepository } from "../../repositories/inMemoryWeeklyResultRepository";
 import { todayInJst } from "../home/logic/periodDiffLogic";
 import { runSaveWalkingDistanceFlow } from "./flow/saveWalkingDistanceFlow";
 import type { SaveWalkingDistanceInput, SaveWalkingDistanceOutput } from "./models";
@@ -10,6 +14,9 @@ export class WalkingDistanceService {
     private readonly repository: WalkingDistanceRepository,
     private readonly nowProvider: () => Date = () => new Date(),
     private readonly deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
+    private readonly weeklyResultRepository: WeeklyResultRepository = sharedWeeklyResultRepository,
+    private readonly walkRepository?: WalkRepository,
+    private readonly pairRepository?: PairRepository,
   ) {}
 
   async saveWalkingDistance(input: SaveWalkingDistanceInput): Promise<SaveWalkingDistanceOutput> {
@@ -18,6 +25,9 @@ export class WalkingDistanceService {
       { ...input, now: now.toISOString(), today: todayInJst({ now }) },
       this.repository,
       this.deletionRepository,
+      this.weeklyResultRepository,
+      this.walkRepository,
+      this.pairRepository,
     );
   }
 }

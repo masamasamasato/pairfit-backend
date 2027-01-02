@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { PAIR_ID_PREFIX } from "../../constants";
 import type { PairRepository } from "../../repositories/pairRepository";
+import type { WalkRepository } from "../../repositories/walkRepository";
+import type { WalkingDistanceRepository } from "../../repositories/walkingDistanceRepository";
+import type { WeeklyResultRepository } from "../../repositories/weeklyResultRepository";
+import { sharedWalkRepository } from "../../repositories/inMemoryWalkRepository";
+import { sharedWalkingDistanceRepository } from "../../repositories/inMemoryWalkingDistanceRepository";
+import { sharedWeeklyResultRepository } from "../../repositories/inMemoryWeeklyResultRepository";
 import { runCreatePairInviteFlow } from "./flow/createPairInviteFlow";
 import { runDeletePairFlow } from "./flow/deletePairFlow";
 import { runGetPairFlow } from "./flow/getPairFlow";
@@ -23,6 +29,9 @@ export class PairService {
     private readonly nowProvider: () => Date = () => new Date(),
     private readonly inviteCodeFactory: () => string = () => generateInviteCode(),
     private readonly pairIdFactory: () => string = () => `${PAIR_ID_PREFIX}${randomUUID().replace(/-/g, "").slice(0, 10)}`,
+    private readonly weeklyResultRepository: WeeklyResultRepository = sharedWeeklyResultRepository,
+    private readonly walkRepository: WalkRepository = sharedWalkRepository,
+    private readonly walkingDistanceRepository: WalkingDistanceRepository = sharedWalkingDistanceRepository,
   ) {}
 
   async getPair(input: GetPairInput): Promise<GetPairOutput> {
@@ -30,7 +39,14 @@ export class PairService {
   }
 
   async deletePair(input: DeletePairInput): Promise<DeletePairOutput> {
-    return runDeletePairFlow(input, this.repository);
+    return runDeletePairFlow(
+      { ...input, now: this.nowProvider() },
+      this.repository,
+      undefined,
+      this.weeklyResultRepository,
+      this.walkRepository,
+      this.walkingDistanceRepository,
+    );
   }
 
   async createPairInvite(input: CreatePairInviteInput): Promise<CreatePairInviteOutput> {
@@ -46,6 +62,13 @@ export class PairService {
   }
 
   async joinPair(input: JoinPairInput): Promise<JoinPairOutput> {
-    return runJoinPairFlow({ ...input, now: this.nowProvider() }, this.repository);
+    return runJoinPairFlow(
+      { ...input, now: this.nowProvider() },
+      this.repository,
+      undefined,
+      this.weeklyResultRepository,
+      this.walkRepository,
+      this.walkingDistanceRepository,
+    );
   }
 }

@@ -3,7 +3,14 @@ import { ServiceError } from "../../../errors/errorDefinitions";
 import type { AccountDeletionRepository } from "../../../repositories/accountDeletionRepository";
 import { sharedAccountDeletionRepository } from "../../../repositories/inMemoryAccountDeletionRepository";
 import type { PairRepository } from "../../../repositories/pairRepository";
+import type { WeeklyResultRepository } from "../../../repositories/weeklyResultRepository";
+import { sharedWeeklyResultRepository } from "../../../repositories/inMemoryWeeklyResultRepository";
+import type { WalkRepository } from "../../../repositories/walkRepository";
+import type { WalkingDistanceRepository } from "../../../repositories/walkingDistanceRepository";
+import { sharedWalkRepository } from "../../../repositories/inMemoryWalkRepository";
+import { sharedWalkingDistanceRepository } from "../../../repositories/inMemoryWalkingDistanceRepository";
 import { assertAccountWritable } from "../../account/accountAccess";
+import { confirmLastWeekBeforeChange } from "../../home/flow/confirmWeeklyResultFlow";
 import { calculateBodyStage } from "../../home/logic/bodyStageLogic";
 import { latestWeight } from "../../home/logic/periodDiffLogic";
 import { isProfileRegistered } from "../../me/logic/meLogic";
@@ -14,6 +21,9 @@ export async function runJoinPairFlow(
   input: JoinPairFlowInput,
   repository: PairRepository,
   deletionRepository: AccountDeletionRepository = sharedAccountDeletionRepository,
+  weeklyResultRepository: WeeklyResultRepository = sharedWeeklyResultRepository,
+  walkRepository: WalkRepository = sharedWalkRepository,
+  walkingDistanceRepository: WalkingDistanceRepository = sharedWalkingDistanceRepository,
 ): Promise<JoinPairFlowOutput> {
   // 1. 認証済みのユーザーIDと招待コードの形式を検証する
   if (typeof input.userId !== "string" || input.userId.length === 0) {
@@ -46,7 +56,17 @@ export async function runJoinPairFlow(
     throw new ServiceError("INVALID_INVITE_CODE");
   }
 
-  // 4. 自分が発行していた未使用の招待があれば削除し、対象ペアへ参加する
+  // 4. 連携の前に、確定できる先週の結果を保存する
+  await confirmLastWeekBeforeChange(
+    userId,
+    input.now,
+    weeklyResultRepository,
+    repository,
+    walkRepository,
+    walkingDistanceRepository,
+  );
+
+  // 5. 自分が発行していた未使用の招待があれば削除し、対象ペアへ参加する
   if (myPair && myPair.pairId !== targetPair.pairId) {
     await repository.deletePair({ pairId: myPair.pairId });
   }
@@ -61,8 +81,16 @@ export async function runJoinPairFlow(
     repository.updateUserPairId({ userId: linkedPair.userAId, pairId: linkedPair.pairId }),
     repository.updateUserPairId({ userId, pairId: linkedPair.pairId }),
   ]);
+  await weeklyResultRepository.saveMembership({
+    membership: {
+      userAId: linkedPair.userAId,
+      userBId: userId,
+      pairedAt: input.now.toISOString(),
+      unpairedAt: null,
+    },
+  });
 
-  // 5. パートナーの公開プロフィールを組み立てて返す（生体重・BMI・身長は含めない）
+  // 6. パートナーの公開プロフィールを組み立てて返す（生体重・BMI・身長は含めない）
   const [partner, listPartnerWeights] = await Promise.all([
     repository.findUser({ userId: linkedPair.userAId }),
     repository.listWeightLogs({ userId: linkedPair.userAId }),

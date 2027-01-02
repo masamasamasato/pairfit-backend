@@ -252,4 +252,68 @@ describe("記録リセット", () => {
       );
     });
   });
+
+  describe("先週の勝敗", () => {
+    it("ケース1：勝敗の確定後にリセットしたとき、保存済みの先週結果が残ることを確認する", async () => {
+      const response = await requestResetMyData({
+        userId: "usr_me",
+        weeklySeed: {
+          listResults: [{
+            userId: "usr_me",
+            partnerUserId: "usr_partner",
+            weekStartDate: "2026-12-21",
+            weekEndDate: "2026-12-27",
+            meDistanceKm: 5,
+            partnerDistanceKm: 3,
+            weeklyResult: "me",
+            listDistanceSeries: [],
+            confirmedAt: "2026-12-28T03:00:00.000Z",
+          }],
+        },
+      });
+      assert.equal(response.status, 200);
+      assert.equal((await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" }))?.weeklyResult, "me");
+    });
+
+    it("ケース2：月曜 12:00 以降で誰もホームを開いていなくても、リセットは成功することを確認する", async () => {
+      const response = await requestResetMyData({
+        userId: "usr_me",
+        now: new Date("2026-12-28T03:00:00.000Z"),
+        walkingSeed: {
+          mapWalkingDistancesByUserId: {
+            usr_me: [{ recordedDate: "2026-12-22", distanceKm: 5, source: "healthkit", updatedAt: "2026-12-22T00:00:00.000Z" }],
+          },
+        },
+      });
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.walkingDistanceRepository.listWalkingDistances({ userId: "usr_me" }), []);
+      assert.equal((await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" }))?.meDistanceKm, 5);
+    });
+
+    it("ケース3：月曜 12:00 以降でホームを開く前にリセットしたとき、リセット前の距離で勝敗を保存することを確認する", async () => {
+      const response = await requestResetMyData({
+        userId: "usr_me",
+        now: new Date("2026-12-28T03:00:00.000Z"),
+        weeklySeed: {
+          listMemberships: [{
+            userAId: "usr_me",
+            userBId: "usr_partner",
+            pairedAt: "2026-12-01T00:00:00.000Z",
+            unpairedAt: null,
+          }],
+        },
+        walkingSeed: {
+          mapWalkingDistancesByUserId: {
+            usr_me: [{ recordedDate: "2026-12-22", distanceKm: 5, source: "healthkit", updatedAt: "2026-12-22T00:00:00.000Z" }],
+            usr_partner: [{ recordedDate: "2026-12-22", distanceKm: 3, source: "healthkit", updatedAt: "2026-12-22T00:00:00.000Z" }],
+          },
+        },
+      });
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.walkingDistanceRepository.listWalkingDistances({ userId: "usr_me" }), []);
+      const saved = await response.weeklyResultRepository.findResult({ userId: "usr_me", weekStartDate: "2026-12-21" });
+      assert.equal(saved?.weeklyResult, "me");
+      assert.equal(saved?.meDistanceKm, 5);
+    });
+  });
 });

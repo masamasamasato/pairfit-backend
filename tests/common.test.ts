@@ -190,11 +190,12 @@ describe("共通仕様", () => {
       "ACCOUNT_DELETION_IN_PROGRESS",
       "PHOTO_KEY_DELETED",
       "INVALID_WALKING_DISTANCE",
+      "WEEKLY_RESULT_CLOSED",
     ];
     const inputData18 = MAP_ERROR_BY_CODE;
-    it("ケース18：エラーの種類を一覧にしたとき、定義済みの 26 種類だけであることを確認する", () => {
+    it("ケース18：エラーの種類を一覧にしたとき、定義済みの 27 種類だけであることを確認する", () => {
       assert.deepEqual(Object.keys(inputData18).sort(), [...listExpectedErrorCodes].sort());
-      assert.equal(listExpectedErrorCodes.length, 26);
+      assert.equal(listExpectedErrorCodes.length, 27);
     });
 
     const internalErrorResponse = {
